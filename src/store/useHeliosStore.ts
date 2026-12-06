@@ -312,8 +312,8 @@ export function useHeliosStore() {
         const credited = res.netAmount ?? res.chargedAmount;
         notify(
           credited
-            ? `Paiement SasPay confirmé : +${formatFCFA(Math.round(credited))} crédités.`
-            : 'Paiement SasPay confirmé et crédité sur votre solde.'
+            ? `Paiement confirmé : +${formatFCFA(Math.round(credited))} crédités.`
+            : 'Paiement confirmé et crédité sur votre solde.'
         );
       }
       return res;

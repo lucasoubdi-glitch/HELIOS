@@ -21,7 +21,6 @@ import {
   AUTHORIZED_COUNTRIES,
   BRAND_IMAGES,
   PRESET_RECHARGE_AMOUNTS,
-  RECHARGE_CHANNELS,
   SASPAY_DEPOSIT_COUNTRIES,
   formatFCFA,
   getUnitDailyIncome,
@@ -41,12 +40,6 @@ interface RechargeModalProps {
   onClose: () => void;
   userProfile: UserProfile | null;
   settings: PlatformSettings;
-  onSubmitDeposit: (
-    amount: number,
-    method: string,
-    phoneOrAccount: string,
-    instantCredit: boolean
-  ) => Promise<void>;
   onInitiateAutoDeposit: (payload: {
     amount: number;
     flow: 'softpay' | 'checkout';
@@ -70,7 +63,6 @@ export function RechargeModal({
   onClose,
   userProfile,
   settings,
-  onSubmitDeposit,
   onInitiateAutoDeposit,
   onConfirmAutoDepositOtp,
   onRetryAutoDeposit,
@@ -85,14 +77,12 @@ export function RechargeModal({
     );
   }, [userProfile?.withdrawalCountry]);
 
-  const [mode, setMode] = useState<'saspay' | 'manual'>('saspay');
   const [flow, setFlow] = useState<'softpay' | 'checkout'>('softpay');
   const [countryIso, setCountryIso] = useState(initialCountry.iso);
   const [networkCode, setNetworkCode] = useState(initialCountry.networks[0].code);
   const [amount, setAmount] = useState('5000');
   const [phone, setPhone] = useState(userProfile?.phone || '+226 ');
   const [preOtp, setPreOtp] = useState('');
-  const [manualChannel, setManualChannel] = useState(RECHARGE_CHANNELS[0].id);
 
   const [ratesConfigured, setRatesConfigured] = useState<boolean | null>(null);
   const [rates, setRates] = useState<SasPayRateInfo[]>([]);
@@ -195,17 +185,6 @@ export function RechargeModal({
 
     try {
       setLoading(true);
-      if (mode === 'manual') {
-        await onSubmitDeposit(
-          numericAmount,
-          manualChannel,
-          phone.trim() || userProfile?.phone || 'Mobile Money',
-          false
-        );
-        onClose();
-        return;
-      }
-
       const initRes = await onInitiateAutoDeposit({
         amount: numericAmount,
         flow,
@@ -226,7 +205,7 @@ export function RechargeModal({
       );
       if (initRes.checkoutUrl) {
         setInfoMsg(
-          'Cliquez sur le bouton ci-dessous pour finaliser le paiement sur SasPay, puis vérifiez le statut.'
+          'Cliquez sur le bouton ci-dessous pour finaliser le paiement, puis vérifiez le statut.'
         );
       } else {
         setInfoMsg(
@@ -348,7 +327,7 @@ export function RechargeModal({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[#52605B]">Statut SasPay</span>
+                <span className="text-xs text-[#52605B]">Statut du paiement</span>
                 <span
                   className={`text-xs font-semibold ${
                     paymentStatus === 'SUCCESS'
@@ -388,7 +367,7 @@ export function RechargeModal({
                 rel="noopener noreferrer"
                 className="w-full min-h-[48px] hv-amber-btn text-sm font-semibold flex items-center justify-center gap-2"
               >
-                <span>Payer maintenant sur SasPay</span>
+                <span>Payer maintenant</span>
                 <ExternalLink className="w-4 h-4" />
               </a>
             )}
@@ -477,40 +456,9 @@ export function RechargeModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-white rounded-xl border border-[#E3E7E0]">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('saspay');
-                  setError(null);
-                }}
-                className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'saspay'
-                    ? 'bg-[#0D2621] text-white'
-                    : 'text-[#52605B] hover:text-[#182420]'
-                }`}
-              >
-                SasPay Automatique
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('manual');
-                  setError(null);
-                }}
-                className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'manual'
-                    ? 'bg-[#0D2621] text-white'
-                    : 'text-[#52605B] hover:text-[#182420]'
-                }`}
-              >
-                Dépôt manuel
-              </button>
-            </div>
-
-            {ratesConfigured === false && mode === 'saspay' && (
+            {ratesConfigured === false && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs">
-                Passerelle SasPay en attente de clé API serveur (<code>SASPAY_API_KEY</code>). Vous pouvez utiliser le dépôt manuel en attendant.
+                Service de paiement temporairement indisponible. Veuillez réessayer dans quelques instants.
               </div>
             )}
 
@@ -565,32 +513,31 @@ export function RechargeModal({
               </div>
             </div>
 
-            {mode === 'saspay' ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFlow('softpay')}
-                    className={`min-h-[42px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
-                      flow === 'softpay'
-                        ? 'bg-[#ECFDF5] border-[#047857] text-[#0D2621]'
-                        : 'bg-white border-[#DCE1D8] text-[#52605B]'
-                    }`}
-                  >
-                    Mobile Money Direct
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFlow('checkout')}
-                    className={`min-h-[42px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
-                      flow === 'checkout'
-                        ? 'bg-[#ECFDF5] border-[#047857] text-[#0D2621]'
-                        : 'bg-white border-[#DCE1D8] text-[#52605B]'
-                    }`}
-                  >
-                    Page SasPay (Tous réseaux)
-                  </button>
-                </div>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFlow('softpay')}
+                  className={`min-h-[42px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
+                    flow === 'softpay'
+                      ? 'bg-[#ECFDF5] border-[#047857] text-[#0D2621]'
+                      : 'bg-white border-[#DCE1D8] text-[#52605B]'
+                  }`}
+                >
+                  Mobile Money Direct
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFlow('checkout')}
+                  className={`min-h-[42px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
+                    flow === 'checkout'
+                      ? 'bg-[#ECFDF5] border-[#047857] text-[#0D2621]'
+                      : 'bg-white border-[#DCE1D8] text-[#52605B]'
+                  }`}
+                >
+                  Page de paiement (Tous réseaux)
+                </button>
+              </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
@@ -661,47 +608,7 @@ export function RechargeModal({
                     />
                   </div>
                 )}
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                <div className="space-y-2">
-                  {RECHARGE_CHANNELS.map((item) => {
-                    const selected = manualChannel === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setManualChannel(item.id)}
-                        className={`w-full min-h-[44px] px-4 py-2 rounded-xl border text-xs font-medium text-left transition-colors cursor-pointer ${
-                          selected
-                            ? 'bg-[#ECFDF5] border-[#047857] text-[#0D2621]'
-                            : 'bg-white border-[#DCE1D8] text-[#374140] hover:bg-[#F9FAF8]'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center bg-white rounded-xl border border-[#DCE1D8] h-12 px-3.5 focus-within:border-[#047857]">
-                  <span className="text-xs font-medium text-[#52605B] pr-3 border-r border-[#E3E7E0] shrink-0">
-                    Tél. Mobile Money
-                  </span>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+226 77409899"
-                    className="w-full pl-3 bg-transparent text-xs sm:text-sm font-mono-num text-[#182420] focus:outline-none"
-                    required
-                  />
-                </div>
-                <p className="text-[11px] text-[#52605B]">
-                  Les demandes manuelles restent en attente jusqu’à validation par l’administrateur.
-                </p>
-              </div>
-            )}
+            </div>
 
             <button
               type="submit"
@@ -710,9 +617,7 @@ export function RechargeModal({
             >
               {loading
                 ? 'Initialisation...'
-                : mode === 'saspay'
-                ? `Payer via SasPay (${formatFCFA(numericAmount)})`
-                : `Envoyer la demande (${formatFCFA(numericAmount)})`}
+                : `Payer maintenant (${formatFCFA(numericAmount)})`}
             </button>
           </form>
         )}

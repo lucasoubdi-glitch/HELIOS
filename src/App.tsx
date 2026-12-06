@@ -74,7 +74,6 @@ export default function App() {
     logout,
     performDailyCheckin,
     claimMissionReward,
-    submitDeposit,
     initiateAutoDeposit,
     confirmAutoDepositOtp,
     retryAutoDeposit,
@@ -1338,7 +1337,6 @@ export default function App() {
         onClose={() => setDepositOpen(false)}
         userProfile={userProfile}
         settings={settings}
-        onSubmitDeposit={submitDeposit}
         onInitiateAutoDeposit={initiateAutoDeposit}
         onConfirmAutoDepositOtp={confirmAutoDepositOtp}
         onRetryAutoDeposit={retryAutoDeposit}
