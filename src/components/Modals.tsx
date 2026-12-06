@@ -84,7 +84,6 @@ export function RechargeModal({
   const [phone, setPhone] = useState(userProfile?.phone || '+226 ');
   const [preOtp, setPreOtp] = useState('');
 
-  const [ratesConfigured, setRatesConfigured] = useState<boolean | null>(null);
   const [rates, setRates] = useState<SasPayRateInfo[]>([]);
 
   const [pendingPayment, setPendingPayment] = useState<SasPayDepositInitResult | null>(
@@ -137,12 +136,9 @@ export function RechargeModal({
 
     void onFetchRates()
       .then((res) => {
-        setRatesConfigured(res.configured);
         setRates(res.rates || []);
       })
-      .catch(() => {
-        setRatesConfigured(null);
-      });
+      .catch(() => undefined);
   }, [isOpen, initialCountry, userProfile?.phone, onFetchRates]);
 
   useEffect(() => {
@@ -456,11 +452,6 @@ export function RechargeModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
-            {ratesConfigured === false && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs">
-                Service de paiement temporairement indisponible. Veuillez réessayer dans quelques instants.
-              </div>
-            )}
 
             {error && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
