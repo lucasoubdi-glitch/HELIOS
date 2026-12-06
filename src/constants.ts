@@ -1,0 +1,507 @@
+import type {
+  ContractMetrics,
+  CountryConfig,
+  GiftCode,
+  MissionItem,
+  PlatformSettings,
+  SolarUnit,
+  TransactionType,
+  UnitContract,
+} from './types';
+import { formatCurrency, formatFCFA } from './utils/formatCurrency';
+
+export { formatCurrency, formatFCFA };
+
+export const BRAND_NAME = 'HELIOS VOLTA';
+export const BRAND_CODE_PREFIX = 'HV';
+
+export const BRAND_IMAGES = {
+  hero: '/src/assets/images/hero_solar_station_1796585521042.jpg',
+  nomad: '/src/assets/images/helios_nomad_compact_1796585521475.jpg',
+  hybrid: '/src/assets/images/helios_hybrid_home_1796585520689.jpg',
+  foldable: '/src/assets/images/helios_fold_panel_1796585521304.jpg',
+  ultraLfp: '/src/assets/images/helios_ultra_lfp_1796585520709.jpg',
+  showroom: '/src/assets/images/helios_missions_hub_1796585521336.jpg',
+} as const;
+
+export const AUTHORIZED_COUNTRIES: CountryConfig[] = [
+  {
+    country: 'Burkina Faso',
+    dialCode: '+226',
+    methods: [
+      'Orange Money Burkina',
+      'Moov Money Burkina',
+      'Wave Burkina',
+      'Virement Bancaire',
+    ],
+  },
+  {
+    country: "Côte d'Ivoire",
+    dialCode: '+225',
+    methods: [
+      "Orange Money Côte d'Ivoire",
+      "MTN MoMo Côte d'Ivoire",
+      "Moov Money Côte d'Ivoire",
+      "Wave Côte d'Ivoire",
+      'Virement Bancaire',
+    ],
+  },
+  {
+    country: 'Sénégal',
+    dialCode: '+221',
+    methods: [
+      'Wave Sénégal',
+      'Orange Money Sénégal',
+      'Free Money',
+      'Virement Bancaire',
+    ],
+  },
+  {
+    country: 'Bénin',
+    dialCode: '+229',
+    methods: [
+      'MTN MoMo Bénin',
+      'Moov Money Bénin',
+      'Celtiis Cash',
+      'Virement Bancaire',
+    ],
+  },
+  {
+    country: 'Togo',
+    dialCode: '+228',
+    methods: ['TMoney', 'Flooz Moov', 'Virement Bancaire'],
+  },
+  {
+    country: 'Cameroun',
+    dialCode: '+237',
+    methods: [
+      'Orange Money Cameroun',
+      'MTN MoMo Cameroun',
+      'Virement Bancaire',
+    ],
+  },
+];
+
+export const RECHARGE_CHANNELS = [
+  {
+    id: 'Mobile Money (Burkina Faso · Bénin · Côte d\'Ivoire · Togo)',
+    label: 'Mobile Money (Burkina Faso · Bénin · Côte d\'Ivoire · Togo)',
+  },
+  {
+    id: 'Mobile Money & Wave (Sénégal · Côte d\'Ivoire · Cameroun)',
+    label: 'Mobile Money & Wave (Sénégal · Côte d\'Ivoire · Cameroun)',
+  },
+];
+
+export interface SasPayCountryOperators {
+  country: string;
+  iso: string;
+  currency: 'XOF' | 'XAF';
+  dialCode: string;
+  networks: Array<{ code: string; label: string }>;
+}
+
+export const SASPAY_DEPOSIT_COUNTRIES: SasPayCountryOperators[] = [
+  {
+    country: 'Burkina Faso',
+    iso: 'BF',
+    currency: 'XOF',
+    dialCode: '+226',
+    networks: [
+      { code: 'orange_bf', label: 'Orange Money Burkina' },
+      { code: 'moov_bf', label: 'Moov Money Burkina' },
+    ],
+  },
+  {
+    country: "Côte d'Ivoire",
+    iso: 'CI',
+    currency: 'XOF',
+    dialCode: '+225',
+    networks: [
+      { code: 'orange_ci', label: "Orange Money Côte d'Ivoire" },
+      { code: 'wave_ci', label: "Wave Côte d'Ivoire" },
+      { code: 'mtn_ci', label: "MTN MoMo Côte d'Ivoire" },
+      { code: 'moov_ci', label: "Moov Money Côte d'Ivoire" },
+    ],
+  },
+  {
+    country: 'Sénégal',
+    iso: 'SN',
+    currency: 'XOF',
+    dialCode: '+221',
+    networks: [
+      { code: 'wave_sn', label: 'Wave Sénégal' },
+      { code: 'orange_sn', label: 'Orange Money Sénégal' },
+      { code: 'freemoney_sn', label: 'Free Money Sénégal' },
+      { code: 'wizall_sn', label: 'Wizall Sénégal' },
+    ],
+  },
+  {
+    country: 'Bénin',
+    iso: 'BJ',
+    currency: 'XOF',
+    dialCode: '+229',
+    networks: [
+      { code: 'mtn_bj', label: 'MTN MoMo Bénin' },
+      { code: 'moov_bj', label: 'Moov Money Bénin' },
+      { code: 'celtiis_bj', label: 'Celtiis Cash Bénin' },
+    ],
+  },
+  {
+    country: 'Togo',
+    iso: 'TG',
+    currency: 'XOF',
+    dialCode: '+228',
+    networks: [
+      { code: 'togocel', label: 'TMoney (Togocel)' },
+      { code: 'moov_tg', label: 'Flooz Moov Togo' },
+    ],
+  },
+  {
+    country: 'Cameroun',
+    iso: 'CM',
+    currency: 'XAF',
+    dialCode: '+237',
+    networks: [
+      { code: 'orange_cm', label: 'Orange Money Cameroun' },
+      { code: 'mtn_cm', label: 'MTN MoMo Cameroun' },
+    ],
+  },
+];
+
+export const PRESET_RECHARGE_AMOUNTS = [5000, 10000, 15000, 60000];
+
+export const SUPPORT_CHANNELS = [
+  {
+    id: 'telegram_support',
+    label: 'Assistance Telegram',
+    href: 'https://t.me/+Xea73bzqWsRjYTM0',
+  },
+  {
+    id: 'telegram_channel',
+    label: 'Chaîne officielle HELIOS VOLTA',
+    href: 'https://t.me/+o6rVaewJsjIwOGU0',
+  },
+  {
+    id: 'telegram_group',
+    label: 'Communauté partenaires',
+    href: 'https://t.me/+Xea73bzqWsRjYTM0',
+  },
+];
+
+export const MISSIONS_CATALOG: MissionItem[] = [
+  {
+    id: 'mission_ref_3',
+    title: 'Parrainez 3 partenaires',
+    description: 'Invitez 3 membres actifs de niveau 1',
+    target: 3,
+    reward: 700,
+  },
+  {
+    id: 'mission_ref_10',
+    title: 'Parrainez 10 partenaires',
+    description: 'Invitez 10 membres actifs de niveau 1',
+    target: 10,
+    reward: 2500,
+  },
+  {
+    id: 'mission_ref_30',
+    title: 'Parrainez 30 partenaires',
+    description: 'Invitez 30 membres actifs de niveau 1',
+    target: 30,
+    reward: 7000,
+  },
+  {
+    id: 'mission_ref_50',
+    title: 'Parrainez 50 partenaires',
+    description: 'Invitez 50 membres actifs de niveau 1',
+    target: 50,
+    reward: 15000,
+  },
+];
+
+export const ADMIN_CANONICAL_PHONE = '+226 77409899';
+
+export const DEFAULT_SETTINGS: PlatformSettings = {
+  id: 'global',
+  referralRate: 30,
+  minDeposit: 4000,
+  minWithdrawal: 1000,
+  supportPhone: '+226 70 00 88 99',
+  supportEmail: 'support@heliosvolta.africa',
+  adminPhone: ADMIN_CANONICAL_PHONE,
+  announcement:
+    `Programme Gamme Solaire HELIOS VOLTA : 5 unités autonomes dès ${formatFCFA(4000)} avec rendement quotidien automatique pendant 90 jours.`,
+  allowMultipleSameVip: true,
+  autoPayoutEnabled: false,
+  visibility: 'public',
+};
+
+export const OFFICIAL_SOLAR_UNITS: SolarUnit[] = [
+  {
+    id: 'vip_1',
+    title: 'Unité 1 · Helios S1 Nomade',
+    category: 'Station Portable LFP · 500 Wh',
+    description:
+      `Générateur solaire compact en aluminium anodisé vert forêt et cuivre brossé, onduleur pur sinus et port USB-C 100 W. Génère ${formatFCFA(400)} par jour pendant 90 jours.`,
+    location: 'Hub Ouagadougou & Bobo-Dioulasso',
+    imageUrl: BRAND_IMAGES.nomad,
+    returnRate: 900,
+    durationDays: 90,
+    minInvestment: 4000,
+    dailyIncome: 400,
+    targetAmount: 20000000,
+    raisedAmount: 8400000,
+    investorsCount: 310,
+    status: 'active',
+    visibility: 'public',
+  },
+  {
+    id: 'vip_2',
+    title: 'Unité 2 · Helios X2 Résidentiel',
+    category: 'Onduleur Hybride · 1,5 kWh',
+    description:
+      `Module mural hybride intelligent avec régulateur MPPT haute précision et télémétrie embarquée. Génère ${formatFCFA(1000)} par jour pendant 90 jours.`,
+    location: 'Showrooms Abidjan & Dakar',
+    imageUrl: BRAND_IMAGES.hybrid,
+    returnRate: 1500,
+    durationDays: 90,
+    minInvestment: 6000,
+    dailyIncome: 1000,
+    targetAmount: 30000000,
+    raisedAmount: 14400000,
+    investorsCount: 245,
+    status: 'active',
+    visibility: 'public',
+  },
+  {
+    id: 'vip_3',
+    title: 'Unité 3 · Helios Fold V Pro',
+    category: 'Valise Solaire Pliable · 3 kWh',
+    description:
+      `Panneaux monocristallins pliables à haut rendement (23,8 %) avec charnières en alliage aéronautique pour déploiement mobile. Génère ${formatFCFA(2500)} par jour pendant 90 jours.`,
+    location: 'Ouagadougou, Abidjan & Lomé',
+    imageUrl: BRAND_IMAGES.foldable,
+    returnRate: 1500,
+    durationDays: 90,
+    minInvestment: 15000,
+    dailyIncome: 2500,
+    targetAmount: 45000000,
+    raisedAmount: 22500000,
+    investorsCount: 180,
+    status: 'active',
+    visibility: 'public',
+  },
+  {
+    id: 'vip_4',
+    title: 'Unité 4 · Helios Ultra LFP',
+    category: 'Baie Industrielle LFP · 10 kWh',
+    description:
+      `Armoire de stockage LFP haute densité en acier obsidienne et finitions cuivre pour commerces et cliniques. Génère ${formatFCFA(8000)} par jour pendant 90 jours.`,
+    location: "Pôle Énergie Afrique de l'Ouest",
+    imageUrl: BRAND_IMAGES.ultraLfp,
+    returnRate: 1200,
+    durationDays: 90,
+    minInvestment: 60000,
+    dailyIncome: 8000,
+    targetAmount: 80000000,
+    raisedAmount: 38400000,
+    investorsCount: 96,
+    status: 'active',
+    visibility: 'public',
+  },
+  {
+    id: 'vip_5',
+    title: 'Unité 5 · Helios Sovereign Grid',
+    category: 'Micro-Réseau Autonome · 25 kWh',
+    description:
+      `Infrastructure solaire complète avec champ photovoltaïque et station de pilotage dédiée pour exploitation continue. Génère ${formatFCFA(10000)} par jour pendant 90 jours.`,
+    location: 'Réseau Flagship Régional & Export',
+    imageUrl: BRAND_IMAGES.hero,
+    returnRate: 900,
+    durationDays: 90,
+    minInvestment: 100000,
+    dailyIncome: 10000,
+    targetAmount: 150000000,
+    raisedAmount: 65000000,
+    investorsCount: 65,
+    status: 'active',
+    visibility: 'public',
+  },
+];
+
+export const DEFAULT_GIFT_CODES: GiftCode[] = [
+  {
+    code: 'HELIOS2026',
+    minAmount: 10,
+    maxAmount: 100,
+    maxUses: 5000,
+    usesCount: 0,
+    isActive: true,
+  },
+  {
+    code: 'VOLTAGIFT',
+    minAmount: 10,
+    maxAmount: 100,
+    maxUses: 5000,
+    usesCount: 0,
+    isActive: true,
+  },
+  {
+    code: 'SOLAR100',
+    minAmount: 10,
+    maxAmount: 100,
+    maxUses: 5000,
+    usesCount: 0,
+    isActive: true,
+  },
+];
+
+
+
+export function getUnitDailyIncome(unit: Pick<SolarUnit, 'dailyIncome' | 'minInvestment' | 'returnRate' | 'durationDays'>): number {
+  if (unit.dailyIncome && unit.dailyIncome > 0) return Math.round(unit.dailyIncome);
+  const days = unit.durationDays || 90;
+  return Math.max(50, Math.round((unit.minInvestment * (unit.returnRate / 100)) / days));
+}
+
+export function computeContractMetrics(contract: UnitContract, nowMs = Date.now()): ContractMetrics {
+  const durationDays = Math.max(1, contract.durationDays || 90);
+  const dailyIncome = Math.max(1, contract.dailyIncome || 400);
+  const elapsedMs = Math.max(0, nowMs - (contract.purchasedAtMs || nowMs));
+  const rawDaysElapsed = Math.floor(elapsedMs / 86_400_000);
+  const daysElapsed = Math.min(durationDays, Math.max(contract.daysCredited || 0, rawDaysElapsed));
+  const daysRemaining = Math.max(0, durationDays - daysElapsed);
+  const isExpired = daysRemaining === 0 || contract.status === 'expired';
+  const totalEarnedSoFar = Math.max(contract.totalEarnedSoFar || 0, daysElapsed * dailyIncome);
+
+  return {
+    dailyIncome,
+    durationDays,
+    daysElapsed,
+    daysRemaining,
+    totalEarnedSoFar,
+    isExpired,
+    displayStatus: isExpired ? 'Terminé' : 'En cours',
+  };
+}
+
+export function validatePhoneForCountry(
+  dialCode: string,
+  rawPhone: string,
+  country: string
+): { ok: true; cleanDigits: string; fullPhone: string } | { ok: false; error: string } {
+  const trimmedCode = dialCode.trim();
+  const isAllowed = AUTHORIZED_COUNTRIES.some(
+    (c) => (!country || c.country === country) && (!trimmedCode || c.dialCode === trimmedCode)
+  );
+  if (!isAllowed) {
+    return {
+      ok: false,
+      error:
+        "Pays non éligible. Seuls le Burkina Faso, la Côte d'Ivoire, le Sénégal, le Bénin, le Togo et le Cameroun sont autorisés.",
+    };
+  }
+
+  const compact = rawPhone.replace(/\s+/g, '').trim();
+  const numericDial = trimmedCode.replace(/\D/g, '');
+  if (
+    (compact.startsWith('+') || compact.startsWith('00')) &&
+    !compact.replace(/^\+/, '').replace(/^00/, '').replace(/\D/g, '').startsWith(numericDial)
+  ) {
+    return {
+      ok: false,
+      error: `Indicatif incompatible avec ${country} (${trimmedCode}).`,
+    };
+  }
+
+  let digits = compact.replace(/\D/g, '');
+  if (digits.startsWith(`00${numericDial}`) && digits.length >= numericDial.length + 7) {
+    digits = digits.slice(2 + numericDial.length);
+  } else if (digits.startsWith(numericDial) && digits.length >= numericDial.length + 7) {
+    digits = digits.slice(numericDial.length);
+  }
+
+  if (digits.length < 7 || digits.length > 12) {
+    return {
+      ok: false,
+      error: 'Veuillez saisir un numéro de téléphone valide (7 à 12 chiffres).',
+    };
+  }
+
+  return {
+    ok: true,
+    cleanDigits: digits,
+    fullPhone: `${trimmedCode} ${digits}`,
+  };
+}
+
+export function buildReferralCode(seed: string): string {
+  const digits = seed.replace(/\D/g, '');
+  const suffix = digits.slice(-6).padStart(6, '2');
+  return `${BRAND_CODE_PREFIX}-${suffix}`;
+}
+
+export function getTransactionTypeLabel(type: TransactionType): string {
+  switch (type) {
+    case 'deposit':
+      return 'Dépôt';
+    case 'withdrawal':
+      return 'Retrait';
+    case 'investment':
+      return 'Achat unité';
+    case 'credit':
+      return 'Crédit';
+    case 'referral':
+      return 'Commission';
+    case 'gift':
+      return 'Cadeau';
+    case 'checkin':
+      return 'Pointage';
+    default:
+      return 'Opération';
+  }
+}
+
+export function formatShortDate(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function formatCountdownToMidnight(msRemaining: number): string {
+  const totalSec = Math.max(0, Math.floor(msRemaining / 1000));
+  const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+export function getTodayKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getMsUntilMidnight(): number {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+  return Math.max(0, next.getTime() - now.getTime());
+}
+
+export function maskPhoneNumber(raw: string): string {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (digits.length >= 6) {
+    return `${digits.slice(0, 2)}****${digits.slice(-3)}`;
+  }
+  return '77****899';
+}

@@ -1,0 +1,923 @@
+import {
+  ADMIN_CANONICAL_PHONE,
+  AUTHORIZED_COUNTRIES,
+  DEFAULT_SETTINGS,
+  OFFICIAL_SOLAR_UNITS,
+  getUnitDailyIncome,
+  validatePhoneForCountry,
+} from '../constants';
+import type {
+  AuthMode,
+  GiftCode,
+  PlatformSettings,
+  ReferralRecord,
+  SasPayConfigStatus,
+  SasPayDepositInitResult,
+  SasPayDepositVerifyResult,
+  SasPayPayoutResult,
+  SasPayRateInfo,
+  SolarUnit,
+  TransactionRecord,
+  UnitContract,
+  UserProfile,
+} from '../types';
+import { supabase } from './supabase';
+
+export function isSchemaMissingError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = String(err.message || '');
+  return (
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    msg.includes('Could not find the table') ||
+    msg.includes('does not exist')
+  );
+}
+
+function cleanText(val: unknown, min = 0, max = 500): string {
+  const str = String(val ?? '').trim();
+  if (str.length < min) return str;
+  return str.slice(0, max);
+}
+
+export function mapProfileRow(row: Record<string, unknown>): UserProfile {
+  return {
+    uid: String(row.uid || ''),
+    email: String(row.email || ''),
+    displayName: String(row.display_name || row.phone || ''),
+    phone: String(row.phone || ''),
+    withdrawalCountry: String(row.withdrawal_country || 'Burkina Faso'),
+    withdrawalMethod: String(row.withdrawal_method || 'Orange Money Burkina'),
+    withdrawalAccount: String(row.withdrawal_account || ''),
+    withdrawalHolder: String(row.withdrawal_holder || ''),
+    balance: Math.round(Number(row.balance || 0)),
+    totalInvested: Math.round(Number(row.total_invested || 0)),
+    totalEarned: Math.round(Number(row.total_earned || 0)),
+    referralCode: String(row.referral_code || ''),
+    referredBy: String(row.referred_by || ''),
+    referralBonus: Math.round(Number(row.referral_bonus || 0)),
+    referralCount: Math.round(Number(row.referral_count || 0)),
+    checkinTotal: Math.round(Number(row.checkin_total || 0)),
+    checkinDays: Math.round(Number(row.checkin_days || 0)),
+    lastCheckinDate: String(row.last_checkin_date || ''),
+    claimedMissions: Array.isArray(row.claimed_missions)
+      ? row.claimed_missions.map(String)
+      : [],
+    redeemedGiftCodes: Array.isArray(row.redeemed_gift_codes)
+      ? row.redeemed_gift_codes.map(String)
+      : [],
+    role: row.role === 'admin' ? 'admin' : 'user',
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
+export function mapUnitRow(row: Record<string, unknown>): SolarUnit {
+  return {
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    category: String(row.category || ''),
+    description: String(row.description || ''),
+    location: String(row.location || ''),
+    imageUrl: String(row.image_url || ''),
+    returnRate: Math.round(Number(row.return_rate || 900)),
+    durationDays: Math.round(Number(row.duration_days || 90)),
+    minInvestment: Math.round(Number(row.min_investment || 4000)),
+    dailyIncome: Math.round(Number(row.daily_income || 400)),
+    targetAmount: Math.round(Number(row.target_amount || 20000000)),
+    raisedAmount: Math.round(Number(row.raised_amount || 0)),
+    investorsCount: Math.round(Number(row.investors_count || 0)),
+    status: row.status === 'coming_soon' ? 'coming_soon' : 'active',
+    visibility: row.visibility === 'hidden' ? 'hidden' : 'public',
+    createdAt: row.created_at ? String(row.created_at) : undefined,
+    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+  };
+}
+
+export function mapContractRow(row: Record<string, unknown>): UnitContract {
+  return {
+    id: String(row.id || ''),
+    userId: String(row.user_id || ''),
+    userName: String(row.user_name || ''),
+    projectId: String(row.project_id || ''),
+    projectTitle: String(row.project_title || ''),
+    projectCategory: String(row.project_category || ''),
+    amount: Math.round(Number(row.amount || 0)),
+    dailyIncome: Math.round(Number(row.daily_income || 0)),
+    returnRate: Math.round(Number(row.return_rate || 900)),
+    expectedProfit: Math.round(Number(row.expected_profit || 0)),
+    durationDays: Math.round(Number(row.duration_days || 90)),
+    daysCredited: Math.round(Number(row.days_credited || 0)),
+    totalEarnedSoFar: Math.round(Number(row.total_earned_so_far || 0)),
+    purchasedAtMs: Number(row.purchased_at_ms || 0),
+    status: row.status === 'expired' ? 'expired' : 'active',
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
+export function mapTransactionRow(row: Record<string, unknown>): TransactionRecord {
+  return {
+    id: String(row.id || ''),
+    userId: String(row.user_id || ''),
+    userName: String(row.user_name || ''),
+    type: (row.type as TransactionRecord['type']) || 'credit',
+    amount: Math.round(Number(row.amount || 0)),
+    method: String(row.method || ''),
+    phoneOrAccount: String(row.phone_or_account || ''),
+    reference: String(row.reference || ''),
+    status: (row.status as TransactionRecord['status']) || 'completed',
+    provider: row.provider ? String(row.provider) : undefined,
+    providerFlow: row.provider_flow ? String(row.provider_flow) : undefined,
+    providerTxId: row.provider_tx_id ? String(row.provider_tx_id) : undefined,
+    checkoutUrl: row.checkout_url ? String(row.checkout_url) : undefined,
+    providerStatus: row.provider_status ? String(row.provider_status) : undefined,
+    chargedAmount:
+      row.charged_amount !== null && row.charged_amount !== undefined
+        ? Number(row.charged_amount)
+        : null,
+    netAmount:
+      row.net_amount !== null && row.net_amount !== undefined
+        ? Number(row.net_amount)
+        : null,
+    currency: row.currency ? String(row.currency) : undefined,
+    countryIso: row.country_iso ? String(row.country_iso) : undefined,
+    networkCode: row.network_code ? String(row.network_code) : undefined,
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
+export function mapReferralRow(row: Record<string, unknown>): ReferralRecord {
+  const lvl = Number(row.level || 1);
+  return {
+    id: String(row.id || ''),
+    referrerUid: String(row.referrer_uid || ''),
+    referredUid: String(row.referred_uid || ''),
+    referredName: String(row.referred_name || ''),
+    level: lvl === 2 ? 2 : lvl === 3 ? 3 : 1,
+    commissionEarned: Math.round(Number(row.commission_earned || 0)),
+    status: row.status === 'rewarded' ? 'rewarded' : 'active',
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
+export function mapGiftCodeRow(row: Record<string, unknown>): GiftCode {
+  return {
+    code: String(row.code || '').toUpperCase(),
+    minAmount: Math.round(Number(row.min_amount || 10)),
+    maxAmount: Math.round(Number(row.max_amount || 100)),
+    maxUses: Math.round(Number(row.max_uses || 1000)),
+    usesCount: Math.round(Number(row.uses_count || 0)),
+    isActive: row.is_active !== false,
+  };
+}
+
+export function mapSettingsRow(row: Record<string, unknown>): PlatformSettings {
+  return {
+    id: String(row.id || 'global'),
+    referralRate: Math.round(Number(row.referral_rate ?? DEFAULT_SETTINGS.referralRate)),
+    minDeposit: Math.round(Number(row.min_deposit ?? DEFAULT_SETTINGS.minDeposit)),
+    minWithdrawal: Math.round(Number(row.min_withdrawal ?? DEFAULT_SETTINGS.minWithdrawal)),
+    supportPhone: String(row.support_phone || DEFAULT_SETTINGS.supportPhone),
+    supportEmail: String(row.support_email || DEFAULT_SETTINGS.supportEmail),
+    adminPhone: String(row.admin_phone || DEFAULT_SETTINGS.adminPhone),
+    announcement: String(row.announcement || DEFAULT_SETTINGS.announcement),
+    allowMultipleSameVip: row.allow_multiple_same_vip !== false,
+    autoPayoutEnabled: row.auto_payout_enabled === true,
+    visibility: 'public',
+    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+  };
+}
+
+export function phoneToAuthEmail(dialCode: string, cleanDigits: string): string {
+  const cleanDial = dialCode.replace(/\D/g, '');
+  return `${cleanDial}${cleanDigits}@heliosvolta.africa`;
+}
+
+export async function fetchPublicCatalogAndSettings(): Promise<{
+  units: SolarUnit[];
+  settings: PlatformSettings;
+  schemaMissing: boolean;
+}> {
+  if (!supabase) {
+    return { units: OFFICIAL_SOLAR_UNITS, settings: DEFAULT_SETTINGS, schemaMissing: false };
+  }
+  const [projRes, setRes] = await Promise.all([
+    supabase.from('projects').select('*').order('min_investment', { ascending: true }),
+    supabase.from('settings').select('*').eq('id', 'global').maybeSingle(),
+  ]);
+
+  if (isSchemaMissingError(projRes.error) || isSchemaMissingError(setRes.error)) {
+    return { units: OFFICIAL_SOLAR_UNITS, settings: DEFAULT_SETTINGS, schemaMissing: true };
+  }
+
+  return {
+    units:
+      projRes.data && projRes.data.length > 0
+        ? projRes.data.map((r) => mapUnitRow(r as Record<string, unknown>))
+        : OFFICIAL_SOLAR_UNITS,
+    settings: setRes.data
+      ? mapSettingsRow(setRes.data as Record<string, unknown>)
+      : DEFAULT_SETTINGS,
+    schemaMissing: false,
+  };
+}
+
+export async function ensureCurrentUserProfile(meta?: {
+  phone?: string;
+  country?: string;
+  inviteCode?: string;
+}): Promise<UserProfile> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+
+  const { data: userData } = await supabase.auth.getUser();
+  const user = userData.user;
+  if (!user) throw new Error('Session utilisateur introuvable.');
+
+  const userMeta = (user.user_metadata || {}) as Record<string, unknown>;
+  const phone = meta?.phone || (typeof userMeta.phone === 'string' ? userMeta.phone : '');
+  const country =
+    meta?.country ||
+    (typeof userMeta.country === 'string' ? userMeta.country : 'Burkina Faso');
+  const inviteCode =
+    meta?.inviteCode ||
+    (typeof userMeta.referred_by === 'string' ? userMeta.referred_by : '');
+
+  // Check if profile already exists
+  const existing = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('auth_uid', user.id)
+    .maybeSingle();
+
+  if (existing.error) {
+    if (isSchemaMissingError(existing.error)) {
+      throw new Error(
+        'Les tables Supabase ne sont pas encore créées. Exécutez le script SQL dans Supabase SQL Editor.'
+      );
+    }
+    throw new Error(existing.error.message);
+  }
+
+  if (existing.data) {
+    const mapped = mapProfileRow(existing.data as Record<string, unknown>);
+    if (inviteCode && !mapped.referredBy) {
+      await supabase.rpc('register_referral_tree', { p_invite_code: inviteCode });
+      const refreshed = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('auth_uid', user.id)
+        .maybeSingle();
+      if (refreshed.data) {
+        return mapProfileRow(refreshed.data as Record<string, unknown>);
+      }
+    }
+    return mapped;
+  }
+
+  // Otherwise call ensure_user_profile RPC
+  const rpcRes = await supabase.rpc('ensure_user_profile', {
+    p_phone: phone,
+    p_country: country,
+    p_invite_code: inviteCode,
+  });
+
+  if (rpcRes.error) {
+    if (isSchemaMissingError(rpcRes.error)) {
+      throw new Error(
+        'Les tables Supabase ne sont pas encore créées. Exécutez le script SQL dans Supabase SQL Editor.'
+      );
+    }
+    throw new Error(rpcRes.error.message);
+  }
+
+  return mapProfileRow(rpcRes.data as Record<string, unknown>);
+}
+
+export async function submitSupabasePhoneAuth(payload: {
+  mode: AuthMode;
+  country: string;
+  dialCode: string;
+  phone: string;
+  password: string;
+  invitationCode: string;
+}): Promise<{ profile: UserProfile; isNewRegistration: boolean }> {
+  if (!supabase) {
+    throw new Error(
+      'Supabase non configuré. Vérifiez VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY.'
+    );
+  }
+
+  const validation = validatePhoneForCountry(
+    payload.dialCode,
+    payload.phone,
+    payload.country
+  );
+  if (!validation.ok) {
+    throw new Error(validation.error);
+  }
+  if (!payload.password || payload.password.length < 6) {
+    throw new Error('Le mot de passe doit contenir au moins 6 caractères.');
+  }
+
+  const email = phoneToAuthEmail(payload.dialCode, validation.cleanDigits);
+  const isReservedAdmin = validation.fullPhone === ADMIN_CANONICAL_PHONE;
+  const cleanInvite = payload.invitationCode.trim().toUpperCase();
+
+  if (payload.mode === 'register') {
+    if (isReservedAdmin) {
+      throw new Error(
+        "Ce numéro est réservé à l'administrateur unique. Utilisez l'onglet Connexion."
+      );
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password: payload.password,
+      options: {
+        data: {
+          phone: validation.fullPhone,
+          country: payload.country,
+          referred_by: cleanInvite,
+        },
+      },
+    });
+
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes('already registered') || msg.includes('already exists')) {
+        throw new Error('Ce numéro est déjà enregistré. Veuillez vous connecter.');
+      }
+      if (msg.includes('password')) {
+        throw new Error('Le mot de passe doit contenir au moins 6 caractères.');
+      }
+      throw new Error(error.message);
+    }
+
+    if (!data.session && data.user) {
+      // Attempt immediate login if auto-confirmed by trigger
+      const retry = await supabase.auth.signInWithPassword({
+        email,
+        password: payload.password,
+      });
+      if (retry.error) {
+        throw new Error(
+          'Compte créé, mais la confirmation par e-mail est activée dans Supabase. Désactivez « Confirm email » dans Authentication → Providers → Email.'
+        );
+      }
+    }
+
+    const profile = await ensureCurrentUserProfile({
+      phone: validation.fullPhone,
+      country: payload.country,
+      inviteCode: cleanInvite,
+    });
+
+    return { profile, isNewRegistration: true };
+  }
+
+  // Login mode
+  const signInRes = await supabase.auth.signInWithPassword({
+    email,
+    password: payload.password,
+  });
+
+  if (signInRes.error) {
+    const msg = signInRes.error.message.toLowerCase();
+    if (msg.includes('email not confirmed')) {
+      throw new Error(
+        'Compte non confirmé dans Supabase. Désactivez « Confirm email » dans Authentication → Providers → Email.'
+      );
+    }
+
+    if (isReservedAdmin && msg.includes('invalid login credentials')) {
+      const verifyRes = await supabase.rpc('verify_admin_bootstrap', {
+        p_password: payload.password,
+      });
+
+      if (verifyRes.error) {
+        if (isSchemaMissingError(verifyRes.error)) {
+          throw new Error(
+            'Base Supabase non initialisée : exécutez le fichier SQL supabase/migrations/001_helios_volta_schema.sql dans Supabase SQL Editor.'
+          );
+        }
+        throw new Error(verifyRes.error.message);
+      }
+
+      if (!verifyRes.data) {
+        throw new Error('Mot de passe administrateur incorrect.');
+      }
+
+      const bootstrapRes = await supabase.auth.signUp({
+        email,
+        password: payload.password,
+        options: {
+          data: {
+            phone: validation.fullPhone,
+            country: payload.country,
+            is_admin: true,
+          },
+        },
+      });
+
+      if (bootstrapRes.error) {
+        if (bootstrapRes.error.message.toLowerCase().includes('already registered')) {
+          throw new Error('Mot de passe administrateur incorrect.');
+        }
+        throw new Error(bootstrapRes.error.message);
+      }
+
+      if (!bootstrapRes.data.session) {
+        throw new Error(
+          'Compte administrateur créé, mais « Confirm email » est activé dans Supabase. Désactivez « Confirm email » dans Authentication → Providers → Email.'
+        );
+      }
+
+      const profile = await ensureCurrentUserProfile({
+        phone: validation.fullPhone,
+        country: payload.country,
+      });
+      return { profile, isNewRegistration: false };
+    }
+
+    if (msg.includes('invalid login credentials')) {
+      throw new Error(
+        'Numéro ou mot de passe incorrect. Si vous êtes nouveau, passez par l’onglet Inscription.'
+      );
+    }
+    throw new Error(signInRes.error.message);
+  }
+
+  const profile = await ensureCurrentUserProfile({
+    phone: validation.fullPhone,
+    country: payload.country,
+  });
+  return { profile, isNewRegistration: false };
+}
+
+export async function fetchUserWorkspace(userUid: string): Promise<{
+  contracts: UnitContract[];
+  transactions: TransactionRecord[];
+  referrals: ReferralRecord[];
+  level1InvestorsCount: number;
+}> {
+  if (!supabase) {
+    return {
+      contracts: [],
+      transactions: [],
+      referrals: [],
+      level1InvestorsCount: 0,
+    };
+  }
+
+  // Sync elapsed 24h yields server-side
+  await supabase.rpc('sync_daily_payouts').then(undefined, () => undefined);
+
+  const [invRes, txRes, refRes, missionRes] = await Promise.all([
+    supabase
+      .from('investments')
+      .select('*')
+      .eq('user_id', userUid)
+      .order('purchased_at_ms', { ascending: false }),
+    supabase
+      .from('transactions')
+      .select('*')
+      .eq('user_id', userUid)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('referrals')
+      .select('*')
+      .eq('referrer_uid', userUid)
+      .order('created_at', { ascending: false }),
+    supabase.rpc('get_my_mission_status'),
+  ]);
+
+  const missionData = (missionRes.data || {}) as Record<string, unknown>;
+
+  return {
+    contracts: (invRes.data || []).map((r) => mapContractRow(r as Record<string, unknown>)),
+    transactions: (txRes.data || []).map((r) => mapTransactionRow(r as Record<string, unknown>)),
+    referrals: (refRes.data || []).map((r) => mapReferralRow(r as Record<string, unknown>)),
+    level1InvestorsCount: Number(missionData.level1_investors || 0),
+  };
+}
+
+export async function fetchAdminWorkspace(): Promise<{
+  users: UserProfile[];
+  transactions: TransactionRecord[];
+  contracts: UnitContract[];
+  referrals: ReferralRecord[];
+  units: SolarUnit[];
+  giftCodes: GiftCode[];
+}> {
+  if (!supabase) {
+    return {
+      users: [],
+      transactions: [],
+      contracts: [],
+      referrals: [],
+      units: OFFICIAL_SOLAR_UNITS,
+      giftCodes: [],
+    };
+  }
+
+  const [usersRes, txRes, invRes, refRes, projRes, giftRes] = await Promise.all([
+    supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+    supabase.from('transactions').select('*').order('created_at', { ascending: false }),
+    supabase.from('investments').select('*').order('purchased_at_ms', { ascending: false }),
+    supabase.from('referrals').select('*').order('created_at', { ascending: false }),
+    supabase.from('projects').select('*').order('min_investment', { ascending: true }),
+    supabase.from('gift_codes').select('*').order('created_at', { ascending: false }),
+  ]);
+
+  if (usersRes.error) {
+    throw new Error(usersRes.error.message);
+  }
+
+  return {
+    users: (usersRes.data || []).map((r) => mapProfileRow(r as Record<string, unknown>)),
+    transactions: (txRes.data || []).map((r) => mapTransactionRow(r as Record<string, unknown>)),
+    contracts: (invRes.data || []).map((r) => mapContractRow(r as Record<string, unknown>)),
+    referrals: (refRes.data || []).map((r) => mapReferralRow(r as Record<string, unknown>)),
+    units:
+      projRes.data && projRes.data.length > 0
+        ? projRes.data.map((r) => mapUnitRow(r as Record<string, unknown>))
+        : OFFICIAL_SOLAR_UNITS,
+    giftCodes: (giftRes.data || []).map((r) => mapGiftCodeRow(r as Record<string, unknown>)),
+  };
+}
+
+export async function rpcClaimDailyCheckin(): Promise<number> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { data, error } = await supabase.rpc('claim_daily_checkin');
+  if (error) throw new Error(error.message);
+  const res = (data || {}) as Record<string, unknown>;
+  return Number(res.reward || 30);
+}
+
+export async function rpcClaimReferralMission(missionId: string): Promise<number> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { data, error } = await supabase.rpc('claim_referral_mission', {
+    p_mission_id: missionId,
+  });
+  if (error) throw new Error(error.message);
+  const res = (data || {}) as Record<string, unknown>;
+  return Number(res.reward || 0);
+}
+
+export async function rpcCreateDeposit(
+  amount: number,
+  method: string,
+  phoneOrAccount: string,
+  instantCredit: boolean
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('create_deposit', {
+    p_amount: Math.round(amount),
+    p_method: cleanText(method, 2, 120),
+    p_phone_or_account: cleanText(phoneOrAccount, 2, 80),
+    p_instant_credit: instantCredit,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function rpcRequestWithdrawal(
+  amount: number,
+  method: string,
+  account: string
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('request_withdrawal', {
+    p_amount: Math.round(amount),
+    p_method: cleanText(method, 2, 120),
+    p_account: cleanText(account, 2, 80),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function rpcPurchaseSolarUnit(unitId: string, quantity: number): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('purchase_vip_product', {
+    p_project_id: unitId,
+    p_quantity: Math.max(1, Math.min(20, Math.round(quantity))),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function apiUpdateWithdrawalAccount(
+  uid: string,
+  data: { country: string; method: string; account: string; holder: string }
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const fallbackMethod =
+    AUTHORIZED_COUNTRIES.find((c) => c.country === data.country)?.methods[0] ||
+    data.method;
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      withdrawal_country: cleanText(data.country, 2, 60),
+      withdrawal_method: cleanText(data.method || fallbackMethod, 2, 80),
+      withdrawal_account: cleanText(data.account, 4, 80),
+      withdrawal_holder: cleanText(data.holder, 2, 100),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('uid', uid);
+  if (error) throw new Error(error.message);
+}
+
+export async function apiChangePassword(newPassword: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  if (newPassword.length < 6) {
+    throw new Error('Le mot de passe doit contenir au moins 6 caractères.');
+  }
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(error.message);
+}
+
+export async function rpcRedeemGiftCode(code: string): Promise<number> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { data, error } = await supabase.rpc('redeem_gift_code', {
+    p_code: code.trim().toUpperCase(),
+  });
+  if (error) throw new Error(error.message);
+  const res = (data || {}) as Record<string, unknown>;
+  return Number(res.amount || 0);
+}
+
+export async function apiAdminUpsertUnit(unit: SolarUnit): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const nowIso = new Date().toISOString();
+  const minInv = Math.max(500, Math.round(unit.minInvestment || 4000));
+  const daily = Math.max(50, Math.round(unit.dailyIncome || getUnitDailyIncome(unit)));
+  const days = Math.max(1, Math.min(3650, Math.round(unit.durationDays || 90)));
+  const returnRate = Math.max(1, Math.round(((daily * days) / minInv) * 100));
+
+  const { error } = await supabase.from('projects').upsert({
+    id: unit.id,
+    title: cleanText(unit.title, 2, 120),
+    category: cleanText(unit.category, 2, 80),
+    description: cleanText(unit.description, 2, 1000),
+    location: cleanText(unit.location, 2, 120),
+    image_url: cleanText(unit.imageUrl, 1, 500),
+    return_rate: returnRate,
+    duration_days: days,
+    min_investment: minInv,
+    daily_income: daily,
+    target_amount: Math.round(unit.targetAmount || 20000000),
+    raised_amount: Math.round(unit.raisedAmount || 0),
+    investors_count: Math.round(unit.investorsCount || 0),
+    status: unit.status === 'coming_soon' ? 'coming_soon' : 'active',
+    visibility: unit.visibility === 'hidden' ? 'hidden' : 'public',
+    updated_at: nowIso,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function apiAdminResetCatalog(): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const nowIso = new Date().toISOString();
+  const rows = OFFICIAL_SOLAR_UNITS.map((u) => ({
+    id: u.id,
+    title: u.title,
+    category: u.category,
+    description: u.description,
+    location: u.location,
+    image_url: u.imageUrl,
+    return_rate: u.returnRate,
+    duration_days: u.durationDays,
+    min_investment: u.minInvestment,
+    daily_income: u.dailyIncome,
+    target_amount: u.targetAmount,
+    raised_amount: u.raisedAmount,
+    investors_count: u.investorsCount,
+    status: u.status,
+    visibility: u.visibility,
+    updated_at: nowIso,
+  }));
+  const { error } = await supabase.from('projects').upsert(rows);
+  if (error) throw new Error(error.message);
+}
+
+export async function rpcAdminProcessTransaction(
+  txId: string,
+  decision: 'approved' | 'rejected'
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('admin_process_transaction', {
+    p_tx_id: txId,
+    p_next_status: decision,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function rpcAdminAdjustBalance(
+  targetUid: string,
+  delta: number,
+  reason: string
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('admin_adjust_balance', {
+    p_target_uid: targetUid,
+    p_delta: Math.round(delta),
+    p_reason: cleanText(reason, 1, 200),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function rpcAdminGiftUnit(
+  targetUid: string,
+  unitId: string,
+  quantity: number,
+  reason: string
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('admin_gift_product', {
+    p_target_uid: targetUid,
+    p_project_id: unitId,
+    p_quantity: Math.max(1, Math.min(20, Math.round(quantity))),
+    p_reason: cleanText(reason, 1, 200),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function rpcAdminSaveGiftCode(gift: GiftCode): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('admin_upsert_gift_code', {
+    p_code: gift.code.trim().toUpperCase(),
+    p_min_amount: Math.max(10, Math.min(100, Math.round(gift.minAmount || 10))),
+    p_max_amount: Math.max(10, Math.min(100, Math.round(gift.maxAmount || 100))),
+    p_max_uses: Math.max(1, Math.round(gift.maxUses || 1000)),
+    p_is_active: gift.isActive !== false,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function apiAdminSaveSettings(nextSettings: PlatformSettings): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const baseRow = {
+    id: 'global',
+    referral_rate: Math.max(0, Math.min(50, Number(nextSettings.referralRate) || 30)),
+    min_deposit: Math.max(500, Number(nextSettings.minDeposit) || 4000),
+    min_withdrawal: Math.max(500, Number(nextSettings.minWithdrawal) || 1000),
+    support_phone: cleanText(nextSettings.supportPhone, 2, 40),
+    support_email: cleanText(nextSettings.supportEmail, 3, 120),
+    admin_phone: ADMIN_CANONICAL_PHONE,
+    announcement: cleanText(nextSettings.announcement, 2, 500),
+    allow_multiple_same_vip: nextSettings.allowMultipleSameVip !== false,
+    visibility: 'public',
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = await supabase.from('settings').upsert({
+    ...baseRow,
+    auto_payout_enabled: Boolean(nextSettings.autoPayoutEnabled),
+  });
+
+  if (error) {
+    if (String(error.message || '').includes('auto_payout_enabled')) {
+      const retry = await supabase.from('settings').upsert(baseRow);
+      if (retry.error) throw new Error(retry.error.message);
+      return;
+    }
+    throw new Error(error.message);
+  }
+}
+
+async function getAccessToken(): Promise<string> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) {
+    throw new Error('Session expirée. Veuillez vous reconnecter.');
+  }
+  return token;
+}
+
+async function callBackendApi<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST'; body?: Record<string, unknown>; authRequired?: boolean } = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (options.authRequired !== false) {
+    headers.Authorization = `Bearer ${await getAccessToken()}`;
+  } else if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.access_token) {
+      headers.Authorization = `Bearer ${data.session.access_token}`;
+    }
+  }
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await fetch(path, {
+    method: options.method || 'GET',
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new Error(String(data.error || data.message || `Erreur serveur (${res.status}).`));
+  }
+  return data as T;
+}
+
+export async function fetchSasPayConfigCheck(): Promise<SasPayConfigStatus> {
+  return callBackendApi<SasPayConfigStatus>('/api/saspay/config-check', {
+    authRequired: false,
+  });
+}
+
+export async function fetchSasPayRates(): Promise<{
+  configured: boolean;
+  rates: SasPayRateInfo[];
+}> {
+  return callBackendApi<{ configured: boolean; rates: SasPayRateInfo[] }>(
+    '/api/saspay/rates'
+  );
+}
+
+export async function initiateSasPayDeposit(payload: {
+  amount: number;
+  flow: 'softpay' | 'checkout';
+  countryIso: string;
+  networkCode: string;
+  phone: string;
+  otp?: string;
+  idempotencyKey?: string;
+}): Promise<SasPayDepositInitResult> {
+  return callBackendApi<SasPayDepositInitResult>('/api/saspay/deposits/initiate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function confirmSasPayDepositOtp(
+  txId: string,
+  otp: string
+): Promise<{ transactionId: string; status: string; message: string; settled: boolean }> {
+  return callBackendApi(`/api/saspay/deposits/${encodeURIComponent(txId)}/confirm-otp`, {
+    method: 'POST',
+    body: { otp },
+  });
+}
+
+export async function retrySasPayDeposit(
+  txId: string
+): Promise<SasPayDepositInitResult> {
+  return callBackendApi<SasPayDepositInitResult>(
+    `/api/saspay/deposits/${encodeURIComponent(txId)}/retry`,
+    { method: 'POST', body: {} }
+  );
+}
+
+export async function verifySasPayDeposit(
+  txId: string
+): Promise<SasPayDepositVerifyResult> {
+  return callBackendApi<SasPayDepositVerifyResult>(
+    `/api/saspay/deposits/${encodeURIComponent(txId)}/verify`
+  );
+}
+
+export async function initiateSasPayPayout(
+  txId: string
+): Promise<SasPayPayoutResult> {
+  return callBackendApi<SasPayPayoutResult>('/api/saspay/payouts/initiate', {
+    method: 'POST',
+    body: { txId },
+  });
+}
+
+export async function verifySasPayPayout(txId: string): Promise<{
+  transactionId: string;
+  payoutId: string;
+  status: string;
+  chargedAmount?: number | null;
+  netAmount?: number | null;
+}> {
+  return callBackendApi(`/api/saspay/payouts/${encodeURIComponent(txId)}/verify`);
+}
+
+export async function fetchLatestPendingWithdrawalId(
+  userUid: string
+): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase
+    .from('transactions')
+    .select('id')
+    .eq('user_id', userUid)
+    .eq('type', 'withdrawal')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data?.id ? String(data.id) : null;
+}
+
