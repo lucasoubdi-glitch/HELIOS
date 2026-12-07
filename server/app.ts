@@ -211,107 +211,6 @@ async function settleVerifiedSasPayPayout(
   return { status, settleResult: data };
 }
 
-async function executePayoutInitializeForTx(
-  supabaseAdmin: SupabaseClient,
-  tx: Record<string, unknown>
-) {
-  const countryIso = resolveCountryIso(
-    String(tx.country_iso || '') ||
-      (await (async () => {
-        const { data: owner } = await supabaseAdmin
-          .from('profiles')
-          .select('withdrawal_country')
-          .eq('uid', String(tx.user_id))
-          .maybeSingle();
-        return String(owner?.withdrawal_country || 'Burkina Faso');
-      })())
-  );
-  const countryMeta = COUNTRY_META_BY_ISO[countryIso] || COUNTRY_META_BY_ISO.BF;
-  const mapping = resolveNetworkMapping(countryIso, String(tx.method || ''));
-  if (!mapping) {
-    throw new SasPayApiError(
-      422,
-      'unsupported_payout_method',
-      `Opérateur non compatible avec les retraits automatiques SasPay : ${String(tx.method || '')}.`
-    );
-  }
-
-  // Règle SasPay Payout : pas de conversion automatique, devise doit correspondre au pays
-  const currency = countryMeta.currency;
-  const grossAmount = Math.round(Number(tx.amount || 0));
-  const netPayoutAmount = Math.max(100, Math.round(grossAmount * 0.85));
-  const amountStr = toDecimalAmount(netPayoutAmount);
-
-  const { international, localMsisdn } = formatPhoneForSasPay(
-    String(tx.phone_or_account || ''),
-    mapping.dialCode
-  );
-  const { firstName, lastName } = splitName(String(tx.user_name || ''));
-
-  const idempotencyKey = String(tx.idempotency_key || '') || crypto.randomUUID();
-  const txId = String(tx.id);
-
-  // Enregistrer la clé d'idempotence avant l'appel pour qu'un retry réseau réutilise exactement la même clé
-  await supabaseAdmin
-    .from('transactions')
-    .update({
-      idempotency_key: idempotencyKey,
-      country_iso: mapping.countryIso,
-      network_code: mapping.networkCode,
-      currency,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', txId);
-
-  const saspayResp = await saspayRequest<Record<string, unknown>>({
-    method: 'POST',
-    path: '/payouts/initialize/',
-    idempotencyKey,
-    body: {
-      amount: amountStr,
-      currency,
-      country: mapping.countryIso,
-      description: `Retrait HELIOS VOLTA #${String(tx.reference || txId)}`,
-      customer: {
-        first_name: firstName,
-        last_name: lastName,
-        phone: international,
-      },
-      method: mapping.networkCode,
-      recipient: {
-        msisdn: localMsisdn,
-      },
-      metadata: {
-        helios_tx_id: txId,
-        user_id: String(tx.user_id),
-        gross_amount: grossAmount,
-      },
-    },
-  });
-
-  const payoutId = String(saspayResp.id || '');
-  await supabaseAdmin.rpc('saspay_attach_payout_init', {
-    p_tx_id: txId,
-    p_provider_tx_id: payoutId,
-    p_idempotency_key: idempotencyKey,
-    p_country_iso: mapping.countryIso,
-    p_network_code: mapping.networkCode,
-    p_currency: currency,
-    p_net_payout_sent: netPayoutAmount,
-  });
-
-  return {
-    txId,
-    payoutId,
-    status: String(saspayResp.status || 'PENDING').toUpperCase(),
-    currency,
-    countryIso: mapping.countryIso,
-    networkCode: mapping.networkCode,
-    netPayoutAmount,
-    message: String(saspayResp.message || 'Retrait initialisé via SasPay.'),
-  };
-}
-
 async function processWebhookEvent(payload: Record<string, unknown>, rawEventHeader: string) {
   const eventType = String(payload.event || rawEventHeader || '').trim();
   const data =
@@ -943,51 +842,15 @@ export function createApiApp(): Express {
     }
   );
 
-  // Initier un payout Mobile Money SasPay sur un retrait en attente
-  app.post('/api/saspay/payouts/initiate', async (req: Request, res: Response, next: NextFunction) => {
+  // Les retraits sont exclusivement traités manuellement par l'administrateur
+  app.post('/api/saspay/payouts/initiate', async (req: Request, _res: Response, next: NextFunction) => {
     try {
-      const caller = await authenticateCaller(req);
-      const supabaseAdmin = getSupabaseAdmin();
-      const body = (req.body || {}) as Record<string, unknown>;
-      const txId = String(body.txId || '').trim();
-      if (!txId) {
-        throw new SasPayApiError(400, 'missing_tx_id', 'Identifiant de retrait manquant.');
-      }
-
-      const { data: tx } = await supabaseAdmin
-        .from('transactions')
-        .select('*')
-        .eq('id', txId)
-        .maybeSingle();
-
-      if (!tx) {
-        throw new SasPayApiError(404, 'not_found', 'Demande de retrait introuvable.');
-      }
-
-      if (!caller.isAdmin) {
-        if (tx.user_id !== caller.profileUid) {
-          throw new SasPayApiError(403, 'forbidden', 'Accès refusé.');
-        }
-        const { data: settingsRow } = await supabaseAdmin
-          .from('settings')
-          .select('auto_payout_enabled')
-          .eq('id', 'global')
-          .maybeSingle();
-        if (!settingsRow?.auto_payout_enabled) {
-          throw new SasPayApiError(
-            403,
-            'auto_payout_disabled',
-            'Le décaissement automatique instantané n’est pas activé ; la demande reste en validation admin.'
-          );
-        }
-      }
-
-      if (tx.type !== 'withdrawal' || tx.status !== 'pending') {
-        throw new SasPayApiError(409, 'not_pending', 'Ce retrait n’est plus en attente.');
-      }
-
-      const result = await executePayoutInitializeForTx(supabaseAdmin, tx as Record<string, unknown>);
-      res.status(201).json(result);
+      await authenticateCaller(req);
+      throw new SasPayApiError(
+        403,
+        'withdrawals_manual_only',
+        'Les retraits sont traités uniquement par validation manuelle de l’administrateur.'
+      );
     } catch (err) {
       next(err);
     }

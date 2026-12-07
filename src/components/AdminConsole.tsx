@@ -27,7 +27,6 @@ import type {
   ReferralRecord,
   SasPayConfigStatus,
   SasPayDepositVerifyResult,
-  SasPayPayoutResult,
   SolarUnit,
   TransactionRecord,
   UnitContract,
@@ -58,8 +57,6 @@ interface AdminConsoleProps {
     tx: TransactionRecord,
     decision: 'approved' | 'rejected'
   ) => Promise<void>;
-  onPayWithdrawalViaSasPay?: (tx: TransactionRecord) => Promise<SasPayPayoutResult>;
-  onVerifyPayoutViaSasPay?: (tx: TransactionRecord) => Promise<{ status: string }>;
   onVerifyDepositViaSasPay?: (txId: string) => Promise<SasPayDepositVerifyResult>;
   onFetchSasPayConfigCheck?: () => Promise<SasPayConfigStatus>;
   onAdjustUserBalance: (
@@ -89,8 +86,6 @@ export function AdminConsole({
   onSaveUnit,
   onResetCatalog,
   onProcessTransaction,
-  onPayWithdrawalViaSasPay,
-  onVerifyPayoutViaSasPay,
   onVerifyDepositViaSasPay,
   onFetchSasPayConfigCheck,
   onAdjustUserBalance,
@@ -227,28 +222,10 @@ export function AdminConsole({
     }
   };
 
-  const handlePayWithdrawalSasPay = async (tx: TransactionRecord) => {
-    if (!onPayWithdrawalViaSasPay) return;
-    setBusy(true);
-    try {
-      const res = await onPayWithdrawalViaSasPay(tx);
-      showFeedback(
-        `Payout SasPay initialisé (${formatFCFA(res.netPayoutAmount)} · ${res.networkCode} · ${res.status}).`
-      );
-    } catch (err) {
-      showFeedback(err instanceof Error ? err.message : 'Erreur payout SasPay.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleVerifySasPayTx = async (tx: TransactionRecord) => {
     setBusy(true);
     try {
-      if (tx.type === 'withdrawal' && onVerifyPayoutViaSasPay) {
-        const res = await onVerifyPayoutViaSasPay(tx);
-        showFeedback(`Statut payout SasPay : ${res.status}`);
-      } else if (tx.type === 'deposit' && onVerifyDepositViaSasPay) {
+      if (tx.type === 'deposit' && onVerifyDepositViaSasPay) {
         const res = await onVerifyDepositViaSasPay(tx.id);
         showFeedback(`Statut paiement SasPay : ${res.status}`);
       }
@@ -511,19 +488,7 @@ export function AdminConsole({
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {tx.status === 'pending' ? (
                       <>
-                        {tx.type === 'withdrawal' &&
-                          onPayWithdrawalViaSasPay &&
-                          !tx.providerTxId && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handlePayWithdrawalSasPay(tx)}
-                              className="min-h-[36px] px-3.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0D2621] text-xs font-semibold cursor-pointer"
-                            >
-                              Payer via SasPay
-                            </button>
-                          )}
-                        {tx.provider === 'saspay' && tx.providerTxId && (
+                        {tx.type === 'deposit' && tx.provider === 'saspay' && tx.providerTxId && (
                           <button
                             type="button"
                             disabled={busy}
@@ -982,23 +947,6 @@ export function AdminConsole({
                 className="w-4 h-4 accent-[#047857]"
               />
               <span>Autoriser plusieurs activations simultanées du même modèle</span>
-            </label>
-
-            <label className="flex items-center gap-2.5 text-xs text-[#182420] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(settingsDraft.autoPayoutEnabled)}
-                onChange={(e) =>
-                  setSettingsDraft({
-                    ...settingsDraft,
-                    autoPayoutEnabled: e.target.checked,
-                  })
-                }
-                className="w-4 h-4 accent-[#047857]"
-              />
-              <span>
-                Envoyer automatiquement les retraits vers SasPay dès la demande (nécessite IP serveur whitelistée)
-              </span>
             </label>
           </div>
 

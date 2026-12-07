@@ -16,13 +16,11 @@ import {
   confirmSasPayDepositOtp,
   ensureCurrentUserProfile,
   fetchAdminWorkspace,
-  fetchLatestPendingWithdrawalId,
   fetchPublicCatalogAndSettings,
   fetchSasPayConfigCheck,
   fetchSasPayRates,
   fetchUserWorkspace,
   initiateSasPayDeposit,
-  initiateSasPayPayout,
   retrySasPayDeposit,
   rpcAdminAdjustBalance,
   rpcAdminGiftUnit,
@@ -36,7 +34,6 @@ import {
   rpcRequestWithdrawal,
   submitSupabasePhoneAuth,
   verifySasPayDeposit,
-  verifySasPayPayout,
 } from '../lib/heliosApi';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
@@ -372,32 +369,12 @@ export function useHeliosStore() {
       }
       const cleanAmount = Math.round(amount);
       await rpcRequestWithdrawal(cleanAmount, method, phoneOrAccount);
-
-      let payoutStarted = false;
-      if (settings.autoPayoutEnabled) {
-        const txId = await fetchLatestPendingWithdrawalId(userProfile.uid);
-        if (txId) {
-          try {
-            await initiateSasPayPayout(txId);
-            payoutStarted = true;
-          } catch {
-            // Garde la demande en file d'attente admin si SasPay n'est pas encore prêt
-            payoutStarted = false;
-          }
-        }
-      }
-
       await hydrateAuthenticatedSession();
-      notify(
-        payoutStarted
-          ? `Retrait automatique SasPay de ${formatFCFA(cleanAmount)} envoyé.`
-          : `Demande de retrait de ${formatFCFA(cleanAmount)} enregistrée.`
-      );
+      notify(`Demande de retrait de ${formatFCFA(cleanAmount)} enregistrée.`);
     },
     [
       userProfile,
       withdrawalBlockReason,
-      settings.autoPayoutEnabled,
       hydrateAuthenticatedSession,
       notify,
     ]
@@ -510,24 +487,6 @@ export function useHeliosStore() {
     [hydrateAuthenticatedSession]
   );
 
-  const adminPayWithdrawalViaSasPay = useCallback(
-    async (tx: TransactionRecord) => {
-      const res = await initiateSasPayPayout(tx.id);
-      await hydrateAuthenticatedSession();
-      return res;
-    },
-    [hydrateAuthenticatedSession]
-  );
-
-  const adminVerifyPayoutViaSasPay = useCallback(
-    async (tx: TransactionRecord) => {
-      const res = await verifySasPayPayout(tx.id);
-      await hydrateAuthenticatedSession();
-      return res;
-    },
-    [hydrateAuthenticatedSession]
-  );
-
   return {
     authLoading,
     schemaMissing,
@@ -567,8 +526,6 @@ export function useHeliosStore() {
     adminSaveUnit,
     adminResetCatalog,
     adminProcessTransaction,
-    adminPayWithdrawalViaSasPay,
-    adminVerifyPayoutViaSasPay,
     adminAdjustBalance,
     adminGiftUnit,
     adminSaveGiftCode,

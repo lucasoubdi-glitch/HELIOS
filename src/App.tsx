@@ -88,8 +88,6 @@ export default function App() {
     adminSaveUnit,
     adminResetCatalog,
     adminProcessTransaction,
-    adminPayWithdrawalViaSasPay,
-    adminVerifyPayoutViaSasPay,
     adminAdjustBalance,
     adminGiftUnit,
     adminSaveGiftCode,
@@ -1275,8 +1273,6 @@ export default function App() {
               onSaveUnit={adminSaveUnit}
               onResetCatalog={adminResetCatalog}
               onProcessTransaction={adminProcessTransaction}
-              onPayWithdrawalViaSasPay={adminPayWithdrawalViaSasPay}
-              onVerifyPayoutViaSasPay={adminVerifyPayoutViaSasPay}
               onVerifyDepositViaSasPay={verifyAutoDeposit}
               onFetchSasPayConfigCheck={fetchSasPayConfigCheck}
               onAdjustUserBalance={adminAdjustBalance}
