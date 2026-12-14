@@ -74,13 +74,35 @@ export function mapProfileRow(row: Record<string, unknown>): UserProfile {
 }
 
 export function mapUnitRow(row: Record<string, unknown>): SolarUnit {
+  const id = String(row.id || '');
+  const official = OFFICIAL_SOLAR_UNITS.find((u) => u.id === id);
+  const rawImage = String(row.image_url || '');
+  const rawLocation = String(row.location || '');
+  const rawDescription = String(row.description || '');
+  const rawCategory = String(row.category || '');
+
+  const isLegacyImage =
+    !rawImage ||
+    rawImage.includes('179658552') ||
+    rawImage.includes('hero_solar_station') ||
+    rawImage.includes('helios_nomad_compact') ||
+    rawImage.includes('helios_hybrid_home') ||
+    rawImage.includes('helios_fold_panel') ||
+    rawImage.includes('helios_ultra_lfp');
+
+  const isLegacyLocation =
+    !rawLocation ||
+    /Ouagadougou|Bobo-Dioulasso|Abidjan|Dakar|Lomé|Afrique|Flagship Régional/i.test(
+      rawLocation
+    );
+
   return {
-    id: String(row.id || ''),
-    title: String(row.title || ''),
-    category: String(row.category || ''),
-    description: String(row.description || ''),
-    location: String(row.location || ''),
-    imageUrl: String(row.image_url || ''),
+    id,
+    title: String(row.title || official?.title || ''),
+    category: isLegacyLocation && official ? official.category : rawCategory,
+    description: isLegacyLocation && official ? official.description : rawDescription,
+    location: isLegacyLocation && official ? official.location : rawLocation,
+    imageUrl: isLegacyImage && official ? official.imageUrl : rawImage,
     returnRate: Math.round(Number(row.return_rate || 900)),
     durationDays: Math.round(Number(row.duration_days || 90)),
     minInvestment: Math.round(Number(row.min_investment || 4000)),

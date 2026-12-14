@@ -4,14 +4,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   CreditCard,
   ExternalLink,
   HelpCircle,
-  Minus,
-  Plus,
   RefreshCw,
   RotateCcw,
   Share2,
@@ -173,6 +169,37 @@ export function RechargeModal({
 
   const numericAmount = Number(amount) || 0;
 
+  const tryOpenPaymentGateway = (checkoutUrl: string, transactionId: string): boolean => {
+    try {
+      window.sessionStorage.setItem('hv_pending_deposit_tx', transactionId);
+    } catch {
+      // Ignorer si sessionStorage est bloqué
+    }
+
+    let isEmbedded = false;
+    try {
+      isEmbedded = window.self !== window.top;
+    } catch {
+      isEmbedded = true;
+    }
+
+    if (!isEmbedded) {
+      window.location.assign(checkoutUrl);
+      return true;
+    }
+
+    try {
+      if (window.top) {
+        window.top.location.assign(checkoutUrl);
+        return true;
+      }
+    } catch {
+      // Aperçu intégré cross-origin : afficher le bouton d'ouverture directe
+    }
+
+    return false;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -198,23 +225,33 @@ export function RechargeModal({
         idempotencyKey: attemptKey || undefined,
       });
 
-      setPendingPayment(initRes);
-      setPaymentStatus(
+      const resolvedStatus =
         initRes.status === 'SUCCESS'
           ? 'SUCCESS'
           : initRes.status === 'FAILED'
           ? 'FAILED'
-          : 'PENDING'
-      );
-      if (initRes.checkoutUrl) {
-        setInfoMsg(
-          'Cliquez sur le bouton ci-dessous pour finaliser le paiement, puis vérifiez le statut.'
+          : 'PENDING';
+
+      if (initRes.checkoutUrl && resolvedStatus === 'PENDING') {
+        const redirected = tryOpenPaymentGateway(
+          initRes.checkoutUrl,
+          initRes.transactionId
         );
-      } else {
+        setPendingPayment(initRes);
+        setPaymentStatus('PENDING');
         setInfoMsg(
-          'Une demande de confirmation a été envoyée sur votre téléphone Mobile Money. Validez avec votre code PIN puis vérifiez.'
+          redirected
+            ? 'Redirection vers la passerelle de paiement en cours...'
+            : 'Votre navigateur d’aperçu bloque l’ouverture automatique. Cliquez ci-dessous pour ouvrir la passerelle de paiement.'
         );
+        return;
       }
+
+      setPendingPayment(initRes);
+      setPaymentStatus(resolvedStatus);
+      setInfoMsg(
+        'Une demande de confirmation a été envoyée sur votre téléphone Mobile Money. Validez avec votre code PIN puis vérifiez.'
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erreur lors de la recharge.';
       setError(msg);
@@ -274,6 +311,20 @@ export function RechargeModal({
     setError(null);
     try {
       const retried = await onRetryAutoDeposit(pendingPayment.transactionId);
+      if (retried.checkoutUrl) {
+        const redirected = tryOpenPaymentGateway(
+          retried.checkoutUrl,
+          retried.transactionId
+        );
+        setPendingPayment(retried);
+        setPaymentStatus('PENDING');
+        setInfoMsg(
+          redirected
+            ? 'Redirection vers la passerelle de paiement en cours...'
+            : 'Cliquez ci-dessous pour ouvrir la passerelle de paiement.'
+        );
+        return;
+      }
       setPendingPayment(retried);
       setPaymentStatus('PENDING');
       setInfoMsg('Nouvelle tentative envoyée. Confirmez sur votre téléphone.');
@@ -370,7 +421,7 @@ export function RechargeModal({
                 rel="noopener noreferrer"
                 className="w-full min-h-[48px] hv-amber-btn text-sm font-semibold flex items-center justify-center gap-2"
               >
-                <span>Payer maintenant</span>
+                <span>Ouvrir la passerelle de paiement</span>
                 <ExternalLink className="w-4 h-4" />
               </a>
             )}
@@ -954,8 +1005,6 @@ interface PurchaseUnitModalProps {
   isOpen: boolean;
   onClose: () => void;
   unit: SolarUnit | null;
-  units: SolarUnit[];
-  onSelectUnit: (unit: SolarUnit) => void;
   userProfile: UserProfile | null;
   allowMultipleSameVip: boolean;
   activeOwnedCountForSelected: number;
@@ -967,48 +1016,29 @@ export function PurchaseUnitModal({
   isOpen,
   onClose,
   unit,
-  units,
-  onSelectUnit,
   userProfile,
   allowMultipleSameVip,
   activeOwnedCountForSelected,
   onConfirmInvest,
   onOpenDeposit,
 }: PurchaseUnitModalProps) {
-  const activeUnits = useMemo(
-    () => units.filter((u) => u.status === 'active'),
-    [units]
-  );
-  const selected = unit || activeUnits[0] || units[0] || null;
-  const [quantity, setQuantity] = useState(1);
+  const selected = unit;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setQuantity(1);
     setError(null);
   }, [selected?.id, isOpen]);
 
   if (!isOpen || !selected) return null;
 
   const balance = userProfile?.balance || 0;
-  const unitPrice = selected.minInvestment;
-  const dailyIncome = getUnitDailyIncome(selected);
+  const totalCost = selected.minInvestment;
+  const totalDaily = getUnitDailyIncome(selected);
   const durationDays = selected.durationDays || 90;
-  const totalCost = unitPrice * quantity;
-  const totalDaily = dailyIncome * quantity;
   const totalCycleReturn = totalDaily * durationDays;
   const insufficient = totalCost > balance;
   const blockedDuplicate = !allowMultipleSameVip && activeOwnedCountForSelected > 0;
-
-  const selectedIndex = activeUnits.findIndex((u) => u.id === selected.id);
-  const canCycleUnits = activeUnits.length > 1 && selectedIndex !== -1;
-
-  const cycleUnit = (delta: number) => {
-    if (!canCycleUnits) return;
-    const nextIndex = (selectedIndex + delta + activeUnits.length) % activeUnits.length;
-    onSelectUnit(activeUnits[nextIndex]);
-  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -1023,7 +1053,7 @@ export function PurchaseUnitModal({
     }
     try {
       setLoading(true);
-      await onConfirmInvest(selected, quantity);
+      await onConfirmInvest(selected, 1);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de l'activation.");
@@ -1034,161 +1064,103 @@ export function PurchaseUnitModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-[#047857]/40 bg-[#13211D]"
+        className="w-full max-w-[360px] rounded-2xl overflow-hidden shadow-2xl border border-[#047857]/40 bg-[#13211D]"
         onClick={(e) => e.stopPropagation()}
       >
         <form onSubmit={handleSubmit}>
-          {/* Upper Showcase Stage */}
-          <div className="relative px-5 pt-5 pb-6 text-center bg-gradient-to-b from-[#172823] to-[#111E1A]">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-semibold tracking-[0.16em] text-[#FCD34D]">
+          {/* Compact Showcase Stage */}
+          <div className="px-4 pt-3.5 pb-4 text-center bg-gradient-to-b from-[#172823] to-[#111E1A]">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[10px] font-semibold tracking-[0.16em] text-[#FCD34D]">
                 HELIOS VOLTA · UNITÉ SOLAIRE
               </span>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Fermer"
-                className="w-9 h-9 -mr-1 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 cursor-pointer transition-colors"
+                className="w-8 h-8 -mr-1 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Product Image with optional subtle switcher */}
-            <div className="flex items-center justify-center gap-2.5 my-2">
-              {canCycleUnits ? (
-                <button
-                  type="button"
-                  onClick={() => cycleUnit(-1)}
-                  aria-label="Unité précédente"
-                  className="w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 cursor-pointer shrink-0 transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-              ) : (
-                <div className="w-2 shrink-0" />
-              )}
-
-              <div className="w-40 h-28 sm:w-44 sm:h-32 rounded-2xl overflow-hidden bg-[#0D2621] ring-1 ring-white/15 shadow-lg shrink-0">
+            <div className="flex items-center justify-center my-1">
+              <div className="w-28 h-20 rounded-xl overflow-hidden bg-[#0D2621] ring-1 ring-white/15 shadow-md">
                 <ResilientImage
                   src={selected.imageUrl}
                   alt={selected.title}
                   className="w-full h-full object-cover"
                 />
               </div>
-
-              {canCycleUnits ? (
-                <button
-                  type="button"
-                  onClick={() => cycleUnit(1)}
-                  aria-label="Unité suivante"
-                  className="w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 cursor-pointer shrink-0 transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <div className="w-2 shrink-0" />
-              )}
             </div>
 
-            <h3 className="text-xl sm:text-2xl font-semibold font-display text-white mt-3 tracking-tight">
+            <h3 className="text-lg font-semibold font-display text-white mt-2 tracking-tight truncate">
               {selected.title}
             </h3>
-            <p className="text-xs text-white/70 mt-1">
-              Achat avec le solde du compte ·{' '}
+            <p className="text-[11px] text-white/70 mt-0.5">
+              Solde :{' '}
               <span className="font-mono-num font-semibold text-[#6EE7B7]">
                 {formatFCFA(balance)}
               </span>
             </p>
           </div>
 
-          {/* Lower Emerald Action Panel */}
-          <div className="px-5 sm:px-6 pt-5 pb-6 text-center text-white bg-gradient-to-b from-[#047857] to-[#064E3B] space-y-4">
-            <div className="space-y-1">
-              <p className="text-2xl sm:text-3xl font-mono-num font-bold text-[#FCD34D]">
+          {/* Compact Emerald Action Panel */}
+          <div className="px-4 pt-3.5 pb-4 text-center text-white bg-gradient-to-b from-[#047857] to-[#064E3B] space-y-3">
+            <div className="text-center">
+              <p className="text-xl font-mono-num font-bold text-[#FCD34D] leading-tight">
                 {formatFCFA(totalCost)}
               </p>
-              <p className="text-xs sm:text-sm font-medium text-white">
-                Revenus réglés toutes les 24 h
-              </p>
-              <p className="text-xs text-white/80 leading-relaxed max-w-xs mx-auto">
-                Vous pouvez activer plusieurs unités pour augmenter vos revenus
+              <p className="text-[11px] text-white/85 mt-0.5">
+                Gains versés toutes les 24h
               </p>
             </div>
 
-            {allowMultipleSameVip && (
-              <div className="inline-flex items-center gap-3 px-3 py-1 rounded-full bg-[#091C18]/45 border border-white/15">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-white cursor-pointer"
-                  aria-label="Diminuer la quantité"
-                >
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span className="min-w-[56px] text-xs font-mono-num font-semibold text-white">
-                  {quantity} unité{quantity > 1 ? 's' : ''}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                  className="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-white cursor-pointer"
-                  aria-label="Augmenter la quantité"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-
             {/* 3-Column Tabular KPI Strip */}
-            <div className="grid grid-cols-3 gap-2 pt-2 pb-1 border-y border-white/15">
+            <div className="grid grid-cols-3 gap-2 py-2 border-y border-white/15">
               <div>
-                <p className="text-lg sm:text-xl font-mono-num font-bold text-white">
+                <p className="text-base font-mono-num font-bold text-white">
                   {durationDays}
                 </p>
-                <p className="text-xs text-white/80">Jours</p>
+                <p className="text-[11px] text-white/80">Jours</p>
               </div>
               <div>
-                <p className="text-lg sm:text-xl font-mono-num font-bold text-white">
+                <p className="text-base font-mono-num font-bold text-white">
                   {totalDaily.toLocaleString('en-US')}
                 </p>
-                <p className="text-xs text-white/80">Quotidien</p>
+                <p className="text-[11px] text-white/80">Quotidien</p>
               </div>
               <div>
-                <p className="text-lg sm:text-xl font-mono-num font-bold text-[#FCD34D]">
+                <p className="text-base font-mono-num font-bold text-[#FCD34D]">
                   {totalCycleReturn.toLocaleString('en-US')}
                 </p>
-                <p className="text-xs text-white/80">Total</p>
+                <p className="text-[11px] text-white/80">Total</p>
               </div>
             </div>
 
             {error && (
-              <div className="p-2.5 rounded-xl bg-red-950/60 border border-red-300/40 text-red-100 text-xs flex items-center justify-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-300" />
+              <div className="p-2 rounded-xl bg-red-950/60 border border-red-300/40 text-red-100 text-[11px] flex items-center justify-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-300" />
                 <span>{error}</span>
               </div>
             )}
 
             {insufficient && (
-              <p className="text-xs font-medium text-[#FDE68A]">
-                Solde insuffisant : il vous manque {formatFCFA(totalCost - balance)}.
+              <p className="text-[11px] font-medium text-[#FDE68A]">
+                Solde insuffisant : il manque {formatFCFA(totalCost - balance)}.
               </p>
             )}
 
-            <p className="text-[11px] text-white/75 leading-relaxed">
-              Confirmer débite le prix indiqué du solde de votre compte et enregistre votre activation.
-            </p>
-
             {/* Side-by-side Annuler / Confirmer Buttons */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-2 gap-2.5 pt-0.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[48px] rounded-full bg-[#091C18] hover:bg-[#0D2621] text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-full bg-[#091C18] hover:bg-[#0D2621] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
               >
                 Annuler
               </button>
@@ -1200,7 +1172,7 @@ export function PurchaseUnitModal({
                     onClose();
                     onOpenDeposit();
                   }}
-                  className="min-h-[48px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0D2621] text-sm font-semibold shadow-md transition-colors cursor-pointer"
+                  className="min-h-[44px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0D2621] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer"
                 >
                   Recharger
                 </button>
@@ -1208,7 +1180,7 @@ export function PurchaseUnitModal({
                 <button
                   type="submit"
                   disabled={loading || blockedDuplicate}
-                  className="min-h-[48px] rounded-full bg-white hover:bg-[#F6F7F4] text-[#064E3B] text-sm font-semibold shadow-md transition-colors cursor-pointer disabled:opacity-55"
+                  className="min-h-[44px] rounded-full bg-white hover:bg-[#F6F7F4] text-[#064E3B] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer disabled:opacity-55"
                 >
                   {loading ? 'Activation...' : 'Confirmer'}
                 </button>

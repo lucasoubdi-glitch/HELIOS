@@ -531,11 +531,22 @@ export function sanitizeExternalCheckoutUrl(rawUrl: unknown): string {
   }
 }
 
-export function buildSafeReturnUrl(reqOrigin: string): string {
+export function buildSafeReturnUrl(reqOrigin: string, txId?: string): string {
+  const originClean = reqOrigin.replace(/\/+$/, '');
   const candidate = (process.env.APP_URL || '').trim();
-  const base =
-    candidate && candidate !== 'MY_APP_URL' && /^https?:\/\//i.test(candidate)
-      ? candidate.replace(/\/+$/, '')
-      : reqOrigin.replace(/\/+$/, '');
-  return `${base}/?payment=return`;
+  const isPublicHttpsOrigin =
+    /^https:\/\//i.test(originClean) && !/localhost|127\.0\.0\.1/i.test(originClean);
+
+  const base = isPublicHttpsOrigin
+    ? originClean
+    : candidate && candidate !== 'MY_APP_URL' && /^https?:\/\//i.test(candidate)
+    ? candidate.replace(/\/+$/, '')
+    : originClean;
+
+  const url = new URL(`${base}/`);
+  url.searchParams.set('payment', 'return');
+  if (txId) {
+    url.searchParams.set('tx', txId);
+  }
+  return url.toString();
 }

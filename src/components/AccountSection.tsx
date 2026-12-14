@@ -566,7 +566,7 @@ export function AccountSection({
                 « L’énergie solaire autonome, le rendement au quotidien. »
               </p>
               <p className="text-xs text-white/80 mt-1">
-                Stockage LFP · Onduleurs hybrides &amp; micro-réseaux Afrique de l’Ouest
+                Ingénierie européenne · Stockage LFP, onduleurs hybrides &amp; micro-réseaux
               </p>
             </div>
           </div>

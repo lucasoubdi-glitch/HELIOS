@@ -16,13 +16,13 @@ export const BRAND_NAME = 'HELIOS VOLTA';
 export const BRAND_CODE_PREFIX = 'HV';
 
 export const BRAND_IMAGES = {
-  brandHero: '/src/assets/images/helios_volta_brand_hero_1797272806944.jpg',
-  hero: '/src/assets/images/hero_solar_station_1796585521042.jpg',
-  nomad: '/src/assets/images/helios_nomad_compact_1796585521475.jpg',
-  hybrid: '/src/assets/images/helios_hybrid_home_1796585520689.jpg',
-  foldable: '/src/assets/images/helios_fold_panel_1796585521304.jpg',
-  ultraLfp: '/src/assets/images/helios_ultra_lfp_1796585520709.jpg',
-  showroom: '/src/assets/images/helios_missions_hub_1796585521336.jpg',
+  brandHero: '/src/assets/images/helios_3d_hero_grid_1797289644669.jpg',
+  hero: '/src/assets/images/helios_3d_hero_grid_1797289644669.jpg',
+  nomad: '/src/assets/images/helios_3d_nomad_s1_1797289646927.jpg',
+  hybrid: '/src/assets/images/helios_3d_hybrid_x2_1797289647014.jpg',
+  foldable: '/src/assets/images/helios_3d_fold_v3_1797289646408.jpg',
+  ultraLfp: '/src/assets/images/helios_3d_ultra_lfp_1797289649341.jpg',
+  showroom: '/src/assets/images/helios_3d_missions_hub_1797289647857.jpg',
 } as const;
 
 export const AUTHORIZED_COUNTRIES: CountryConfig[] = [
@@ -254,10 +254,10 @@ export const OFFICIAL_SOLAR_UNITS: SolarUnit[] = [
   {
     id: 'vip_1',
     title: 'Unité 1 · Helios S1 Nomade',
-    category: 'Station Portable LFP · 500 Wh',
+    category: 'Station Portable LFP · 500 Wh · Norme CE',
     description:
-      `Générateur solaire compact en aluminium anodisé vert forêt et cuivre brossé, onduleur pur sinus et port USB-C 100 W. Génère ${formatFCFA(400)} par jour pendant 90 jours.`,
-    location: 'Hub Ouagadougou & Bobo-Dioulasso',
+      `Conception européenne en aluminium anodisé vert forêt et cuivre satiné, prise secteur 230 V pur sinus et port USB-C 100 W. Génère ${formatFCFA(400)} par jour pendant 90 jours.`,
+    location: 'Ingénierie Munich & Zurich · Standard CE',
     imageUrl: BRAND_IMAGES.nomad,
     returnRate: 900,
     durationDays: 90,
@@ -272,10 +272,10 @@ export const OFFICIAL_SOLAR_UNITS: SolarUnit[] = [
   {
     id: 'vip_2',
     title: 'Unité 2 · Helios X2 Résidentiel',
-    category: 'Onduleur Hybride · 1,5 kWh',
+    category: 'Onduleur Hybride · 1,5 kWh · Certifié TÜV',
     description:
-      `Module mural hybride intelligent avec régulateur MPPT haute précision et télémétrie embarquée. Génère ${formatFCFA(1000)} par jour pendant 90 jours.`,
-    location: 'Showrooms Abidjan & Dakar',
+      `Module mural de conception suisse avec régulateur MPPT haute précision et gestion thermique silencieuse. Génère ${formatFCFA(1000)} par jour pendant 90 jours.`,
+    location: 'Hubs Lyon & Genève · Garantie Europe',
     imageUrl: BRAND_IMAGES.hybrid,
     returnRate: 1500,
     durationDays: 90,
@@ -290,10 +290,10 @@ export const OFFICIAL_SOLAR_UNITS: SolarUnit[] = [
   {
     id: 'vip_3',
     title: 'Unité 3 · Helios Fold V Pro',
-    category: 'Valise Solaire Pliable · 3 kWh',
+    category: 'Valise Solaire PERC · 3 kWh · IP66',
     description:
-      `Panneaux monocristallins pliables à haut rendement (23,8 %) avec charnières en alliage aéronautique pour déploiement mobile. Génère ${formatFCFA(2500)} par jour pendant 90 jours.`,
-    location: 'Ouagadougou, Abidjan & Lomé',
+      `Panneaux monocristallins allemands à haut rendement (23,8 %) avec charnières en laiton brossé et châssis étanche. Génère ${formatFCFA(2500)} par jour pendant 90 jours.`,
+    location: 'Distribution Paris, Bruxelles & Luxembourg',
     imageUrl: BRAND_IMAGES.foldable,
     returnRate: 1500,
     durationDays: 90,
@@ -308,10 +308,10 @@ export const OFFICIAL_SOLAR_UNITS: SolarUnit[] = [
   {
     id: 'vip_4',
     title: 'Unité 4 · Helios Ultra LFP',
-    category: 'Baie Industrielle LFP · 10 kWh',
+    category: 'Armoire LFP Modulaire · 10 kWh · ISO 9001',
     description:
-      `Armoire de stockage LFP haute densité en acier obsidienne et finitions cuivre pour commerces et cliniques. Génère ${formatFCFA(8000)} par jour pendant 90 jours.`,
-    location: "Pôle Énergie Afrique de l'Ouest",
+      `Baie de stockage européenne LiFePO4 6 000 cycles en acier brossé avec télémétrie intelligente pour sites professionnels. Génère ${formatFCFA(8000)} par jour pendant 90 jours.`,
+    location: 'Pôle Industriel Francfort & Milan',
     imageUrl: BRAND_IMAGES.ultraLfp,
     returnRate: 1200,
     durationDays: 90,
@@ -326,10 +326,10 @@ export const OFFICIAL_SOLAR_UNITS: SolarUnit[] = [
   {
     id: 'vip_5',
     title: 'Unité 5 · Helios Sovereign Grid',
-    category: 'Micro-Réseau Autonome · 25 kWh',
+    category: 'Micro-Réseau Solaire · 25 kWh · Ingénierie UE',
     description:
-      `Infrastructure solaire complète avec champ photovoltaïque et station de pilotage dédiée pour exploitation continue. Génère ${formatFCFA(10000)} par jour pendant 90 jours.`,
-    location: 'Réseau Flagship Régional & Export',
+      `Station photovoltaïque autonome de standard européen avec armoire haute tension et supervision continue. Génère ${formatFCFA(10000)} par jour pendant 90 jours.`,
+    location: 'Centrale Européenne Munich & Rotterdam',
     imageUrl: BRAND_IMAGES.hero,
     returnRate: 900,
     durationDays: 90,

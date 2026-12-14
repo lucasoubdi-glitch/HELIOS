@@ -348,7 +348,11 @@ export function useHeliosStore() {
         ...payload,
         amount: Math.round(payload.amount),
       });
-      await hydrateAuthenticatedSession();
+      if (res.checkoutUrl && res.status !== 'SUCCESS') {
+        void hydrateAuthenticatedSession();
+      } else {
+        await hydrateAuthenticatedSession();
+      }
       return res;
     },
     [userProfile, hydrateAuthenticatedSession]

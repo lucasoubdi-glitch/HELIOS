@@ -123,12 +123,53 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!userProfile) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('payment') === 'return') {
-      notify('Retour de paiement détecté : vérifiez l’historique ou actualisez votre solde.');
-      void refreshWorkspace();
+    if (params.get('payment') !== 'return') return;
+
+    const txFromUrl = (params.get('tx') || '').trim();
+    let txFromStorage = '';
+    try {
+      txFromStorage = (window.sessionStorage.getItem('hv_pending_deposit_tx') || '').trim();
+      window.sessionStorage.removeItem('hv_pending_deposit_tx');
+    } catch {
+      // Ignorer si sessionStorage indisponible
     }
-  }, [notify, refreshWorkspace]);
+    const txId = txFromUrl || txFromStorage;
+
+    try {
+      window.history.replaceState({}, '', window.location.pathname);
+    } catch {
+      // Ignorer
+    }
+
+    if (!txId) {
+      notify('Retour de paiement détecté : actualisation de votre solde...');
+      void refreshWorkspace();
+      return;
+    }
+
+    let cancelled = false;
+    void verifyAutoDeposit(txId)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.status === 'PENDING') {
+          notify('Paiement en cours de validation : votre solde sera crédité sous peu.');
+          setTimeout(() => {
+            if (!cancelled) void verifyAutoDeposit(txId).catch(() => undefined);
+          }, 4000);
+        } else if (res.status === 'FAILED' || res.status === 'CANCELLED') {
+          notify('Le paiement n’a pas abouti ou a été annulé.');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) void refreshWorkspace();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userProfile, notify, refreshWorkspace, verifyAutoDeposit]);
 
   const activeCatalog = useMemo(() => {
     return [...units]
@@ -1361,8 +1402,6 @@ export default function App() {
         isOpen={purchaseOpen}
         onClose={() => setPurchaseOpen(false)}
         unit={selectedUnit}
-        units={activeCatalog}
-        onSelectUnit={(u) => setSelectedUnit(u)}
         userProfile={userProfile}
         allowMultipleSameVip={settings.allowMultipleSameVip}
         activeOwnedCountForSelected={

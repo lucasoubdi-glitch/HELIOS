@@ -511,7 +511,7 @@ export function createApiApp(): Express {
           : crypto.randomUUID();
 
       const txId = `tx_sp_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
-      const returnUrl = buildSafeReturnUrl(getRequestOrigin(req));
+      const returnUrl = buildSafeReturnUrl(getRequestOrigin(req), txId);
       const { firstName, lastName } = splitName(caller.displayName);
       const formattedPhone = formatPhoneForSasPay(rawPhone, countryMeta.dialCode);
 
