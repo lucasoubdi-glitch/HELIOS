@@ -47,8 +47,41 @@ import type {
   UserProfile,
 } from '../types';
 
+function hasStoredSupabaseSession(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+        const raw = window.localStorage.getItem(k);
+        if (raw && raw.includes('access_token')) return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise
+      .then((val) => {
+        clearTimeout(timer);
+        resolve(val);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        resolve(fallback);
+      });
+  });
+}
+
 export function useHeliosStore() {
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(() =>
+    isSupabaseConfigured ? hasStoredSupabaseSession() : false
+  );
   const [schemaMissing, setSchemaMissing] = useState(false);
 
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -85,7 +118,21 @@ export function useHeliosStore() {
   const hydrateAuthenticatedSession = useCallback(async () => {
     if (!supabase) return;
 
-    const catalogRes = await fetchPublicCatalogAndSettings();
+    const [catalogRes, sessionRes] = await Promise.all([
+      fetchPublicCatalogAndSettings().catch(() => ({
+        units: OFFICIAL_SOLAR_UNITS,
+        settings: DEFAULT_SETTINGS,
+        schemaMissing: false,
+      })),
+      withTimeout(
+        supabase.auth.getSession(),
+        4000,
+        { data: { session: null }, error: null } as Awaited<
+          ReturnType<typeof supabase.auth.getSession>
+        >
+      ),
+    ]);
+
     setUnits(catalogRes.units);
     setSettings(catalogRes.settings);
     setSchemaMissing(catalogRes.schemaMissing);
@@ -94,8 +141,7 @@ export function useHeliosStore() {
       return;
     }
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session?.user) {
+    if (!sessionRes.data.session?.user) {
       setUserProfile(null);
       setContracts([]);
       setTransactions([]);
@@ -108,11 +154,11 @@ export function useHeliosStore() {
       return;
     }
 
-    let profile = await ensureCurrentUserProfile();
-    const workspace = await fetchUserWorkspace(profile.uid);
+    const initialProfile = await ensureCurrentUserProfile();
+    const workspace = await fetchUserWorkspace(initialProfile.uid);
 
     // Re-read profile after sync_daily_payouts so balance & totalEarned are fresh
-    profile = await ensureCurrentUserProfile();
+    const profile = await ensureCurrentUserProfile();
     setUserProfile(profile);
     setContracts(workspace.contracts);
     setTransactions(workspace.transactions);
@@ -122,21 +168,25 @@ export function useHeliosStore() {
       profile.role === 'admin' || profile.phone === ADMIN_CANONICAL_PHONE;
 
     if (adminFlag) {
-      const adminData = await fetchAdminWorkspace();
-      setAllUsers(adminData.users);
-      setAllTransactions(adminData.transactions);
-      setAllContracts(adminData.contracts);
-      setAllReferrals(adminData.referrals);
-      setUnits(adminData.units);
-      setGiftCodes(adminData.giftCodes);
+      setLevel1InvestorsCount(workspace.level1InvestorsCount);
+      void fetchAdminWorkspace()
+        .then((adminData) => {
+          setAllUsers(adminData.users);
+          setAllTransactions(adminData.transactions);
+          setAllContracts(adminData.contracts);
+          setAllReferrals(adminData.referrals);
+          setUnits(adminData.units);
+          setGiftCodes(adminData.giftCodes);
 
-      const adminLv1Count = workspace.referrals.filter((r) => {
-        if (r.level && r.level !== 1) return false;
-        if (r.status === 'rewarded' || (r.commissionEarned || 0) > 0) return true;
-        const found = adminData.users.find((u) => u.uid === r.referredUid);
-        return Boolean(found && (found.totalInvested || 0) > 0);
-      }).length;
-      setLevel1InvestorsCount(Math.max(workspace.level1InvestorsCount, adminLv1Count));
+          const adminLv1Count = workspace.referrals.filter((r) => {
+            if (r.level && r.level !== 1) return false;
+            if (r.status === 'rewarded' || (r.commissionEarned || 0) > 0) return true;
+            const found = adminData.users.find((u) => u.uid === r.referredUid);
+            return Boolean(found && (found.totalInvested || 0) > 0);
+          }).length;
+          setLevel1InvestorsCount(Math.max(workspace.level1InvestorsCount, adminLv1Count));
+        })
+        .catch(() => undefined);
     } else {
       setAllUsers([]);
       setAllTransactions([]);
@@ -157,6 +207,9 @@ export function useHeliosStore() {
   // Initial load & auth state listener
   useEffect(() => {
     let mounted = true;
+    const safetyTimer = setTimeout(() => {
+      if (mounted) setAuthLoading(false);
+    }, 4500);
 
     const init = async () => {
       try {
@@ -170,6 +223,7 @@ export function useHeliosStore() {
           setSchemaMissing(true);
         }
       } finally {
+        clearTimeout(safetyTimer);
         if (mounted) setAuthLoading(false);
       }
     };
@@ -193,6 +247,7 @@ export function useHeliosStore() {
 
     return () => {
       mounted = false;
+      clearTimeout(safetyTimer);
       sub.subscription.unsubscribe();
     };
   }, [hydrateAuthenticatedSession]);

@@ -230,7 +230,7 @@ async function processWebhookEvent(payload: Record<string, unknown>, rawEventHea
   // Vérifier d'abord si cet événement a déjà été traité avec succès
   const { data: existingEvent } = await supabaseAdmin
     .from('saspay_webhook_events')
-    .select('id')
+    .select('delivery_key')
     .eq('delivery_key', deliveryKey)
     .maybeSingle();
 
@@ -238,14 +238,8 @@ async function processWebhookEvent(payload: Record<string, unknown>, rawEventHea
     return;
   }
 
-  // Règle SasPay : le contenu de data pour settlement.* n'est pas garanti, vérifier via GET /payouts/{id}/verify/
-  if (eventType.startsWith('settlement.') && providerTxId) {
-    const verified = await saspayRequest<Record<string, unknown>>({
-      method: 'GET',
-      path: `/payouts/${encodeURIComponent(providerTxId)}/verify/`,
-    });
-    await settleVerifiedSasPayPayout(supabaseAdmin, verified);
-  } else {
+  // Les retraits sont exclusivement manuels : ignorer les événements settlement.*
+  if (!eventType.startsWith('settlement.')) {
     const meta =
       data.metadata && typeof data.metadata === 'object'
         ? (data.metadata as Record<string, unknown>)
@@ -274,26 +268,24 @@ async function processWebhookEvent(payload: Record<string, unknown>, rawEventHea
         if (lookup.data?.type === 'deposit') txType = 'PAIEMENT';
       }
 
-      const mappedStatus =
-        eventType === 'transaction.success'
-          ? 'SUCCESS'
-          : eventType === 'transaction.cancelled'
-          ? 'CANCELLED'
-          : 'FAILED';
+      if (txType !== 'RETRAIT') {
+        const mappedStatus =
+          eventType === 'transaction.success'
+            ? 'SUCCESS'
+            : eventType === 'transaction.cancelled'
+            ? 'CANCELLED'
+            : 'FAILED';
 
-      const verifyShape: Record<string, unknown> = {
-        id: providerTxId,
-        reference: data.reference || '',
-        status: mappedStatus,
-        debited_amount: data.charged ?? data.debited_amount ?? data.amount,
-        net_amount: data.net_amount ?? data.amount,
-        fee_charge_mode: data.fee_charge_mode || '',
-        failure_reason: data.failure_reason || data.message || '',
-      };
+        const verifyShape: Record<string, unknown> = {
+          id: providerTxId,
+          reference: data.reference || '',
+          status: mappedStatus,
+          debited_amount: data.charged ?? data.debited_amount ?? data.amount,
+          net_amount: data.net_amount ?? data.amount,
+          fee_charge_mode: data.fee_charge_mode || '',
+          failure_reason: data.failure_reason || data.message || '',
+        };
 
-      if (txType === 'RETRAIT') {
-        await settleVerifiedSasPayPayout(supabaseAdmin, verifyShape, txIdHint);
-      } else {
         await settleVerifiedSasPayPayment(supabaseAdmin, verifyShape, txIdHint);
       }
     }

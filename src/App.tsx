@@ -238,9 +238,14 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#F6F7F4] flex flex-col items-center justify-center gap-4 p-6">
-        <BrandMark />
-        <p className="text-xs text-[#52605B]">Chargement de votre espace...</p>
+      <div className="min-h-screen bg-[#0D2621] text-white flex flex-col items-center justify-center gap-5 p-6">
+        <BrandMark light />
+        <div className="w-44 h-1 rounded-full bg-white/15 overflow-hidden">
+          <div className="w-1/2 h-full bg-[#F59E0B] rounded-full animate-pulse" />
+        </div>
+        <p className="text-xs text-white/75 tracking-wide">
+          Ouverture de votre espace HELIOS VOLTA...
+        </p>
       </div>
     );
   }
