@@ -24,6 +24,7 @@ import {
   formatFCFA,
   formatShortDate,
   getTransactionTypeLabel,
+  hasLinkedWithdrawalWallet,
 } from '../constants';
 import type {
   AccountSubView,
@@ -31,6 +32,7 @@ import type {
   TransactionRecord,
   UserProfile,
 } from '../types';
+import { LinkMobileAccountView } from './LinkMobileAccountView';
 import { ResilientImage } from './ResilientImage';
 
 interface AccountSectionProps {
@@ -81,16 +83,6 @@ export function AccountSection({
   onChangePassword,
   onRedeemGiftCode,
 }: AccountSectionProps) {
-  const [wdCountry, setWdCountry] = useState(
-    userProfile.withdrawalCountry || AUTHORIZED_COUNTRIES[0].country
-  );
-  const [wdMethod, setWdMethod] = useState(
-    userProfile.withdrawalMethod || AUTHORIZED_COUNTRIES[0].methods[0]
-  );
-  const [wdAccount, setWdAccount] = useState(userProfile.withdrawalAccount || '');
-  const [wdHolder, setWdHolder] = useState(userProfile.withdrawalHolder || '');
-  const [savingWd, setSavingWd] = useState(false);
-
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
   const [pwdFeedback, setPwdFeedback] = useState<{
@@ -106,9 +98,6 @@ export function AccountSection({
   } | null>(null);
   const [redeemingGift, setRedeemingGift] = useState(false);
 
-  const countryMeta =
-    AUTHORIZED_COUNTRIES.find((c) => c.country === wdCountry) || AUTHORIZED_COUNTRIES[0];
-
   const filteredHistory = transactions.filter((tx) => {
     if (historyFilter === 'all') return true;
     if (historyFilter === 'credit') {
@@ -121,22 +110,6 @@ export function AccountSection({
     }
     return tx.type === historyFilter;
   });
-
-  const handleSaveWd = async (e: FormEvent) => {
-    e.preventDefault();
-    setSavingWd(true);
-    try {
-      await onSaveWithdrawalAccount({
-        country: wdCountry,
-        method: wdMethod,
-        account: wdAccount,
-        holder: wdHolder,
-      });
-      onChangeSubView('menu');
-    } finally {
-      setSavingWd(false);
-    }
-  };
 
   const handleSavePassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -382,6 +355,41 @@ export function AccountSection({
     );
   }
 
+  if (subView === 'withdrawal_account') {
+    const hasLinked = hasLinkedWithdrawalWallet(userProfile);
+    return (
+      <div className="space-y-4">
+        {hasLinked && (
+          <div className="rounded-2xl bg-white border border-[#E3E7E0] p-4 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#047857]">
+                Compte actuellement enregistré
+              </p>
+              <p className="text-sm font-semibold text-[#0D2621] truncate mt-0.5">
+                {userProfile.withdrawalMethod} · {userProfile.withdrawalAccount}
+              </p>
+              {userProfile.withdrawalHolder && (
+                <p className="text-xs text-[#52605B] truncate">
+                  Titulaire : {userProfile.withdrawalHolder}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+        <LinkMobileAccountView
+          defaultCountry={userProfile.withdrawalCountry || AUTHORIZED_COUNTRIES[0].country}
+          initialMethod={hasLinked ? userProfile.withdrawalMethod : ''}
+          initialHolder={hasLinked ? userProfile.withdrawalHolder : ''}
+          onBack={() => onChangeSubView('menu')}
+          onSave={async (data) => {
+            await onSaveWithdrawalAccount(data);
+            onChangeSubView('menu');
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center justify-between shadow-2xs">
@@ -395,7 +403,6 @@ export function AccountSection({
         </button>
         <h2 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
           {subView === 'history' && 'Historique des opérations'}
-          {subView === 'withdrawal_account' && 'Compte de retrait'}
           {subView === 'password' && 'Modifier le mot de passe'}
           {subView === 'about' && 'À propos de HELIOS VOLTA'}
           {subView === 'support' && 'Service client'}
@@ -475,100 +482,6 @@ export function AccountSection({
         </section>
       )}
 
-      {subView === 'withdrawal_account' && (
-        <form
-          onSubmit={handleSaveWd}
-          className="rounded-2xl bg-white border border-[#E3E7E0] p-5 sm:p-6 space-y-4 shadow-2xs"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1.5">
-                Pays
-              </label>
-              <select
-                value={wdCountry}
-                onChange={(e) => {
-                  const nextCountry = e.target.value;
-                  setWdCountry(nextCountry);
-                  const found = AUTHORIZED_COUNTRIES.find(
-                    (c) => c.country === nextCountry
-                  );
-                  if (found) setWdMethod(found.methods[0]);
-                }}
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs sm:text-sm text-[#182420]"
-              >
-                {AUTHORIZED_COUNTRIES.map((c) => (
-                  <option key={c.country} value={c.country}>
-                    {c.country} ({c.dialCode})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1.5">
-                Opérateur Mobile Money
-              </label>
-              <select
-                value={wdMethod}
-                onChange={(e) => setWdMethod(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs sm:text-sm text-[#182420]"
-              >
-                {countryMeta.methods.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1.5">
-                Nom du titulaire
-              </label>
-              <input
-                type="text"
-                value={wdHolder}
-                onChange={(e) => setWdHolder(e.target.value)}
-                placeholder="Nom et prénom"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs sm:text-sm text-[#182420]"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1.5">
-                Numéro de compte
-              </label>
-              <input
-                type="text"
-                value={wdAccount}
-                onChange={(e) => setWdAccount(e.target.value)}
-                placeholder="+226 77409899"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs sm:text-sm font-mono-num text-[#182420]"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => onChangeSubView('menu')}
-              className="min-h-[44px] px-5 rounded-xl bg-[#F1F3EE] text-[#182420] text-xs sm:text-sm font-medium cursor-pointer"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={savingWd}
-              className="min-h-[44px] px-6 hv-primary-btn text-xs sm:text-sm font-semibold cursor-pointer"
-            >
-              {savingWd ? 'Enregistrement...' : 'Enregistrer'}
-            </button>
-          </div>
-        </form>
-      )}
 
       {subView === 'password' && (
         <form

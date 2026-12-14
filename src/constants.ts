@@ -16,6 +16,7 @@ export const BRAND_NAME = 'HELIOS VOLTA';
 export const BRAND_CODE_PREFIX = 'HV';
 
 export const BRAND_IMAGES = {
+  brandHero: '/src/assets/images/helios_volta_brand_hero_1797272806944.jpg',
   hero: '/src/assets/images/hero_solar_station_1796585521042.jpg',
   nomad: '/src/assets/images/helios_nomad_compact_1796585521475.jpg',
   hybrid: '/src/assets/images/helios_hybrid_home_1796585520689.jpg',
@@ -81,6 +82,18 @@ export const AUTHORIZED_COUNTRIES: CountryConfig[] = [
     ],
   },
 ];
+
+export const WITHDRAWAL_NETWORKS = [
+  'T-Money (Togocom)',
+  'Moov Money',
+  'MTN Mobile Money',
+  'Orange Money',
+  'Wave',
+  'Free Money',
+  'Airtel Money',
+  'Celtiis Cash',
+  'Expresso',
+] as const;
 
 export const RECHARGE_CHANNELS = [
   {
@@ -503,5 +516,29 @@ export function maskPhoneNumber(raw: string): string {
   if (digits.length >= 6) {
     return `${digits.slice(0, 2)}****${digits.slice(-3)}`;
   }
-  return '77****899';
+  return '00****000';
+}
+
+export function hasLinkedWithdrawalWallet(
+  profile:
+    | {
+        phone?: string;
+        withdrawalMethod?: string;
+        withdrawalAccount?: string;
+        withdrawalHolder?: string;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!profile) return false;
+  const account = (profile.withdrawalAccount || '').trim();
+  const method = (profile.withdrawalMethod || '').trim();
+  const holder = (profile.withdrawalHolder || '').trim();
+  const phone = (profile.phone || '').trim();
+
+  if (!account || !method) return false;
+  if (phone && account === phone && (!holder || holder === phone)) {
+    return false;
+  }
+  return true;
 }

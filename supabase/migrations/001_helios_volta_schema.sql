@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   display_name text NOT NULL,
   phone text NOT NULL,
   withdrawal_country text NOT NULL DEFAULT 'Burkina Faso',
-  withdrawal_method text NOT NULL DEFAULT 'Orange Money Burkina',
+  withdrawal_method text NOT NULL DEFAULT '',
   withdrawal_account text NOT NULL DEFAULT '',
   withdrawal_holder text NOT NULL DEFAULT '',
   balance integer NOT NULL DEFAULT 0 CHECK (balance >= 0),
@@ -411,7 +411,7 @@ BEGIN
   )
   VALUES (
     v_uid, v_auth_uid, v_email, v_phone, v_phone,
-    v_country, v_method, v_phone, v_phone,
+    v_country, '', '', '',
     500, 0, 0, v_ref_code, '',
     0, 0, CASE WHEN v_is_admin THEN 'admin' ELSE 'user' END
   )
@@ -500,7 +500,7 @@ BEGIN
   )
   VALUES (
     v_uid, NEW.id, v_email, v_phone, v_phone,
-    v_country, v_method, v_phone, v_phone,
+    v_country, '', '', '',
     500, 0, 0, v_ref_code, '',
     0, 0, CASE WHEN v_is_admin THEN 'admin' ELSE 'user' END
   )

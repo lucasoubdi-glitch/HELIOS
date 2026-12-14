@@ -1352,10 +1352,7 @@ export default function App() {
         withdrawalBlockReason={withdrawalBlockReason}
         settings={settings}
         onSubmitWithdraw={submitWithdrawal}
-        onConfigureWithdrawalAccount={() => {
-          setActiveTab('account');
-          setAccountSubView('withdrawal_account');
-        }}
+        onSaveWithdrawalAccount={updateWithdrawalAccount}
         onGoToProducts={() => setActiveTab('projects')}
         onGoToTeam={() => setActiveTab('team')}
       />

@@ -48,7 +48,7 @@ export function mapProfileRow(row: Record<string, unknown>): UserProfile {
     displayName: String(row.display_name || row.phone || ''),
     phone: String(row.phone || ''),
     withdrawalCountry: String(row.withdrawal_country || 'Burkina Faso'),
-    withdrawalMethod: String(row.withdrawal_method || 'Orange Money Burkina'),
+    withdrawalMethod: String(row.withdrawal_method || ''),
     withdrawalAccount: String(row.withdrawal_account || ''),
     withdrawalHolder: String(row.withdrawal_holder || ''),
     balance: Math.round(Number(row.balance || 0)),

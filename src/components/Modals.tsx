@@ -3,8 +3,10 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Copy,
+  CreditCard,
   ExternalLink,
   HelpCircle,
   Minus,
@@ -12,7 +14,6 @@ import {
   RefreshCw,
   RotateCcw,
   Share2,
-  Smartphone,
   SunMedium,
   Wallet,
   X,
@@ -24,6 +25,7 @@ import {
   SASPAY_DEPOSIT_COUNTRIES,
   formatFCFA,
   getUnitDailyIncome,
+  hasLinkedWithdrawalWallet,
 } from '../constants';
 import type {
   PlatformSettings,
@@ -33,6 +35,7 @@ import type {
   SolarUnit,
   UserProfile,
 } from '../types';
+import { LinkMobileAccountView } from './LinkMobileAccountView';
 import { ResilientImage } from './ResilientImage';
 
 interface RechargeModalProps {
@@ -81,7 +84,7 @@ export function RechargeModal({
   const [countryIso, setCountryIso] = useState(initialCountry.iso);
   const [networkCode, setNetworkCode] = useState(initialCountry.networks[0].code);
   const [amount, setAmount] = useState('5000');
-  const [phone, setPhone] = useState(userProfile?.phone || '+226 ');
+  const [phone, setPhone] = useState('');
   const [preOtp, setPreOtp] = useState('');
 
   const [rates, setRates] = useState<SasPayRateInfo[]>([]);
@@ -120,7 +123,7 @@ export function RechargeModal({
     if (!isOpen) return;
     setCountryIso(initialCountry.iso);
     setNetworkCode(initialCountry.networks[0].code);
-    if (userProfile?.phone) setPhone(userProfile.phone);
+    setPhone('');
     setPreOtp('');
     setPostOtp('');
     setShowPostOtpBox(false);
@@ -139,7 +142,7 @@ export function RechargeModal({
         setRates(res.rates || []);
       })
       .catch(() => undefined);
-  }, [isOpen, initialCountry, userProfile?.phone, onFetchRates]);
+  }, [isOpen, initialCountry, onFetchRates]);
 
   useEffect(() => {
     if (!selectedCountry.networks.some((n) => n.code === networkCode)) {
@@ -178,6 +181,10 @@ export function RechargeModal({
       setError(`Le montant minimum de recharge est de ${formatFCFA(settings.minDeposit)}.`);
       return;
     }
+    if (!phone.trim() || phone.replace(/\D/g, '').length < 6) {
+      setError('Veuillez saisir le numéro mobile à débiter.');
+      return;
+    }
 
     try {
       setLoading(true);
@@ -186,7 +193,7 @@ export function RechargeModal({
         flow,
         countryIso,
         networkCode,
-        phone: phone.trim() || userProfile?.phone || '',
+        phone: phone.trim(),
         otp: preOtp.trim() || undefined,
         idempotencyKey: attemptKey || undefined,
       });
@@ -573,11 +580,12 @@ export function RechargeModal({
                     Tél. {selectedCountry.dialCode}
                   </span>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder={`${selectedCountry.dialCode} ...`}
-                    className="w-full pl-3 bg-transparent text-xs sm:text-sm font-mono-num text-[#182420] focus:outline-none"
+                    placeholder="Veuillez saisir le numéro mobile"
+                    className="w-full pl-3 bg-transparent text-xs sm:text-sm font-mono-num text-[#182420] placeholder:text-[#8A9691] focus:outline-none"
                     required
                   />
                 </div>
@@ -624,7 +632,12 @@ interface WithdrawModalProps {
   withdrawalBlockReason: string | null;
   settings: PlatformSettings;
   onSubmitWithdraw: (amount: number, method: string, phoneOrAccount: string) => Promise<void>;
-  onConfigureWithdrawalAccount: () => void;
+  onSaveWithdrawalAccount: (data: {
+    country: string;
+    method: string;
+    account: string;
+    holder: string;
+  }) => Promise<void>;
   onGoToProducts: () => void;
   onGoToTeam: () => void;
 }
@@ -636,7 +649,7 @@ export function WithdrawModal({
   withdrawalBlockReason,
   settings,
   onSubmitWithdraw,
-  onConfigureWithdrawalAccount,
+  onSaveWithdrawalAccount,
   onGoToProducts,
   onGoToTeam,
 }: WithdrawModalProps) {
@@ -644,31 +657,28 @@ export function WithdrawModal({
     AUTHORIZED_COUNTRIES.find((c) => c.country === userProfile?.withdrawalCountry) ||
     AUTHORIZED_COUNTRIES[0];
 
+  const [view, setView] = useState<'withdraw' | 'link_account'>('withdraw');
+  const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
   const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState(
-    userProfile?.withdrawalMethod || defaultCountry.methods[0]
-  );
-  const [account, setAccount] = useState(userProfile?.withdrawalAccount || '');
-  const [editingAccount, setEditingAccount] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (userProfile) {
-      setMethod(userProfile.withdrawalMethod || defaultCountry.methods[0]);
-      setAccount(userProfile.withdrawalAccount || userProfile.phone || '');
-    }
+    if (!isOpen) return;
+    setView('withdraw');
+    setAccountDropdownOpen(false);
     setError(null);
-    setEditingAccount(false);
-  }, [userProfile, isOpen, defaultCountry.methods]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
+  const hasLinkedAccount = hasLinkedWithdrawalWallet(userProfile);
+  const linkedAccount = hasLinkedAccount ? userProfile?.withdrawalAccount?.trim() || '' : '';
+  const linkedMethod = hasLinkedAccount ? userProfile?.withdrawalMethod?.trim() || '' : '';
+  const linkedHolder = hasLinkedAccount ? userProfile?.withdrawalHolder?.trim() || '' : '';
+
   const numericAmount = Math.max(0, Number(amount) || 0);
   const netReceived = Math.round(numericAmount * 0.85);
-  const availableMethods = Array.from(
-    new Set(AUTHORIZED_COUNTRIES.flatMap((c) => c.methods))
-  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -677,8 +687,9 @@ export function WithdrawModal({
       setError(withdrawalBlockReason);
       return;
     }
-    if (!account.trim() || account.trim().length < 4) {
-      setError('Veuillez renseigner un numéro de compte de retrait valide.');
+    if (!hasLinkedAccount) {
+      setAccountDropdownOpen(true);
+      setError('Veuillez d’abord ajouter un compte de retrait.');
       return;
     }
     if (numericAmount < settings.minWithdrawal) {
@@ -689,7 +700,7 @@ export function WithdrawModal({
     }
     try {
       setLoading(true);
-      await onSubmitWithdraw(numericAmount, method, account.trim());
+      await onSubmitWithdraw(numericAmount, linkedMethod, linkedAccount);
       setAmount('');
       onClose();
     } catch (err) {
@@ -705,198 +716,235 @@ export function WithdrawModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-white sm:rounded-3xl shadow-2xl border border-[#E3E7E0] overflow-hidden"
+        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#F6F7F4] sm:rounded-3xl shadow-2xl border border-[#E3E7E0] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-white border-b border-[#E3E7E0] px-4 py-3 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
-            aria-label="Retour"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h3 className="text-base font-semibold font-display text-[#0D2621]">Retrait</h3>
-          <div className="w-11" />
-        </div>
-
-        <div className="bg-[#0D2621] px-6 py-5 text-white flex items-center justify-between">
-          <div>
-            <p className="text-xs text-white/75">Solde retirable</p>
-            <p className="text-2xl font-mono-num font-semibold text-[#F59E0B] mt-0.5">
-              {formatFCFA(userProfile?.balance || 0)}
-            </p>
+        {view === 'link_account' ? (
+          <div className="p-4 sm:p-6">
+            <LinkMobileAccountView
+              defaultCountry={defaultCountry.country}
+              initialMethod={hasLinkedAccount ? linkedMethod : ''}
+              initialHolder={hasLinkedAccount ? linkedHolder : ''}
+              onBack={() => setView('withdraw')}
+              onSave={async (data) => {
+                await onSaveWithdrawalAccount(data);
+                setView('withdraw');
+                setAccountDropdownOpen(false);
+                setError(null);
+              }}
+            />
           </div>
-          <Wallet className="w-8 h-8 text-white/30" />
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
-          {withdrawalBlockReason && (
-            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-2">
-              <p className="leading-relaxed">{withdrawalBlockReason}</p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onGoToProducts();
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#0D2621] text-white text-xs font-medium cursor-pointer"
-                >
-                  Voir le catalogue
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onGoToTeam();
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-950 text-xs font-medium cursor-pointer"
-                >
-                  Inviter un partenaire
-                </button>
-              </div>
+        ) : (
+          <>
+            {/* Top Header Strip */}
+            <div className="bg-[#0D2621] text-white px-4 py-3 flex items-center justify-between border-b border-white/10">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                aria-label="Retour"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <span className="text-sm font-semibold font-display tracking-wide">
+                HELIOS VOLTA
+              </span>
+              <button
+                type="button"
+                onClick={() => setView('link_account')}
+                aria-label="Gérer le compte de retrait"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#34D399] cursor-pointer"
+              >
+                <CreditCard className="w-5 h-5" />
+              </button>
             </div>
-          )}
 
-          {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => setEditingAccount((v) => !v)}
-              className="w-full min-h-[54px] py-3 px-1 border-b border-[#E3E7E0] flex items-center justify-between gap-3 text-left hover:bg-[#F9FAF8] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Smartphone className="w-5 h-5 text-[#047857] shrink-0" />
-                {account ? (
-                  <div className="min-w-0">
-                    <span className="block text-xs sm:text-sm font-semibold text-[#182420] truncate">
-                      {method}
-                    </span>
-                    <span className="block text-xs font-mono-num text-[#52605B] truncate">
-                      {account}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-xs sm:text-sm font-medium text-[#182420]">
-                    Sélectionner votre compte de retrait
-                  </span>
-                )}
+            <div className="p-4 sm:p-6 space-y-4">
+              {/* Sub-header with brand thumbnail */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-0.5 min-w-0">
+                  <h3 className="text-xl font-semibold font-display text-[#0D2621] flex items-center gap-2">
+                    <Wallet className="w-5 h-5 text-[#047857] shrink-0" />
+                    <span>Retrait</span>
+                  </h3>
+                  <p className="text-xs text-[#52605B]">
+                    Retirez vos gains en toute sécurité
+                  </p>
+                </div>
+                <div className="w-24 h-14 rounded-xl overflow-hidden bg-[#0D2621] border border-[#E3E7E0] shrink-0">
+                  <ResilientImage
+                    src={BRAND_IMAGES.brandHero}
+                    alt="Station solaire HELIOS VOLTA"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
-              <ChevronRight
-                className={`w-4 h-4 text-[#52605B] shrink-0 transition-transform ${
-                  editingAccount ? 'rotate-90' : ''
-                }`}
-              />
-            </button>
 
-            {editingAccount && (
-              <div className="p-4 rounded-xl bg-[#F6F7F4] border border-[#E3E7E0] space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#374140] mb-1">
-                      Opérateur Mobile Money
-                    </label>
-                    <select
-                      value={method}
-                      onChange={(e) => setMethod(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-white text-xs font-medium text-[#182420]"
+              {/* Balance Card */}
+              <div className="rounded-2xl bg-[#0D2621] text-white px-5 py-6 flex flex-col items-center text-center border-y-2 border-[#047857] shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-[#047857]/25 flex items-center justify-center text-[#34D399]">
+                  <Wallet className="w-5 h-5" />
+                </div>
+                <div className="w-px h-5 bg-white/15 my-2.5" />
+                <p className="text-xs text-white/75">Mon solde</p>
+                <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-[#F59E0B] mt-1">
+                  {formatFCFA(userProfile?.balance || 0)}
+                </p>
+              </div>
+
+              {withdrawalBlockReason && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-2">
+                  <p className="leading-relaxed">{withdrawalBlockReason}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onGoToProducts();
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#0D2621] text-white text-xs font-medium cursor-pointer"
                     >
-                      {availableMethods.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                      Voir le catalogue
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onGoToTeam();
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-950 text-xs font-medium cursor-pointer"
+                    >
+                      Inviter un partenaire
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#374140] mb-1">
-                      Numéro du compte
-                    </label>
-                    <input
-                      type="text"
-                      value={account}
-                      onChange={(e) => setAccount(e.target.value)}
-                      placeholder="Ex: +226 77409899"
-                      className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-white text-xs font-mono-num text-[#182420]"
+                </div>
+              )}
+
+              {error && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {/* Account Selection Card (Model from screenshots 1 & 2) */}
+              <div className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-3.5 shadow-2xs">
+                <div className="flex items-center gap-2.5 text-sm font-medium text-[#52605B]">
+                  <CreditCard className="w-4 h-4 text-[#047857] shrink-0" />
+                  <span>Veuillez sélectionner votre compte de retrait</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setAccountDropdownOpen((v) => !v)}
+                  className="w-full min-h-[54px] rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] hover:border-[#047857] overflow-hidden flex items-stretch text-left transition-colors cursor-pointer"
+                >
+                  <div className="flex-1 px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
+                    <CreditCard className="w-4 h-4 text-[#52605B] shrink-0" />
+                    {hasLinkedAccount ? (
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-[#0D2621] truncate">
+                          {linkedMethod}
+                        </p>
+                        <p className="text-xs font-mono-num text-[#52605B] truncate">
+                          {linkedAccount}
+                          {linkedHolder ? ` · ${linkedHolder}` : ''}
+                        </p>
+                      </div>
+                    ) : (
+                      <span className="text-xs sm:text-sm font-medium text-[#182420] truncate">
+                        Sélectionnez votre compte de retrait
+                      </span>
+                    )}
+                  </div>
+                  <div className="w-12 bg-[#047857] text-white flex items-center justify-center shrink-0">
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform ${
+                        accountDropdownOpen ? 'rotate-180' : ''
+                      }`}
                     />
                   </div>
-                </div>
-                <div className="flex items-center justify-between pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onConfigureWithdrawalAccount();
-                    }}
-                    className="text-xs font-medium text-[#047857] underline cursor-pointer"
-                  >
-                    Gestion complète des comptes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingAccount(false)}
-                    className="min-h-[36px] px-4 rounded-lg bg-[#0D2621] text-white text-xs font-medium cursor-pointer"
-                  >
-                    Valider
-                  </button>
-                </div>
+                </button>
+
+                {!hasLinkedAccount ? (
+                  <p className="text-xs sm:text-sm text-[#182420] leading-relaxed pt-1">
+                    Aucun compte portefeuille enregistré.{' '}
+                    <button
+                      type="button"
+                      onClick={() => setView('link_account')}
+                      className="text-[#047857] font-semibold underline underline-offset-4 hover:text-[#065F46] cursor-pointer"
+                    >
+                      Ajouter un compte de retrait
+                    </button>
+                  </p>
+                ) : (
+                  accountDropdownOpen && (
+                    <div className="pt-1 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-[#52605B]">
+                        Compte lié prêt pour le versement
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setView('link_account')}
+                        className="font-semibold text-[#047857] underline underline-offset-2 cursor-pointer whitespace-nowrap"
+                      >
+                        Modifier le compte
+                      </button>
+                    </div>
+                  )
+                )}
               </div>
-            )}
-          </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs sm:text-sm font-semibold text-[#0D2621]">
-              Montant du retrait
-            </label>
-            <div className="flex items-center border-b border-[#E3E7E0] pb-2.5 focus-within:border-[#047857]">
-              <span className="text-xs sm:text-sm font-semibold text-[#0D2621] pr-3 shrink-0">
-                FCFA
-              </span>
-              <input
-                type="number"
-                min={settings.minWithdrawal}
-                step={100}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder={`Minimum ${settings.minWithdrawal}`}
-                className="w-full bg-transparent text-sm font-mono-num font-medium text-[#182420] focus:outline-none"
-                required
-              />
-            </div>
-            <div className="flex items-center justify-between text-xs text-[#52605B] pt-1">
-              <span className="font-mono-num">Montant net reçu : {formatFCFA(netReceived)}</span>
-              <span className="font-mono-num">Frais : 15 %</span>
-            </div>
-          </div>
+              {/* Amount & Confirm */}
+              <form
+                onSubmit={handleSubmit}
+                className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-4 shadow-2xs"
+              >
+                <div className="space-y-2">
+                  <label className="block text-xs sm:text-sm font-semibold text-[#0D2621]">
+                    Montant du retrait
+                  </label>
+                  <div className="flex items-center min-h-[48px] px-3.5 rounded-xl bg-[#F6F7F4] border border-[#DCE1D8] focus-within:bg-white focus-within:border-[#047857]">
+                    <span className="text-xs sm:text-sm font-semibold text-[#0D2621] pr-3 shrink-0">
+                      FCFA
+                    </span>
+                    <input
+                      type="number"
+                      min={settings.minWithdrawal}
+                      step={100}
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder={`Minimum ${settings.minWithdrawal}`}
+                      className="w-full bg-transparent text-sm font-mono-num font-medium text-[#182420] focus:outline-none"
+                      required
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-[#52605B] pt-0.5">
+                    <span className="font-mono-num">
+                      Montant net reçu : {formatFCFA(netReceived)}
+                    </span>
+                    <span className="font-mono-num">Frais : 15 %</span>
+                  </div>
+                </div>
 
-          <button
-            type="submit"
-            disabled={loading || Boolean(withdrawalBlockReason)}
-            className="w-full min-h-[48px] hv-amber-btn text-sm font-semibold cursor-pointer disabled:opacity-50"
-          >
-            {loading ? 'Traitement en cours...' : 'Confirmer le retrait'}
-          </button>
+                <button
+                  type="submit"
+                  disabled={loading || Boolean(withdrawalBlockReason)}
+                  className="w-full min-h-[50px] hv-primary-btn text-sm font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? 'Traitement en cours...' : 'Confirmer le retrait'}
+                </button>
 
-          <div className="space-y-2 pt-2 border-t border-[#E3E7E0]">
-            <h4 className="text-xs font-semibold text-[#0D2621]">
-              Instructions de retrait
-            </h4>
-            <div className="space-y-1.5 text-xs text-[#52605B] leading-relaxed">
-              <p>1. Le montant minimum de retrait est de {formatFCFA(settings.minWithdrawal)}.</p>
-              <p>2. Des frais de gestion de 15 % s’appliquent sur chaque retrait.</p>
-              <p>3. Les fonds sont transférés sous 4 à 24 heures vers votre opérateur Mobile Money.</p>
-              <p>4. Au moins une unité solaire active est requise pour débloquer les retraits.</p>
+                <div className="space-y-1.5 pt-2 border-t border-[#E3E7E0] text-xs text-[#52605B] leading-relaxed">
+                  <p>1. Le montant minimum de retrait est de {formatFCFA(settings.minWithdrawal)}.</p>
+                  <p>2. Des frais de gestion de 15 % s’appliquent sur chaque retrait.</p>
+                  <p>3. Les fonds sont transférés sous 4 à 24 heures vers votre opérateur Mobile Money.</p>
+                  <p>4. Au moins une unité solaire active est requise pour débloquer les retraits.</p>
+                </div>
+              </form>
             </div>
-          </div>
-        </form>
+          </>
+        )}
       </div>
     </div>
   );
