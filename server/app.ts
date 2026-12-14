@@ -484,7 +484,18 @@ export function createApiApp(): Express {
       const rawAmount = Number(body.amount || 0);
       const cleanAmount = Math.round(rawAmount);
       const flow = body.flow === 'checkout' ? 'checkout' : 'softpay';
-      const rawCountry = String(body.countryIso || body.country || caller.country || 'BF');
+      const phoneCountryHint = (() => {
+        const cleanPhone = String(caller.phone || '').replace(/\s+/g, '');
+        if (cleanPhone.startsWith('+225')) return 'CI';
+        if (cleanPhone.startsWith('+221')) return 'SN';
+        if (cleanPhone.startsWith('+229')) return 'BJ';
+        if (cleanPhone.startsWith('+228')) return 'TG';
+        if (cleanPhone.startsWith('+237')) return 'CM';
+        return 'BF';
+      })();
+      const rawCountry = String(
+        body.countryIso || body.country || caller.country || phoneCountryHint
+      );
       const countryIso = resolveCountryIso(rawCountry);
       const countryMeta = COUNTRY_META_BY_ISO[countryIso] || COUNTRY_META_BY_ISO.BF;
       const rawNetwork = String(body.networkCode || body.method || '');

@@ -3,15 +3,16 @@ import {
   AlertCircle,
   ArrowLeft,
   Award,
+  CalendarCheck,
   CheckCircle2,
   ChevronRight,
   CreditCard,
+  FileText,
   Gift,
   Headphones,
-  History,
   Info,
   Lock,
-  Package,
+  LogOut,
   Send,
   Shield,
   Users,
@@ -48,6 +49,7 @@ interface AccountSectionProps {
   onLogout: () => void;
   onOpenDeposit: () => void;
   onOpenWithdraw: () => void;
+  onOpenCheckin: () => void;
   onOpenInvestments: () => void;
   onOpenMissions: () => void;
   onOpenInvite: () => void;
@@ -75,6 +77,7 @@ export function AccountSection({
   onLogout,
   onOpenDeposit,
   onOpenWithdraw,
+  onOpenCheckin,
   onOpenInvestments,
   onOpenMissions,
   onOpenInvite,
@@ -169,187 +172,233 @@ export function AccountSection({
   };
 
   if (subView === 'menu') {
+    const levelNumber = activeUnitsCount > 0 ? Math.min(5, activeUnitsCount) : 1;
+    const moreActions = [
+      {
+        label: 'À propos de nous',
+        icon: Info,
+        action: () => onChangeSubView('about'),
+      },
+      {
+        label: 'Centre missions',
+        icon: Award,
+        action: onOpenMissions,
+      },
+      {
+        label: 'Historique',
+        icon: FileText,
+        action: () => {
+          onChangeHistoryFilter('all');
+          onChangeSubView('history');
+        },
+      },
+      {
+        label: 'Service client',
+        icon: Headphones,
+        action: () => onChangeSubView('support'),
+      },
+      {
+        label: 'Inviter équipe',
+        icon: Users,
+        action: onOpenInvite,
+      },
+      {
+        label: 'Portefeuille retrait',
+        icon: CreditCard,
+        action: () => onChangeSubView('withdrawal_account'),
+      },
+      {
+        label: 'Modifier le mot de passe',
+        icon: Lock,
+        action: () => {
+          setPwdFeedback(null);
+          onChangeSubView('password');
+        },
+      },
+      {
+        label: 'Échanger un cadeau',
+        icon: Gift,
+        action: () => {
+          setGiftFeedback(null);
+          onChangeSubView('gift_code');
+        },
+      },
+    ];
+
     return (
-      <div className="space-y-4">
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-5 sm:p-6 shadow-2xs space-y-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="w-14 h-14 rounded-2xl bg-[#0D2621] text-white flex items-center justify-center font-display font-semibold text-lg shrink-0">
-                HV
-              </div>
-              <div className="min-w-0">
-                <p className="text-base sm:text-lg font-mono-num font-semibold text-[#182420] truncate">
-                  {userProfile.phone}
-                </p>
-                <p className="text-xs sm:text-sm text-[#047857] font-medium">
-                  {activeUnitsCount > 0
-                    ? `Parc actif · ${activeUnitsCount} unité(s)`
-                    : 'Membre Niveau 1'}
-                  {isAdmin ? ' · Administrateur' : ''}
-                </p>
+      <div className="rounded-3xl bg-[#0A1310] text-white p-4 sm:p-6 shadow-xl border border-[#192F26] space-y-4">
+        {/* En-tête utilisateur : emblème circulaire HELIOS + numéro + niveau + Quitter */}
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-white via-[#EAEFE9] to-[#CFD8D1] border-[3px] border-white/90 shadow-lg flex flex-col items-center justify-center shrink-0">
+              <svg
+                width="24"
+                height="18"
+                viewBox="0 0 28 22"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6 17H22"
+                  stroke="#047857"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M9 17C9 14.2386 11.2386 12 14 12C16.7614 12 19 14.2386 19 17"
+                  stroke="#0D2621"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M14 5V8.5M8.5 8.5L10.5 10.5M19.5 8.5L17.5 10.5"
+                  stroke="#047857"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="text-[8px] font-display font-bold tracking-widest text-[#0D2621] leading-none mt-0.5">
+                HELIOS
+              </span>
+            </div>
+
+            <div className="min-w-0 space-y-1.5">
+              <p className="text-base sm:text-lg font-mono-num font-semibold text-white truncate">
+                {userProfile.phone}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center px-4 py-0.5 rounded-lg bg-gradient-to-r from-[#047857] to-[#10B981] text-white text-xs font-semibold shadow-xs">
+                  Lv{levelNumber}
+                </span>
+                {isAdmin && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#B45309] text-white text-[11px] font-semibold">
+                    Admin
+                  </span>
+                )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[#DCE1D8] hover:bg-[#F6F7F4] text-xs font-medium text-[#182420] cursor-pointer shrink-0"
-            >
-              Déconnexion
-            </button>
           </div>
 
-          <div className="py-4 border-y border-[#E3E7E0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <p className="text-xs text-[#52605B]">Solde disponible</p>
-              <p className="text-3xl font-mono-num font-semibold text-[#0D2621] mt-0.5 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={onLogout}
+            className="min-w-[52px] min-h-[52px] px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          >
+            <LogOut className="w-6 h-6 stroke-[2]" />
+            <span className="text-[11px] font-medium">Quitter</span>
+          </button>
+        </div>
+
+        {/* Carte solde émeraude flottante + barre d'actions rapide (Retrait / Historique / Pointage) */}
+        <div className="pt-1">
+          <div className="mx-1.5 sm:mx-3 rounded-2xl bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981] px-5 py-4 shadow-lg relative z-10 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-white/85">Solde du compte</p>
+              <p className="text-2xl sm:text-3xl font-mono-num font-bold text-white mt-0.5 whitespace-nowrap">
                 {formatFCFA(userProfile.balance)}
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2.5 sm:w-auto">
-              <button
-                type="button"
-                onClick={onOpenDeposit}
-                className="min-h-[44px] px-4 hv-primary-btn text-xs font-medium cursor-pointer"
-              >
-                Dépôt
-              </button>
-              <button
-                type="button"
-                onClick={onOpenWithdraw}
-                className="min-h-[44px] px-4 hv-amber-btn text-xs font-medium cursor-pointer"
-              >
-                Retrait
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeHistoryFilter('all');
-                  onChangeSubView('history');
-                }}
-                className="min-h-[44px] px-4 rounded-xl border border-[#DCE1D8] bg-white hover:bg-[#F6F7F4] text-xs font-medium text-[#182420] cursor-pointer"
-              >
-                Historique
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onOpenDeposit}
+              className="min-h-[38px] px-4 rounded-xl border border-white/70 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white whitespace-nowrap transition-colors cursor-pointer shrink-0"
+            >
+              Dépôt &gt;
+            </button>
           </div>
 
-          <div className="divide-y divide-[#F1F3EE]">
-            {[
-              {
-                label: 'À propos de HELIOS VOLTA',
-                icon: Info,
-                action: () => onChangeSubView('about'),
-              },
-              {
-                label: `Mes unités solaires (${activeUnitsCount})`,
-                icon: Package,
-                action: onOpenInvestments,
-              },
-              {
-                label: 'Historique des opérations',
-                icon: History,
-                action: () => {
-                  onChangeHistoryFilter('all');
-                  onChangeSubView('history');
-                },
-              },
-              {
-                label: 'Registre des retraits',
-                icon: Wallet,
-                action: () => {
-                  onChangeHistoryFilter('withdrawal');
-                  onChangeSubView('history');
-                },
-              },
-              {
-                label: 'Gestion des comptes de retrait',
-                icon: CreditCard,
-                action: () => onChangeSubView('withdrawal_account'),
-              },
-              {
-                label: 'Modifier le mot de passe',
-                icon: Lock,
-                action: () => {
-                  setPwdFeedback(null);
-                  onChangeSubView('password');
-                },
-              },
-              {
-                label: 'Inviter des partenaires',
-                icon: Users,
-                action: onOpenInvite,
-              },
-              {
-                label: 'Utiliser un code cadeau',
-                icon: Gift,
-                action: () => {
-                  setGiftFeedback(null);
-                  onChangeSubView('gift_code');
-                },
-              },
-              {
-                label: 'Service client',
-                icon: Headphones,
-                action: () => onChangeSubView('support'),
-              },
-            ].map((row) => {
-              const Icon = row.icon;
+          <div className="-mt-4 pt-7 pb-3.5 px-2 rounded-2xl bg-[#13221C] border border-[#1F372D] grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={onOpenWithdraw}
+              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 transition-colors cursor-pointer"
+            >
+              <Wallet className="w-6 h-6 text-white stroke-[1.9]" />
+              <span className="text-xs font-medium text-white/90">Retrait</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onChangeHistoryFilter('all');
+                onChangeSubView('history');
+              }}
+              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 transition-colors cursor-pointer"
+            >
+              <FileText className="w-6 h-6 text-white stroke-[1.9]" />
+              <span className="text-xs font-medium text-white/90">Historique</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCheckin}
+              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 transition-colors cursor-pointer"
+            >
+              <CalendarCheck className="w-6 h-6 text-white stroke-[1.9]" />
+              <span className="text-xs font-medium text-white/90">Pointage</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Bannière Mes unités solaires */}
+        <button
+          type="button"
+          onClick={onOpenInvestments}
+          className="relative w-full h-28 sm:h-32 rounded-2xl overflow-hidden border border-[#1F372D] group cursor-pointer block text-center"
+        >
+          <ResilientImage
+            src={BRAND_IMAGES.hero}
+            alt="Mes unités solaires HELIOS VOLTA"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#06130E]/80 via-[#0B221A]/65 to-[#06130E]/80 flex flex-col items-center justify-center px-4">
+            <p className="text-lg sm:text-xl font-semibold font-display text-white">
+              Mes unités solaires
+              {activeUnitsCount > 0 ? ` (${activeUnitsCount})` : ''}
+            </p>
+            <p className="text-xs sm:text-sm text-white/90 mt-1">
+              Activez plus d’unités, gagnez plus de revenus
+            </p>
+          </div>
+        </button>
+
+        {/* Grille "Plus" 4 colonnes sur 2 lignes */}
+        <section className="rounded-2xl bg-[#13221C] border border-[#1F372D] p-4 sm:p-5 space-y-5">
+          <h3 className="text-sm sm:text-base font-semibold text-white">Plus</h3>
+
+          <div className="grid grid-cols-4 gap-x-2 gap-y-5">
+            {moreActions.map((item) => {
+              const Icon = item.icon;
               return (
                 <button
-                  key={row.label}
+                  key={item.label}
                   type="button"
-                  onClick={row.action}
-                  className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 hover:bg-[#F9FAF8] transition-colors text-left cursor-pointer px-1"
+                  onClick={item.action}
+                  className="flex flex-col items-center text-center gap-2 py-1 rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
                 >
-                  <span className="flex items-center gap-3.5 text-sm text-[#182420]">
-                    <Icon className="w-5 h-5 text-[#047857] shrink-0" />
-                    <span>{row.label}</span>
+                  <Icon className="w-7 h-7 text-white stroke-[1.75]" />
+                  <span className="text-[11px] leading-tight text-white/90 font-medium px-0.5">
+                    {item.label}
                   </span>
-                  <ChevronRight className="w-4 h-4 text-[#8A9691] shrink-0" />
                 </button>
               );
             })}
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 hover:bg-[#F9FAF8] transition-colors text-left cursor-pointer px-1"
-              >
-                <span className="flex items-center gap-3.5 text-sm font-semibold text-[#0D2621]">
-                  <Shield className="w-5 h-5 text-[#B45309] shrink-0" />
-                  <span>Console d’administration</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#0D2621] shrink-0" />
-              </button>
-            )}
           </div>
-        </section>
 
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 flex items-center gap-4 shadow-2xs">
-          <div className="w-24 h-20 rounded-xl overflow-hidden bg-[#0D2621] shrink-0">
-            <ResilientImage
-              src={BRAND_IMAGES.showroom}
-              alt="Centre des missions HELIOS VOLTA"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="flex-1 min-w-0 space-y-1.5">
-            <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621] flex items-center gap-2">
-              <Award className="w-4 h-4 text-[#B45309]" />
-              Centre des missions
-            </h3>
-            <p className="text-xs text-[#52605B]">
-              Accomplissez vos paliers de parrainage et réclamez jusqu’à {formatFCFA(15000)}.
-            </p>
+          {isAdmin && (
             <button
               type="button"
-              onClick={onOpenMissions}
-              className="min-h-[38px] px-4 hv-primary-btn text-xs font-medium cursor-pointer"
+              onClick={onOpenAdmin}
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#0D2621] border border-[#F59E0B]/40 flex items-center justify-between text-left hover:bg-[#16382E] transition-colors cursor-pointer"
             >
-              Ouvrir les missions
+              <span className="flex items-center gap-3 text-xs sm:text-sm font-semibold text-white">
+                <Shield className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                <span>Console d’administration</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#F59E0B] shrink-0" />
             </button>
-          </div>
+          )}
         </section>
       </div>
     );
@@ -360,32 +409,34 @@ export function AccountSection({
     return (
       <div className="space-y-4">
         {hasLinked && (
-          <div className="rounded-2xl bg-white border border-[#E3E7E0] p-4 flex items-center justify-between gap-3">
+          <div className="rounded-2xl bg-[#101D18] border border-[#1F372D] p-4 flex items-center justify-between gap-3 text-white">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[#047857]">
-                Compte actuellement enregistré
+              <p className="text-[11px] font-medium text-[#10B981]">
+                Portefeuille actuellement enregistré
               </p>
-              <p className="text-sm font-semibold text-[#0D2621] truncate mt-0.5">
+              <p className="text-sm font-semibold text-white truncate mt-0.5">
                 {userProfile.withdrawalMethod} · {userProfile.withdrawalAccount}
               </p>
               {userProfile.withdrawalHolder && (
-                <p className="text-xs text-[#52605B] truncate">
+                <p className="text-xs text-white/70 truncate">
                   Titulaire : {userProfile.withdrawalHolder}
                 </p>
               )}
             </div>
           </div>
         )}
-        <LinkMobileAccountView
-          defaultCountry={userProfile.withdrawalCountry || AUTHORIZED_COUNTRIES[0].country}
-          initialMethod={hasLinked ? userProfile.withdrawalMethod : ''}
-          initialHolder={hasLinked ? userProfile.withdrawalHolder : ''}
-          onBack={() => onChangeSubView('menu')}
-          onSave={async (data) => {
-            await onSaveWithdrawalAccount(data);
-            onChangeSubView('menu');
-          }}
-        />
+        <div className="rounded-3xl overflow-hidden border border-[#192F26] shadow-xl">
+          <LinkMobileAccountView
+            defaultCountry={userProfile.withdrawalCountry || AUTHORIZED_COUNTRIES[0].country}
+            initialMethod={hasLinked ? userProfile.withdrawalMethod : ''}
+            initialHolder={hasLinked ? userProfile.withdrawalHolder : ''}
+            onBack={() => onChangeSubView('menu')}
+            onSave={async (data) => {
+              await onSaveWithdrawalAccount(data);
+              onChangeSubView('menu');
+            }}
+          />
+        </div>
       </div>
     );
   }

@@ -3,10 +3,11 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  ChevronDown,
+  ChevronRight,
   Copy,
   CreditCard,
   ExternalLink,
+  FileText,
   HelpCircle,
   RefreshCw,
   RotateCcw,
@@ -57,33 +58,36 @@ interface RechargeModalProps {
   onFetchRates: () => Promise<{ configured: boolean; rates: SasPayRateInfo[] }>;
 }
 
+function inferCountryIsoFromUser(profile: UserProfile | null): string {
+  const country = (profile?.withdrawalCountry || '').trim();
+  if (country) {
+    const found = SASPAY_DEPOSIT_COUNTRIES.find((c) => c.country === country);
+    if (found) return found.iso;
+  }
+  const cleanPhone = (profile?.phone || '').replace(/\s+/g, '');
+  if (cleanPhone.startsWith('+225')) return 'CI';
+  if (cleanPhone.startsWith('+221')) return 'SN';
+  if (cleanPhone.startsWith('+229')) return 'BJ';
+  if (cleanPhone.startsWith('+228')) return 'TG';
+  if (cleanPhone.startsWith('+237')) return 'CM';
+  return 'BF';
+}
+
 export function RechargeModal({
   isOpen,
   onClose,
   userProfile,
   settings,
   onInitiateAutoDeposit,
-  onConfirmAutoDepositOtp,
   onRetryAutoDeposit,
   onVerifyAutoDeposit,
-  onFetchRates,
 }: RechargeModalProps) {
-  const initialCountry = useMemo(() => {
-    return (
-      SASPAY_DEPOSIT_COUNTRIES.find(
-        (c) => c.country === userProfile?.withdrawalCountry
-      ) || SASPAY_DEPOSIT_COUNTRIES[0]
-    );
-  }, [userProfile?.withdrawalCountry]);
+  const defaultCountryIso = useMemo(
+    () => inferCountryIsoFromUser(userProfile),
+    [userProfile]
+  );
 
-  const [flow, setFlow] = useState<'softpay' | 'checkout'>('softpay');
-  const [countryIso, setCountryIso] = useState(initialCountry.iso);
-  const [networkCode, setNetworkCode] = useState(initialCountry.networks[0].code);
   const [amount, setAmount] = useState('5000');
-  const [phone, setPhone] = useState('');
-  const [preOtp, setPreOtp] = useState('');
-
-  const [rates, setRates] = useState<SasPayRateInfo[]>([]);
 
   const [pendingPayment, setPendingPayment] = useState<SasPayDepositInitResult | null>(
     null
@@ -91,8 +95,6 @@ export function RechargeModal({
   const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'SUCCESS' | 'FAILED'>(
     'PENDING'
   );
-  const [postOtp, setPostOtp] = useState('');
-  const [showPostOtpBox, setShowPostOtpBox] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -100,31 +102,11 @@ export function RechargeModal({
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState<string>('');
 
-  const selectedCountry = useMemo(
-    () =>
-      SASPAY_DEPOSIT_COUNTRIES.find((c) => c.iso === countryIso) ||
-      SASPAY_DEPOSIT_COUNTRIES[0],
-    [countryIso]
-  );
-
-  const selectedRateInfo = useMemo(
-    () =>
-      rates.find(
-        (r) => r.countryCode === countryIso && r.networkCode === networkCode
-      ) || null,
-    [rates, countryIso, networkCode]
-  );
-
   useEffect(() => {
     if (!isOpen) return;
-    setCountryIso(initialCountry.iso);
-    setNetworkCode(initialCountry.networks[0].code);
-    setPhone('');
-    setPreOtp('');
-    setPostOtp('');
-    setShowPostOtpBox(false);
     setPendingPayment(null);
     setPaymentStatus('PENDING');
+    setLoading(false);
     setError(null);
     setInfoMsg(null);
     setAttemptKey(
@@ -132,21 +114,32 @@ export function RechargeModal({
         ? crypto.randomUUID()
         : `sp_${Date.now()}_${Math.random().toString(36).slice(2)}`
     );
+  }, [isOpen]);
 
-    void onFetchRates()
-      .then((res) => {
-        setRates(res.rates || []);
-      })
-      .catch(() => undefined);
-  }, [isOpen, initialCountry, onFetchRates]);
-
+  // Réinitialiser l'état de chargement et vérifier le statut si l'utilisateur revient en arrière depuis la page de paiement
   useEffect(() => {
-    if (!selectedCountry.networks.some((n) => n.code === networkCode)) {
-      setNetworkCode(selectedCountry.networks[0].code);
-    }
-  }, [selectedCountry, networkCode]);
+    if (!isOpen) return;
+    const handlePageShow = () => {
+      setLoading(false);
+      if (pendingPayment && paymentStatus === 'PENDING') {
+        void onVerifyAutoDeposit(pendingPayment.transactionId)
+          .then((res) => {
+            if (res.status === 'SUCCESS') {
+              setPaymentStatus('SUCCESS');
+              setInfoMsg('Paiement confirmé et crédité sur votre solde.');
+            } else if (res.status === 'FAILED' || res.status === 'CANCELLED') {
+              setPaymentStatus('FAILED');
+              setError('Le paiement a échoué ou a été annulé.');
+            }
+          })
+          .catch(() => undefined);
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, [isOpen, pendingPayment, paymentStatus, onVerifyAutoDeposit]);
 
-  // Sondage automatique toutes les 5s pendant qu'un paiement SasPay est PENDING
+  // Sondage automatique toutes les 5s pendant qu'un paiement est PENDING
   useEffect(() => {
     if (!isOpen || !pendingPayment || paymentStatus !== 'PENDING') return;
     const interval = setInterval(() => {
@@ -169,7 +162,7 @@ export function RechargeModal({
 
   const numericAmount = Number(amount) || 0;
 
-  const tryOpenPaymentGateway = (checkoutUrl: string, transactionId: string): boolean => {
+  const tryOpenPaymentPage = (checkoutUrl: string, transactionId: string): boolean => {
     try {
       window.sessionStorage.setItem('hv_pending_deposit_tx', transactionId);
     } catch {
@@ -208,20 +201,15 @@ export function RechargeModal({
       setError(`Le montant minimum de recharge est de ${formatFCFA(settings.minDeposit)}.`);
       return;
     }
-    if (!phone.trim() || phone.replace(/\D/g, '').length < 6) {
-      setError('Veuillez saisir le numéro mobile à débiter.');
-      return;
-    }
 
     try {
       setLoading(true);
       const initRes = await onInitiateAutoDeposit({
         amount: numericAmount,
-        flow,
-        countryIso,
-        networkCode,
-        phone: phone.trim(),
-        otp: preOtp.trim() || undefined,
+        flow: 'checkout',
+        countryIso: defaultCountryIso,
+        networkCode: 'checkout',
+        phone: (userProfile?.phone || '').trim(),
         idempotencyKey: attemptKey || undefined,
       });
 
@@ -233,16 +221,11 @@ export function RechargeModal({
           : 'PENDING';
 
       if (initRes.checkoutUrl && resolvedStatus === 'PENDING') {
-        const redirected = tryOpenPaymentGateway(
-          initRes.checkoutUrl,
-          initRes.transactionId
-        );
+        tryOpenPaymentPage(initRes.checkoutUrl, initRes.transactionId);
         setPendingPayment(initRes);
         setPaymentStatus('PENDING');
         setInfoMsg(
-          redirected
-            ? 'Redirection vers la passerelle de paiement en cours...'
-            : 'Votre navigateur d’aperçu bloque l’ouverture automatique. Cliquez ci-dessous pour ouvrir la passerelle de paiement.'
+          'Paiement en attente. Cliquez ci-dessous pour ouvrir la page de paiement puis vérifiez le statut.'
         );
         return;
       }
@@ -250,7 +233,7 @@ export function RechargeModal({
       setPendingPayment(initRes);
       setPaymentStatus(resolvedStatus);
       setInfoMsg(
-        'Une demande de confirmation a été envoyée sur votre téléphone Mobile Money. Validez avec votre code PIN puis vérifiez.'
+        'Votre demande de paiement est prête. Vérifiez le statut après validation.'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erreur lors de la recharge.';
@@ -273,35 +256,12 @@ export function RechargeModal({
         setPaymentStatus('FAILED');
         setError('Le paiement n’a pas abouti côté opérateur.');
       } else {
-        setInfoMsg('Paiement toujours en attente de confirmation opérateur.');
+        setInfoMsg('Paiement toujours en attente de confirmation.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de vérifier le statut.');
     } finally {
       setVerifying(false);
-    }
-  };
-
-  const handleConfirmPostOtp = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!pendingPayment || !postOtp.trim()) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await onConfirmAutoDepositOtp(
-        pendingPayment.transactionId,
-        postOtp.trim()
-      );
-      if (res.settled || res.status === 'SUCCESS') {
-        setPaymentStatus('SUCCESS');
-        setInfoMsg('Code OTP confirmé : solde crédité.');
-      } else {
-        setInfoMsg(res.message || 'Code envoyé, vérification en cours.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Code OTP invalide.');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -312,28 +272,50 @@ export function RechargeModal({
     try {
       const retried = await onRetryAutoDeposit(pendingPayment.transactionId);
       if (retried.checkoutUrl) {
-        const redirected = tryOpenPaymentGateway(
-          retried.checkoutUrl,
-          retried.transactionId
-        );
+        tryOpenPaymentPage(retried.checkoutUrl, retried.transactionId);
         setPendingPayment(retried);
         setPaymentStatus('PENDING');
-        setInfoMsg(
-          redirected
-            ? 'Redirection vers la passerelle de paiement en cours...'
-            : 'Cliquez ci-dessous pour ouvrir la passerelle de paiement.'
-        );
+        setInfoMsg('Cliquez ci-dessous pour ouvrir la page de paiement.');
         return;
       }
       setPendingPayment(retried);
       setPaymentStatus('PENDING');
-      setInfoMsg('Nouvelle tentative envoyée. Confirmez sur votre téléphone.');
+      setInfoMsg('Nouvelle tentative initialisée.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de relancer le paiement.');
     } finally {
       setLoading(false);
     }
   };
+
+  const rechargeInstructionsBlock = (
+    <div className="p-4 rounded-2xl bg-white border border-[#E3E7E0] space-y-2.5">
+      <h4 className="text-xs sm:text-sm font-semibold text-[#0D2621]">
+        Instructions de recharge
+      </h4>
+      <ol className="space-y-1.5 text-xs text-[#52605B] leading-relaxed list-decimal pl-4">
+        <li>
+          Sélectionnez ou saisissez le montant à recharger (minimum{' '}
+          <span className="font-mono-num font-semibold text-[#0D2621]">
+            {formatFCFA(settings.minDeposit)}
+          </span>
+          ).
+        </li>
+        <li>
+          Appuyez sur <strong className="text-[#0D2621]">Payer maintenant</strong> pour
+          ouvrir directement la page de paiement.
+        </li>
+        <li>
+          Choisissez votre pays et votre réseau Mobile Money sur la page de paiement,
+          puis confirmez l’opération avec votre code secret.
+        </li>
+        <li>
+          Dès la validation opérateur, votre solde HELIOS VOLTA est crédité
+          automatiquement.
+        </li>
+      </ol>
+    </div>
+  );
 
   return (
     <div
@@ -347,7 +329,15 @@ export function RechargeModal({
         <div className="bg-white border-b border-[#E3E7E0] px-4 py-3 flex items-center justify-between">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (pendingPayment) {
+                setPendingPayment(null);
+                setError(null);
+                setInfoMsg(null);
+              } else {
+                onClose();
+              }
+            }}
             className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
             aria-label="Retour"
           >
@@ -421,7 +411,7 @@ export function RechargeModal({
                 rel="noopener noreferrer"
                 className="w-full min-h-[48px] hv-amber-btn text-sm font-semibold flex items-center justify-center gap-2"
               >
-                <span>Ouvrir la passerelle de paiement</span>
+                <span>Ouvrir la page de paiement</span>
                 <ExternalLink className="w-4 h-4" />
               </a>
             )}
@@ -440,40 +430,17 @@ export function RechargeModal({
                   </span>
                 </button>
 
-                {pendingPayment.flow === 'softpay' && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPostOtpBox((v) => !v)}
-                    className="w-full text-xs text-[#047857] underline py-1 cursor-pointer"
-                  >
-                    {showPostOtpBox
-                      ? 'Masquer la confirmation OTP'
-                      : 'Votre opérateur demande un code OTP reçu par SMS ?'}
-                  </button>
-                )}
-
-                {showPostOtpBox && (
-                  <form
-                    onSubmit={handleConfirmPostOtp}
-                    className="flex gap-2 p-3 rounded-xl bg-white border border-[#E3E7E0]"
-                  >
-                    <input
-                      type="text"
-                      value={postOtp}
-                      onChange={(e) => setPostOtp(e.target.value)}
-                      placeholder="Code OTP reçu par SMS"
-                      className="flex-1 h-10 px-3 rounded-lg border border-[#DCE1D8] text-xs font-mono-num"
-                      required
-                    />
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="min-h-[40px] px-4 hv-primary-btn text-xs font-semibold cursor-pointer"
-                    >
-                      Valider OTP
-                    </button>
-                  </form>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingPayment(null);
+                    setError(null);
+                    setInfoMsg(null);
+                  }}
+                  className="w-full min-h-[44px] rounded-xl bg-white border border-[#DCE1D8] text-xs font-medium text-[#182420] cursor-pointer"
+                >
+                  Modifier le montant
+                </button>
               </div>
             )}
 
@@ -507,10 +474,11 @@ export function RechargeModal({
                 Terminer
               </button>
             )}
+
+            {rechargeInstructionsBlock}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
-
             {error && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
@@ -562,113 +530,17 @@ export function RechargeModal({
               </div>
             </div>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFlow('softpay')}
-                  className={`min-h-[42px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
-                    flow === 'softpay'
-                      ? 'bg-[#ECFDF5] border-[#047857] text-[#0D2621]'
-                      : 'bg-white border-[#DCE1D8] text-[#52605B]'
-                  }`}
-                >
-                  Mobile Money Direct
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFlow('checkout')}
-                  className={`min-h-[42px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
-                    flow === 'checkout'
-                      ? 'bg-[#ECFDF5] border-[#047857] text-[#0D2621]'
-                      : 'bg-white border-[#DCE1D8] text-[#52605B]'
-                  }`}
-                >
-                  Page de paiement (Tous réseaux)
-                </button>
-              </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-xs font-medium text-[#374140] mb-1">
-                      Pays
-                    </label>
-                    <select
-                      value={countryIso}
-                      onChange={(e) => setCountryIso(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-white text-xs font-medium text-[#182420]"
-                    >
-                      {SASPAY_DEPOSIT_COUNTRIES.map((c) => (
-                        <option key={c.iso} value={c.iso}>
-                          {c.country} ({c.currency})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {flow === 'softpay' && (
-                    <div>
-                      <label className="block text-xs font-medium text-[#374140] mb-1">
-                        Opérateur Mobile Money
-                      </label>
-                      <select
-                        value={networkCode}
-                        onChange={(e) => setNetworkCode(e.target.value)}
-                        className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-white text-xs font-medium text-[#182420]"
-                      >
-                        {selectedCountry.networks.map((n) => (
-                          <option key={n.code} value={n.code}>
-                            {n.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center bg-white rounded-xl border border-[#DCE1D8] h-12 px-3.5 focus-within:border-[#047857]">
-                  <span className="text-xs font-medium text-[#52605B] pr-3 border-r border-[#E3E7E0] shrink-0">
-                    Tél. {selectedCountry.dialCode}
-                  </span>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Veuillez saisir le numéro mobile"
-                    className="w-full pl-3 bg-transparent text-xs sm:text-sm font-mono-num text-[#182420] placeholder:text-[#8A9691] focus:outline-none"
-                    required
-                  />
-                </div>
-
-                {flow === 'softpay' && selectedRateInfo?.otpRequired && (
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-                    <p className="text-xs text-amber-950 leading-relaxed">
-                      <strong>OTP requis :</strong>{' '}
-                      {selectedRateInfo.otpInstructions ||
-                        'Générez votre code de paiement temporaire par USSD puis saisissez-le ci-dessous.'}
-                    </p>
-                    <input
-                      type="text"
-                      value={preOtp}
-                      onChange={(e) => setPreOtp(e.target.value)}
-                      placeholder="Code OTP généré"
-                      className="w-full h-10 px-3 rounded-lg border border-amber-300 bg-white text-xs font-mono-num"
-                      required
-                    />
-                  </div>
-                )}
-            </div>
-
             <button
               type="submit"
               disabled={loading}
               className="w-full min-h-[48px] hv-primary-btn text-sm font-semibold cursor-pointer disabled:opacity-55"
             >
               {loading
-                ? 'Initialisation...'
+                ? 'Ouverture de la page de paiement...'
                 : `Payer maintenant (${formatFCFA(numericAmount)})`}
             </button>
+
+            {rechargeInstructionsBlock}
           </form>
         )}
       </div>
@@ -691,6 +563,7 @@ interface WithdrawModalProps {
   }) => Promise<void>;
   onGoToProducts: () => void;
   onGoToTeam: () => void;
+  onOpenHistory?: () => void;
 }
 
 export function WithdrawModal({
@@ -703,13 +576,13 @@ export function WithdrawModal({
   onSaveWithdrawalAccount,
   onGoToProducts,
   onGoToTeam,
+  onOpenHistory,
 }: WithdrawModalProps) {
   const defaultCountry =
     AUTHORIZED_COUNTRIES.find((c) => c.country === userProfile?.withdrawalCountry) ||
     AUTHORIZED_COUNTRIES[0];
 
-  const [view, setView] = useState<'withdraw' | 'link_account'>('withdraw');
-  const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
+  const [view, setView] = useState<'withdraw' | 'wallet_list' | 'link_account'>('withdraw');
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -717,7 +590,6 @@ export function WithdrawModal({
   useEffect(() => {
     if (!isOpen) return;
     setView('withdraw');
-    setAccountDropdownOpen(false);
     setError(null);
   }, [isOpen]);
 
@@ -739,8 +611,8 @@ export function WithdrawModal({
       return;
     }
     if (!hasLinkedAccount) {
-      setAccountDropdownOpen(true);
-      setError('Veuillez d’abord ajouter un compte de retrait.');
+      setError('Veuillez d’abord sélectionner ou ajouter un portefeuille de retrait.');
+      setView('wallet_list');
       return;
     }
     if (numericAmount < settings.minWithdrawal) {
@@ -763,88 +635,126 @@ export function WithdrawModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/55 backdrop-blur-xs overflow-y-auto p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/70 backdrop-blur-xs overflow-y-auto p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#F6F7F4] sm:rounded-3xl shadow-2xl border border-[#E3E7E0] overflow-hidden"
+        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#0A1310] text-white sm:rounded-3xl shadow-2xl border border-[#192F26] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {view === 'link_account' ? (
-          <div className="p-4 sm:p-6">
-            <LinkMobileAccountView
-              defaultCountry={defaultCountry.country}
-              initialMethod={hasLinkedAccount ? linkedMethod : ''}
-              initialHolder={hasLinkedAccount ? linkedHolder : ''}
-              onBack={() => setView('withdraw')}
-              onSave={async (data) => {
-                await onSaveWithdrawalAccount(data);
-                setView('withdraw');
-                setAccountDropdownOpen(false);
-                setError(null);
-              }}
-            />
-          </div>
-        ) : (
-          <>
-            {/* Top Header Strip */}
-            <div className="bg-[#0D2621] text-white px-4 py-3 flex items-center justify-between border-b border-white/10">
+          <LinkMobileAccountView
+            defaultCountry={defaultCountry.country}
+            initialMethod={hasLinkedAccount ? linkedMethod : ''}
+            initialHolder={hasLinkedAccount ? linkedHolder : ''}
+            onBack={() => setView('wallet_list')}
+            onSave={async (data) => {
+              await onSaveWithdrawalAccount(data);
+              setView('withdraw');
+              setError(null);
+            }}
+          />
+        ) : view === 'wallet_list' ? (
+          <div className="min-h-[420px] flex flex-col">
+            <div className="bg-[#101D18] border-b border-[#1D322A] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
-                onClick={onClose}
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                onClick={() => setView('withdraw')}
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
                 aria-label="Retour"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <span className="text-sm font-semibold font-display tracking-wide">
-                HELIOS VOLTA
-              </span>
+              <h3 className="text-base sm:text-lg font-semibold font-display text-white">
+                Liste des portefeuilles de retrait
+              </h3>
+              <div className="w-11" />
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-6">
+              {hasLinkedAccount ? (
+                <button
+                  type="button"
+                  onClick={() => setView('withdraw')}
+                  className="w-full rounded-xl bg-[#162721] border border-[#10B981]/60 p-4 flex items-center justify-between gap-3 text-left hover:bg-[#1A3028] transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <CreditCard className="w-5 h-5 text-[#10B981] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">
+                        {linkedMethod}
+                      </p>
+                      <p className="text-xs font-mono-num text-white/75 truncate">
+                        {linkedAccount}
+                        {linkedHolder ? ` · ${linkedHolder}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
+                </button>
+              ) : (
+                <div className="h-12 rounded-xl bg-[#162721] border border-[#1F372D] px-4 flex items-center text-xs text-white/45">
+                  Aucun portefeuille enregistré
+                </div>
+              )}
+
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setView('link_account')}
+                  className="w-3/4 max-w-xs min-h-[48px] rounded-xl bg-gradient-to-r from-[#047857] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer"
+                >
+                  {hasLinkedAccount ? 'Modifier le portefeuille' : 'Ajouter'}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Barre supérieure Retrait */}
+            <div className="bg-[#101D18] border-b border-[#1D322A] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setView('link_account')}
-                aria-label="Gérer le compte de retrait"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-[#34D399] cursor-pointer"
+                onClick={onClose}
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                aria-label="Retour"
               >
-                <CreditCard className="w-5 h-5" />
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h3 className="text-base sm:text-lg font-semibold font-display text-white">
+                Retrait
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenHistory) {
+                    onClose();
+                    onOpenHistory();
+                  } else {
+                    setView('wallet_list');
+                  }
+                }}
+                aria-label="Historique des retraits"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <FileText className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-4 sm:p-6 space-y-4">
-              {/* Sub-header with brand thumbnail */}
-              <div className="flex items-center justify-between gap-4">
-                <div className="space-y-0.5 min-w-0">
-                  <h3 className="text-xl font-semibold font-display text-[#0D2621] flex items-center gap-2">
-                    <Wallet className="w-5 h-5 text-[#047857] shrink-0" />
-                    <span>Retrait</span>
-                  </h3>
-                  <p className="text-xs text-[#52605B]">
-                    Retirez vos gains en toute sécurité
-                  </p>
-                </div>
-                <div className="w-24 h-14 rounded-xl overflow-hidden bg-[#0D2621] border border-[#E3E7E0] shrink-0">
-                  <ResilientImage
-                    src={BRAND_IMAGES.brandHero}
-                    alt="Station solaire HELIOS VOLTA"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-
-              {/* Balance Card */}
-              <div className="rounded-2xl bg-[#0D2621] text-white px-5 py-6 flex flex-col items-center text-center border-y-2 border-[#047857] shadow-sm">
-                <div className="w-10 h-10 rounded-xl bg-[#047857]/25 flex items-center justify-center text-[#34D399]">
-                  <Wallet className="w-5 h-5" />
-                </div>
-                <div className="w-px h-5 bg-white/15 my-2.5" />
-                <p className="text-xs text-white/75">Mon solde</p>
-                <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-[#F59E0B] mt-1">
+            {/* En-tête Solde */}
+            <div className="bg-[#14251E] border-b border-[#1D322A] px-5 py-5 flex items-center gap-4">
+              <Wallet className="w-11 h-11 text-white stroke-[1.75] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-white">
                   {formatFCFA(userProfile?.balance || 0)}
                 </p>
+                <p className="text-xs text-white/65 mt-0.5">Solde</p>
               </div>
+            </div>
 
+            <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-6">
               {withdrawalBlockReason && (
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-2">
+                <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-100 text-xs space-y-2.5">
                   <p className="leading-relaxed">{withdrawalBlockReason}</p>
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -853,7 +763,7 @@ export function WithdrawModal({
                         onClose();
                         onGoToProducts();
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#0D2621] text-white text-xs font-medium cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#10B981] text-[#05140E] text-xs font-semibold cursor-pointer"
                     >
                       Voir le catalogue
                     </button>
@@ -863,7 +773,7 @@ export function WithdrawModal({
                         onClose();
                         onGoToTeam();
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-950 text-xs font-medium cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/25 text-white text-xs font-medium cursor-pointer"
                     >
                       Inviter un partenaire
                     </button>
@@ -872,128 +782,101 @@ export function WithdrawModal({
               )}
 
               {error && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
                   <span>{error}</span>
                 </div>
               )}
 
-              {/* Account Selection Card (Model from screenshots 1 & 2) */}
-              <div className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-3.5 shadow-2xs">
-                <div className="flex items-center gap-2.5 text-sm font-medium text-[#52605B]">
-                  <CreditCard className="w-4 h-4 text-[#047857] shrink-0" />
-                  <span>Veuillez sélectionner votre compte de retrait</span>
-                </div>
+              {/* Sélecteur portefeuille de retrait */}
+              <div className="space-y-2.5">
+                <label className="block text-sm sm:text-base font-medium text-white">
+                  Veuillez sélectionner votre portefeuille de retrait
+                </label>
 
                 <button
                   type="button"
-                  onClick={() => setAccountDropdownOpen((v) => !v)}
-                  className="w-full min-h-[54px] rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] hover:border-[#047857] overflow-hidden flex items-stretch text-left transition-colors cursor-pointer"
+                  onClick={() => setView('wallet_list')}
+                  className="w-full min-h-[52px] px-4 rounded-xl border border-white/25 bg-[#101D18] hover:border-[#10B981] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
                 >
-                  <div className="flex-1 px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
-                    <CreditCard className="w-4 h-4 text-[#52605B] shrink-0" />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <CreditCard className="w-5 h-5 text-white/85 shrink-0" />
                     {hasLinkedAccount ? (
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-semibold text-[#0D2621] truncate">
-                          {linkedMethod}
-                        </p>
-                        <p className="text-xs font-mono-num text-[#52605B] truncate">
-                          {linkedAccount}
-                          {linkedHolder ? ` · ${linkedHolder}` : ''}
-                        </p>
-                      </div>
+                      <span className="text-sm font-mono-num font-medium text-white truncate">
+                        {linkedMethod} · {linkedAccount}
+                      </span>
                     ) : (
-                      <span className="text-xs sm:text-sm font-medium text-[#182420] truncate">
-                        Sélectionnez votre compte de retrait
+                      <span className="text-sm font-mono-num tracking-widest text-white/55 truncate">
+                        ---- - -----------
                       </span>
                     )}
                   </div>
-                  <div className="w-12 bg-[#047857] text-white flex items-center justify-center shrink-0">
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform ${
-                        accountDropdownOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </div>
+                  <ChevronRight className="w-5 h-5 text-white/65 shrink-0" />
                 </button>
-
-                {!hasLinkedAccount ? (
-                  <p className="text-xs sm:text-sm text-[#182420] leading-relaxed pt-1">
-                    Aucun compte portefeuille enregistré.{' '}
-                    <button
-                      type="button"
-                      onClick={() => setView('link_account')}
-                      className="text-[#047857] font-semibold underline underline-offset-4 hover:text-[#065F46] cursor-pointer"
-                    >
-                      Ajouter un compte de retrait
-                    </button>
-                  </p>
-                ) : (
-                  accountDropdownOpen && (
-                    <div className="pt-1 flex items-center justify-between gap-2 text-xs">
-                      <span className="text-[#52605B]">
-                        Compte lié prêt pour le versement
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setView('link_account')}
-                        className="font-semibold text-[#047857] underline underline-offset-2 cursor-pointer whitespace-nowrap"
-                      >
-                        Modifier le compte
-                      </button>
-                    </div>
-                  )
-                )}
               </div>
 
-              {/* Amount & Confirm */}
-              <form
-                onSubmit={handleSubmit}
-                className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-4 shadow-2xs"
-              >
-                <div className="space-y-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-[#0D2621]">
-                    Montant du retrait
-                  </label>
-                  <div className="flex items-center min-h-[48px] px-3.5 rounded-xl bg-[#F6F7F4] border border-[#DCE1D8] focus-within:bg-white focus-within:border-[#047857]">
-                    <span className="text-xs sm:text-sm font-semibold text-[#0D2621] pr-3 shrink-0">
-                      FCFA
-                    </span>
-                    <input
-                      type="number"
-                      min={settings.minWithdrawal}
-                      step={100}
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      placeholder={`Minimum ${settings.minWithdrawal}`}
-                      className="w-full bg-transparent text-sm font-mono-num font-medium text-[#182420] focus:outline-none"
-                      required
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-[#52605B] pt-0.5">
-                    <span className="font-mono-num">
-                      Montant net reçu : {formatFCFA(netReceived)}
-                    </span>
-                    <span className="font-mono-num">Frais : 15 %</span>
-                  </div>
+              {/* Montant */}
+              <div className="space-y-2.5">
+                <label className="block text-sm sm:text-base font-medium text-white">
+                  Montant
+                </label>
+
+                <div className="flex items-baseline gap-3 border-b border-white/30 focus-within:border-[#10B981] pb-2.5">
+                  <span className="text-xl sm:text-2xl font-mono-num font-semibold text-white shrink-0">
+                    FCFA
+                  </span>
+                  <input
+                    type="number"
+                    min={settings.minWithdrawal}
+                    step={100}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="Saisissez le montant du retrait"
+                    className="w-full bg-transparent text-base sm:text-lg font-mono-num text-white placeholder:text-white/40 focus:outline-none"
+                    required
+                  />
                 </div>
 
+                <div className="flex items-center justify-between text-xs text-white/60 pt-0.5">
+                  <span className="font-mono-num">
+                    Montant reçu : {formatFCFA(netReceived)}
+                  </span>
+                  <span className="font-mono-num">Taux de frais : 15%</span>
+                </div>
+              </div>
+
+              {/* Bouton Confirmer centré */}
+              <div className="pt-1 flex justify-center">
                 <button
                   type="submit"
                   disabled={loading || Boolean(withdrawalBlockReason)}
-                  className="w-full min-h-[50px] hv-primary-btn text-sm font-semibold cursor-pointer disabled:opacity-50"
+                  className="w-4/5 max-w-xs min-h-[48px] rounded-xl bg-gradient-to-r from-[#047857] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer disabled:opacity-50"
                 >
-                  {loading ? 'Traitement en cours...' : 'Confirmer le retrait'}
+                  {loading ? 'Traitement...' : 'Confirmer'}
                 </button>
+              </div>
 
-                <div className="space-y-1.5 pt-2 border-t border-[#E3E7E0] text-xs text-[#52605B] leading-relaxed">
-                  <p>1. Le montant minimum de retrait est de {formatFCFA(settings.minWithdrawal)}.</p>
-                  <p>2. Des frais de gestion de 15 % s’appliquent sur chaque retrait.</p>
-                  <p>3. Les fonds sont transférés sous 4 à 24 heures vers votre opérateur Mobile Money.</p>
-                  <p>4. Au moins une unité solaire active est requise pour débloquer les retraits.</p>
-                </div>
-              </form>
-            </div>
+              {/* 4 instructions numérotées */}
+              <div className="space-y-2.5 pt-1 text-xs text-white/75 leading-relaxed">
+                <p>
+                  1. Le montant minimum de retrait est de{' '}
+                  {formatFCFA(settings.minWithdrawal)}.
+                </p>
+                <p>
+                  2. Des frais de retrait correspondant à 15 % du montant retiré
+                  s’appliquent.
+                </p>
+                <p>
+                  3. Vous pouvez demander un retrait à tout moment. Les fonds sont
+                  crédités dans un délai de 4 à 24 heures.
+                </p>
+                <p>
+                  4. Afin de protéger les intérêts de la plateforme et de ses membres,
+                  vous devez posséder au moins une unité solaire active pour pouvoir
+                  effectuer un retrait.
+                </p>
+              </div>
+            </form>
           </>
         )}
       </div>

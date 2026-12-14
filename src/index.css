@@ -77,6 +77,25 @@
   scrollbar-width: none;
 }
 
+@keyframes hv-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.hv-marquee-track {
+  display: inline-flex;
+  width: max-content;
+  animation: hv-marquee 22s linear infinite;
+}
+
+.hv-marquee-track:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

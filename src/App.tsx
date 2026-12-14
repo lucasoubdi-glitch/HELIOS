@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDownCircle,
   ArrowLeft,
-  ArrowUpCircle,
   Award,
+  Bell,
   CalendarCheck,
   CheckCircle2,
   Copy,
-  HelpCircle,
+  CreditCard,
+  Headphones,
   Home,
-  Megaphone,
   Package,
   Shield,
   SunMedium,
   User,
   Users,
+  Wallet,
 } from 'lucide-react';
 import {
   BRAND_IMAGES,
@@ -396,189 +396,209 @@ export default function App() {
       </header>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
-        {activeTab === 'home' && (
-          <main className="space-y-5">
-            {/* Hero Banner */}
-            <section className="relative h-60 sm:h-72 md:h-80 rounded-3xl overflow-hidden bg-[#0D2621] border border-[#E3E7E0]">
-              <ResilientImage
-                src={BRAND_IMAGES.hero}
-                alt="Gamme solaire autonome HELIOS VOLTA"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0D2621]/95 via-[#0D2621]/45 to-transparent flex flex-col justify-end p-5 sm:p-8 text-white">
-                <p className="text-xs font-medium text-[#F59E0B] tracking-wide">
-                  HELIOS VOLTA · Gamme Solaire LFP
-                </p>
-                <h1 className="text-2xl sm:text-4xl font-semibold font-display leading-tight mt-1 max-w-xl">
-                  Énergie autonome et rendement quotidien sur 90 jours
-                </h1>
-              </div>
-            </section>
+        {activeTab === 'home' && (() => {
+          const totalWithdrawn = transactions
+            .filter(
+              (tx) =>
+                tx.type === 'withdrawal' &&
+                (tx.status === 'completed' || tx.status === 'approved')
+            )
+            .reduce((sum, tx) => sum + tx.amount, 0);
 
-            {/* Announcement Bar */}
-            <section
-              aria-label="Annonce et activité récente"
-              className="rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center gap-3 overflow-hidden"
-            >
-              <Megaphone className="w-5 h-5 text-[#047857] shrink-0" />
-              <div className="flex-1 min-w-0 overflow-x-auto whitespace-nowrap scrollbar-none text-xs sm:text-sm text-[#374140]">
-                {transactions.length > 0 ? (
-                  <span>
-                    <strong className="text-[#0D2621] font-medium">Activité :</strong>{' '}
-                    {getTransactionTypeLabel(transactions[0].type)}{' '}
-                    <span className="font-mono-num font-semibold text-[#0D2621]">
-                      {formatFCFA(transactions[0].amount)}
-                    </span>{' '}
-                    · {settings.announcement}
-                  </span>
-                ) : (
-                  <span>{settings.announcement}</span>
-                )}
-              </div>
-            </section>
+          const tickerText =
+            transactions.length > 0
+              ? `${getTransactionTypeLabel(transactions[0].type)} ${formatFCFA(
+                  transactions[0].amount
+                )} · ${settings.announcement}`
+              : settings.announcement;
 
-            {/* 5 Quick Actions */}
-            <section
-              aria-label="Actions rapides"
-              className="grid grid-cols-5 gap-2 sm:gap-3"
-            >
-              {[
-                {
-                  label: 'Dépôt',
-                  icon: ArrowDownCircle,
-                  accent: true,
-                  action: () => setDepositOpen(true),
-                },
-                {
-                  label: 'Retrait',
-                  icon: ArrowUpCircle,
-                  accent: true,
-                  action: () => setWithdrawOpen(true),
-                },
-                {
-                  label: 'Aide',
-                  icon: HelpCircle,
-                  accent: false,
-                  action: () => setHelpOpen(true),
-                },
-                {
-                  label: 'Pointage',
-                  icon: CalendarCheck,
-                  accent: false,
-                  action: () => setActiveTab('checkin'),
-                },
-                {
-                  label: 'Missions',
-                  icon: Award,
-                  accent: false,
-                  action: () => setActiveTab('missions'),
-                },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={item.action}
-                    className="min-h-[78px] py-2.5 px-1 rounded-2xl bg-white border border-[#E3E7E0] hover:border-[#047857] flex flex-col items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                        item.accent
-                          ? 'bg-[#047857] text-white'
-                          : 'bg-[#ECFDF5] text-[#047857]'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-medium text-[#182420] whitespace-nowrap">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </section>
+          return (
+            <main className="rounded-3xl bg-[#0A1310] text-white overflow-hidden border border-[#192F26] shadow-xl pb-4">
+              {/* Bannière Héro 3D + barre d'actions rapide superposée en bas */}
+              <section className="relative h-60 sm:h-72 md:h-80 bg-[#0D2621]">
+                <ResilientImage
+                  src={BRAND_IMAGES.hero}
+                  alt="Gamme solaire autonome HELIOS VOLTA"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#07110E] via-[#0D2621]/25 to-black/20" />
 
-            {/* Balance & Cumulative Summary */}
-            <section
-              aria-label="Solde et rendement"
-              className="grid grid-cols-1 md:grid-cols-2 gap-4"
-            >
-              <div className="rounded-2xl bg-white border border-[#E3E7E0] p-5 flex items-center justify-between gap-4">
-                <div className="w-24 h-24 sm:w-28 sm:h-24 rounded-xl overflow-hidden bg-[#F6F7F4] shrink-0">
-                  <ResilientImage
-                    src={BRAND_IMAGES.nomad}
-                    alt="Helios S1 Nomade"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 min-w-0 text-right space-y-1">
-                  <p className="text-xs font-medium text-[#52605B]">Solde disponible</p>
-                  <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-[#0D2621] whitespace-nowrap">
-                    {formatFCFA(userProfile.balance)}
-                  </p>
-                  <p className="text-xs text-[#047857]">
-                    {activeContractsCount > 0
-                      ? `${activeContractsCount} unité(s) active(s)`
-                      : 'Disponible pour activation'}
+                <div className="absolute top-4 left-4 sm:top-5 sm:left-6">
+                  <p className="text-[11px] font-semibold tracking-wider uppercase text-[#34D399]">
+                    HELIOS VOLTA · Énergie Solaire LFP
                   </p>
                 </div>
-              </div>
 
-              <div className="rounded-2xl bg-white border border-[#E3E7E0] p-5 flex items-center justify-between gap-4">
-                <div className="w-24 h-24 sm:w-28 sm:h-24 rounded-xl overflow-hidden bg-[#F6F7F4] shrink-0">
-                  <ResilientImage
-                    src={BRAND_IMAGES.ultraLfp}
-                    alt="Helios Ultra LFP"
-                    className="w-full h-full object-cover"
-                  />
+                {/* 4 Actions rapides superposées sur le bas du héro */}
+                <div
+                  aria-label="Actions rapides"
+                  className="absolute inset-x-0 bottom-0 bg-[#0B1713]/82 backdrop-blur-md border-t border-white/10 grid grid-cols-4"
+                >
+                  {[
+                    {
+                      label: 'Dépôt',
+                      icon: Wallet,
+                      action: () => setDepositOpen(true),
+                    },
+                    {
+                      label: 'Retrait',
+                      icon: CreditCard,
+                      action: () => setWithdrawOpen(true),
+                    },
+                    {
+                      label: 'Aide',
+                      icon: Headphones,
+                      action: () => setHelpOpen(true),
+                    },
+                    {
+                      label: 'Pointage',
+                      icon: CalendarCheck,
+                      action: () => setActiveTab('checkin'),
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={item.action}
+                        className="min-h-[68px] py-2.5 px-1 flex flex-col items-center justify-center gap-1.5 hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        <Icon className="w-6 h-6 text-white stroke-[1.9]" />
+                        <span className="text-xs font-medium text-white whitespace-nowrap">
+                          {item.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="flex-1 min-w-0 text-right space-y-1">
-                  <p className="text-xs font-medium text-[#52605B]">Cumul des revenus</p>
-                  <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-[#B45309] whitespace-nowrap">
-                    {formatFCFA(userProfile.totalEarned)}
-                  </p>
-                  <p className="text-xs font-mono-num text-[#52605B] whitespace-nowrap">
-                    +{formatFCFA(dailyRateTotal)} / jour
-                  </p>
-                </div>
-              </div>
-            </section>
+              </section>
 
-            {/* Missions Center Banner */}
-            <section aria-label="Centre des missions">
-              <button
-                type="button"
-                onClick={() => setActiveTab('missions')}
-                className="w-full rounded-2xl bg-white border border-[#E3E7E0] hover:border-[#047857] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left transition-colors cursor-pointer"
+              {/* Barre de notification / annonce défilante */}
+              <section
+                aria-label="Annonce et activité récente"
+                className="mx-3 sm:mx-5 mt-3 rounded-xl bg-[#0E1B16] border border-[#2A473B] px-3.5 py-2.5 flex items-center gap-3 overflow-hidden"
               >
-                <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-28 h-20 rounded-xl overflow-hidden bg-[#0D2621] shrink-0">
+                <Bell className="w-5 h-5 text-white shrink-0" />
+                <div className="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-xs sm:text-sm text-white/90">
+                  <div className="hv-marquee-track">
+                    <span className="pr-12">{tickerText}</span>
+                    <span className="pr-12" aria-hidden="true">
+                      {tickerText}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Bloc Aperçu Bento + Bannière Notre mission */}
+              <section
+                aria-label="Aperçu financier"
+                className="mx-3 sm:mx-5 mt-3.5 rounded-2xl bg-[#11201A] border border-[#1F372D] overflow-hidden"
+              >
+                <div className="bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981] px-5 py-3">
+                  <h2 className="text-base sm:text-lg font-semibold font-display text-white">
+                    Aperçu
+                  </h2>
+                </div>
+
+                <div className="p-3 sm:p-4 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Grande carte gauche : Solde */}
+                    <button
+                      type="button"
+                      onClick={() => setDepositOpen(true)}
+                      className="relative min-h-[228px] sm:min-h-[260px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                    >
+                      <ResilientImage
+                        src={BRAND_IMAGES.nomad}
+                        alt="Solde HELIOS VOLTA"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/92 via-[#071D15]/45 to-transparent flex flex-col justify-end p-4">
+                        <p className="text-xl sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
+                          {formatFCFA(userProfile.balance)}
+                        </p>
+                        <p className="text-sm sm:text-base font-medium text-white/95 mt-1">
+                          Solde
+                        </p>
+                      </div>
+                    </button>
+
+                    {/* Colonne droite : Cumulé + Retrait */}
+                    <div className="flex flex-col gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('investments')}
+                        className="relative flex-1 min-h-[108px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                      >
+                        <ResilientImage
+                          src={BRAND_IMAGES.hybrid}
+                          alt="Cumul des revenus HELIOS VOLTA"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/90 via-[#071D15]/50 to-black/20 flex flex-col justify-end p-3.5 sm:p-4">
+                          <p className="text-lg sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
+                            {formatFCFA(userProfile.totalEarned)}
+                          </p>
+                          <p className="text-xs sm:text-sm font-medium text-white/95 mt-1">
+                            Cumulé
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setWithdrawOpen(true)}
+                        className="relative flex-1 min-h-[108px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                      >
+                        <ResilientImage
+                          src={BRAND_IMAGES.ultraLfp}
+                          alt="Retraits HELIOS VOLTA"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/90 via-[#071D15]/50 to-black/20 flex flex-col justify-end p-3.5 sm:p-4">
+                          <p className="text-lg sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
+                            {formatFCFA(totalWithdrawn)}
+                          </p>
+                          <p className="text-xs sm:text-sm font-medium text-white/95 mt-1">
+                            Retrait
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Bannière inférieure : Notre mission + bouton ALLER */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('missions')}
+                    className="relative w-full h-24 sm:h-28 rounded-xl overflow-hidden border border-[#1F372D] flex items-center justify-between gap-3 px-4 sm:px-6 text-left group cursor-pointer"
+                  >
                     <ResilientImage
                       src={BRAND_IMAGES.showroom}
-                      alt="Centre des missions"
-                      className="w-full h-full object-cover"
+                      alt="Notre mission HELIOS VOLTA"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-xs font-medium text-[#B45309]">
-                      Récompenses jusqu’à {formatFCFA(15000)}
-                    </p>
-                    <h2 className="text-base sm:text-lg font-semibold font-display text-[#0D2621]">
-                      Centre des missions
-                    </h2>
-                    <p className="text-xs text-[#52605B]">
-                      Parrainez des partenaires niveau 1 et réclamez vos primes en un clic.
-                    </p>
-                  </div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#047857]/92 via-[#065F46]/78 to-[#0B221A]/75" />
+
+                    <div className="relative z-10 min-w-0">
+                      <p className="text-lg sm:text-xl font-semibold font-display text-white">
+                        Notre mission
+                      </p>
+                      <p className="text-xs sm:text-sm text-white/90 mt-0.5">
+                        Plus de récompenses
+                      </p>
+                    </div>
+
+                    <span className="relative z-10 px-6 py-2.5 rounded-xl bg-white text-[#047857] text-xs sm:text-sm font-bold tracking-wide shadow-md group-hover:scale-105 transition-transform shrink-0">
+                      ALLER
+                    </span>
+                  </button>
                 </div>
-                <span className="min-h-[42px] px-5 hv-primary-btn text-xs sm:text-sm font-semibold inline-flex items-center justify-center shrink-0">
-                  Ouvrir les missions
-                </span>
-              </button>
-            </section>
-          </main>
-        )}
+              </section>
+            </main>
+          );
+        })()}
 
         {activeTab === 'projects' && (
           <main className="space-y-5">
@@ -1295,6 +1315,7 @@ export default function App() {
               onLogout={logout}
               onOpenDeposit={() => setDepositOpen(true)}
               onOpenWithdraw={() => setWithdrawOpen(true)}
+              onOpenCheckin={() => setActiveTab('checkin')}
               onOpenInvestments={() => setActiveTab('investments')}
               onOpenMissions={() => setActiveTab('missions')}
               onOpenInvite={() => setInviteOpen(true)}
@@ -1396,6 +1417,11 @@ export default function App() {
         onSaveWithdrawalAccount={updateWithdrawalAccount}
         onGoToProducts={() => setActiveTab('projects')}
         onGoToTeam={() => setActiveTab('team')}
+        onOpenHistory={() => {
+          setActiveTab('account');
+          setHistoryFilter('withdrawal');
+          setAccountSubView('history');
+        }}
       />
 
       <PurchaseUnitModal
