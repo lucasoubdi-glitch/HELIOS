@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Copy,
   CreditCard,
@@ -14,7 +15,6 @@ import {
   RefreshCw,
   RotateCcw,
   Share2,
-  SunMedium,
   Wallet,
   X,
 } from 'lucide-react';
@@ -975,7 +975,11 @@ export function PurchaseUnitModal({
   onConfirmInvest,
   onOpenDeposit,
 }: PurchaseUnitModalProps) {
-  const selected = unit || units[0] || null;
+  const activeUnits = useMemo(
+    () => units.filter((u) => u.status === 'active'),
+    [units]
+  );
+  const selected = unit || activeUnits[0] || units[0] || null;
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -996,6 +1000,15 @@ export function PurchaseUnitModal({
   const totalCycleReturn = totalDaily * durationDays;
   const insufficient = totalCost > balance;
   const blockedDuplicate = !allowMultipleSameVip && activeOwnedCountForSelected > 0;
+
+  const selectedIndex = activeUnits.findIndex((u) => u.id === selected.id);
+  const canCycleUnits = activeUnits.length > 1 && selectedIndex !== -1;
+
+  const cycleUnit = (delta: number) => {
+    if (!canCycleUnits) return;
+    const nextIndex = (selectedIndex + delta + activeUnits.length) % activeUnits.length;
+    onSelectUnit(activeUnits[nextIndex]);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -1021,166 +1034,187 @@ export function PurchaseUnitModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#E3E7E0] overflow-hidden"
+        className="w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-[#047857]/40 bg-[#13211D]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-[#0D2621] px-6 py-4 flex items-center justify-between text-white">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#F59E0B]">
-              <SunMedium className="w-5 h-5" />
+        <form onSubmit={handleSubmit}>
+          {/* Upper Showcase Stage */}
+          <div className="relative px-5 pt-5 pb-6 text-center bg-gradient-to-b from-[#172823] to-[#111E1A]">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-semibold tracking-[0.16em] text-[#FCD34D]">
+                HELIOS VOLTA · UNITÉ SOLAIRE
+              </span>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Fermer"
+                className="w-9 h-9 -mr-1 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 cursor-pointer transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-semibold font-display">
-                Activer une unité solaire
-              </h3>
-              <p className="text-xs text-white/75">
-                Solde disponible :{' '}
-                <span className="font-mono-num font-semibold text-[#F59E0B]">
-                  {formatFCFA(balance)}
-                </span>
+
+            {/* Product Image with optional subtle switcher */}
+            <div className="flex items-center justify-center gap-2.5 my-2">
+              {canCycleUnits ? (
+                <button
+                  type="button"
+                  onClick={() => cycleUnit(-1)}
+                  aria-label="Unité précédente"
+                  className="w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 cursor-pointer shrink-0 transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              ) : (
+                <div className="w-2 shrink-0" />
+              )}
+
+              <div className="w-40 h-28 sm:w-44 sm:h-32 rounded-2xl overflow-hidden bg-[#0D2621] ring-1 ring-white/15 shadow-lg shrink-0">
+                <ResilientImage
+                  src={selected.imageUrl}
+                  alt={selected.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              {canCycleUnits ? (
+                <button
+                  type="button"
+                  onClick={() => cycleUnit(1)}
+                  aria-label="Unité suivante"
+                  className="w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 cursor-pointer shrink-0 transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <div className="w-2 shrink-0" />
+              )}
+            </div>
+
+            <h3 className="text-xl sm:text-2xl font-semibold font-display text-white mt-3 tracking-tight">
+              {selected.title}
+            </h3>
+            <p className="text-xs text-white/70 mt-1">
+              Achat avec le solde du compte ·{' '}
+              <span className="font-mono-num font-semibold text-[#6EE7B7]">
+                {formatFCFA(balance)}
+              </span>
+            </p>
+          </div>
+
+          {/* Lower Emerald Action Panel */}
+          <div className="px-5 sm:px-6 pt-5 pb-6 text-center text-white bg-gradient-to-b from-[#047857] to-[#064E3B] space-y-4">
+            <div className="space-y-1">
+              <p className="text-2xl sm:text-3xl font-mono-num font-bold text-[#FCD34D]">
+                {formatFCFA(totalCost)}
+              </p>
+              <p className="text-xs sm:text-sm font-medium text-white">
+                Revenus réglés toutes les 24 h
+              </p>
+              <p className="text-xs text-white/80 leading-relaxed max-w-xs mx-auto">
+                Vous pouvez activer plusieurs unités pour augmenter vos revenus
               </p>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-            aria-label="Fermer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
 
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5 max-h-[84vh] overflow-y-auto">
-          {units.length > 1 && (
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#52605B]">
-                Modèle sélectionné (Cycle {durationDays} jours)
-              </label>
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {units
-                  .filter((u) => u.status === 'active')
-                  .map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onSelectUnit(item)}
-                      className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                        item.id === selected.id
-                          ? 'bg-[#0D2621] text-white border-[#0D2621]'
-                          : 'bg-white text-[#182420] border-[#DCE1D8] hover:bg-[#F6F7F4]'
-                      }`}
-                    >
-                      {item.title} · {formatFCFA(item.minInvestment)}
-                    </button>
-                  ))}
+            {allowMultipleSameVip && (
+              <div className="inline-flex items-center gap-3 px-3 py-1 rounded-full bg-[#091C18]/45 border border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-white cursor-pointer"
+                  aria-label="Diminuer la quantité"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="min-w-[56px] text-xs font-mono-num font-semibold text-white">
+                  {quantity} unité{quantity > 1 ? 's' : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                  className="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-white cursor-pointer"
+                  aria-label="Augmenter la quantité"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* 3-Column Tabular KPI Strip */}
+            <div className="grid grid-cols-3 gap-2 pt-2 pb-1 border-y border-white/15">
+              <div>
+                <p className="text-lg sm:text-xl font-mono-num font-bold text-white">
+                  {durationDays}
+                </p>
+                <p className="text-xs text-white/80">Jours</p>
+              </div>
+              <div>
+                <p className="text-lg sm:text-xl font-mono-num font-bold text-white">
+                  {totalDaily.toLocaleString('en-US')}
+                </p>
+                <p className="text-xs text-white/80">Quotidien</p>
+              </div>
+              <div>
+                <p className="text-lg sm:text-xl font-mono-num font-bold text-[#FCD34D]">
+                  {totalCycleReturn.toLocaleString('en-US')}
+                </p>
+                <p className="text-xs text-white/80">Total</p>
               </div>
             </div>
-          )}
 
-          <div className="flex gap-4 items-center p-3.5 rounded-2xl bg-[#F6F7F4] border border-[#E3E7E0]">
-            <div className="w-20 h-20 rounded-xl overflow-hidden bg-white shrink-0">
-              <ResilientImage
-                src={selected.imageUrl}
-                alt={selected.title}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <h4 className="text-sm sm:text-base font-semibold text-[#0D2621] truncate">
-                {selected.title}
-              </h4>
-              <p className="text-xs text-[#52605B] truncate">{selected.category}</p>
-              <p className="text-xs text-[#047857] font-mono-num font-semibold">
-                +{formatFCFA(dailyIncome)} / jour · {durationDays} jours
-              </p>
-            </div>
-          </div>
+            {error && (
+              <div className="p-2.5 rounded-xl bg-red-950/60 border border-red-300/40 text-red-100 text-xs flex items-center justify-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-300" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          <div className="flex items-center justify-between">
-            <span className="text-xs sm:text-sm font-medium text-[#182420]">
-              Quantité d’unités
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="w-10 h-10 rounded-xl border border-[#DCE1D8] bg-white hover:bg-[#F6F7F4] flex items-center justify-center cursor-pointer"
-                aria-label="Diminuer la quantité"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span className="w-10 text-center font-mono-num text-sm font-semibold">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                className="w-10 h-10 rounded-xl border border-[#DCE1D8] bg-white hover:bg-[#F6F7F4] flex items-center justify-center cursor-pointer"
-                aria-label="Augmenter la quantité"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-[#E3E7E0] divide-y divide-[#F1F3EE] text-xs sm:text-sm">
-            <div className="px-4 py-3 flex items-center justify-between">
-              <span className="text-[#52605B]">Coût total</span>
-              <span className="font-mono-num font-semibold text-[#0D2621]">
-                {formatFCFA(totalCost)}
-              </span>
-            </div>
-            <div className="px-4 py-3 flex items-center justify-between">
-              <span className="text-[#52605B]">Revenu quotidien</span>
-              <span className="font-mono-num font-semibold text-[#047857]">
-                +{formatFCFA(totalDaily)}
-              </span>
-            </div>
-            <div className="px-4 py-3 flex items-center justify-between">
-              <span className="text-[#52605B]">Revenu cumulé ({durationDays}j)</span>
-              <span className="font-mono-num font-semibold text-[#B45309]">
-                {formatFCFA(totalCycleReturn)}
-              </span>
-            </div>
-          </div>
-
-          {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {insufficient ? (
-            <div className="space-y-2.5">
-              <p className="text-xs text-[#B45309] text-center">
+            {insufficient && (
+              <p className="text-xs font-medium text-[#FDE68A]">
                 Solde insuffisant : il vous manque {formatFCFA(totalCost - balance)}.
               </p>
+            )}
+
+            <p className="text-[11px] text-white/75 leading-relaxed">
+              Confirmer débite le prix indiqué du solde de votre compte et enregistre votre activation.
+            </p>
+
+            {/* Side-by-side Annuler / Confirmer Buttons */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenDeposit();
-                }}
-                className="w-full min-h-[48px] hv-amber-btn text-sm font-semibold cursor-pointer"
+                onClick={onClose}
+                className="min-h-[48px] rounded-full bg-[#091C18] hover:bg-[#0D2621] text-white text-sm font-semibold transition-colors cursor-pointer"
               >
-                Recharger mon solde
+                Annuler
               </button>
+
+              {insufficient ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenDeposit();
+                  }}
+                  className="min-h-[48px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0D2621] text-sm font-semibold shadow-md transition-colors cursor-pointer"
+                >
+                  Recharger
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={loading || blockedDuplicate}
+                  className="min-h-[48px] rounded-full bg-white hover:bg-[#F6F7F4] text-[#064E3B] text-sm font-semibold shadow-md transition-colors cursor-pointer disabled:opacity-55"
+                >
+                  {loading ? 'Activation...' : 'Confirmer'}
+                </button>
+              )}
             </div>
-          ) : (
-            <button
-              type="submit"
-              disabled={loading || blockedDuplicate}
-              className="w-full min-h-[48px] hv-primary-btn text-sm font-semibold cursor-pointer disabled:opacity-50"
-            >
-              {loading ? 'Activation...' : `Confirmer l'activation (${formatFCFA(totalCost)})`}
-            </button>
-          )}
+          </div>
         </form>
       </div>
     </div>
