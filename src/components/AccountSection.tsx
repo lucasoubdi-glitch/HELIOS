@@ -443,11 +443,11 @@ export function AccountSection({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center justify-between shadow-2xs">
+      <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between shadow-2xs">
         <button
           type="button"
           onClick={() => onChangeSubView('menu')}
-          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
+          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
           aria-label="Retour"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -463,8 +463,8 @@ export function AccountSection({
       </div>
 
       {subView === 'history' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 p-1 bg-[#F6F7F4] rounded-xl overflow-x-auto">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
+          <div className="flex items-center gap-1.5 p-1 bg-[#D6EBE0] rounded-xl overflow-x-auto">
             {[
               { id: 'all', label: 'Tout' },
               { id: 'deposit', label: 'Dépôts' },
@@ -478,7 +478,7 @@ export function AccountSection({
                 onClick={() => onChangeHistoryFilter(tab.id)}
                 className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   historyFilter === tab.id
-                    ? 'bg-white text-[#0D2621] shadow-2xs'
+                    ? 'bg-[#EDF7F2] text-[#0D2621] shadow-2xs'
                     : 'text-[#52605B] hover:text-[#182420]'
                 }`}
               >
@@ -492,7 +492,7 @@ export function AccountSection({
               Aucune opération enregistrée dans cette catégorie.
             </div>
           ) : (
-            <div className="divide-y divide-[#F1F3EE]">
+            <div className="divide-y divide-[#D2E8DC]">
               {filteredHistory.map((tx) => {
                 const isDebit = tx.type === 'withdrawal' || tx.type === 'investment';
                 const statusLabel =
@@ -537,7 +537,7 @@ export function AccountSection({
       {subView === 'password' && (
         <form
           onSubmit={handleSavePassword}
-          className="rounded-2xl bg-white border border-[#E3E7E0] p-5 sm:p-6 space-y-4 shadow-2xs"
+          className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-4 shadow-2xs"
         >
           <div>
             <h3 className="text-base font-semibold font-display text-[#0D2621]">
@@ -575,7 +575,7 @@ export function AccountSection({
                 value={newPwd}
                 onChange={(e) => setNewPwd(e.target.value)}
                 placeholder="Minimum 6 caractères"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs sm:text-sm text-[#182420]"
+                className="w-full h-11 px-3.5 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs sm:text-sm text-[#182420]"
                 required
               />
             </div>
@@ -588,7 +588,7 @@ export function AccountSection({
                 value={confirmPwd}
                 onChange={(e) => setConfirmPwd(e.target.value)}
                 placeholder="Retapez le mot de passe"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs sm:text-sm text-[#182420]"
+                className="w-full h-11 px-3.5 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs sm:text-sm text-[#182420]"
                 required
               />
             </div>
@@ -605,7 +605,7 @@ export function AccountSection({
       )}
 
       {subView === 'about' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-6 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-6 space-y-4 shadow-2xs">
           <div className="relative h-56 sm:h-64 rounded-2xl overflow-hidden bg-[#0D2621]">
             <ResilientImage
               src={BRAND_IMAGES.ultraLfp}
@@ -672,7 +672,7 @@ export function AccountSection({
                 href={channel.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[56px] rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center justify-between hover:bg-[#F9FAF8] transition-colors shadow-2xs"
+                className="w-full min-h-[56px] rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between hover:bg-[#CEE6D9] transition-colors shadow-2xs"
               >
                 <span className="flex items-center gap-3 text-xs sm:text-sm font-medium text-[#182420]">
                   <span className="w-9 h-9 rounded-xl bg-[#0D2621] text-[#F59E0B] flex items-center justify-center shrink-0">
@@ -685,7 +685,7 @@ export function AccountSection({
             ))}
           </div>
 
-          <div className="rounded-2xl bg-white border border-[#E3E7E0] p-4 space-y-2 text-xs text-[#52605B] leading-relaxed">
+          <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 space-y-2 text-xs text-[#52605B] leading-relaxed">
             <p>
               1. Pour toute question liée à un dépôt ou un retrait Mobile Money, contactez
               notre service d’assistance avec votre référence.
@@ -710,7 +710,7 @@ export function AccountSection({
 
           <form
             onSubmit={handleRedeemGift}
-            className="rounded-2xl bg-white border border-[#E3E7E0] p-5 sm:p-6 space-y-4 shadow-2xs"
+            className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-4 shadow-2xs"
           >
             <div>
               <label
@@ -725,7 +725,7 @@ export function AccountSection({
                 value={giftInput}
                 onChange={(e) => setGiftInput(e.target.value.toUpperCase())}
                 placeholder="HELIOS2026"
-                className="w-full min-h-[48px] px-4 rounded-xl bg-[#F6F7F4] border border-[#DCE1D8] focus:border-[#047857] focus:bg-white text-center text-sm font-mono-num tracking-wider text-[#182420] focus:outline-none"
+                className="w-full min-h-[48px] px-4 rounded-xl bg-[#D6EBE0] border border-[#B6D7C5] focus:border-[#047857] focus:bg-[#F4FAF7] text-center text-sm font-mono-num tracking-wider text-[#182420] focus:outline-none"
                 required
               />
             </div>

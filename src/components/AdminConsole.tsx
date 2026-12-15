@@ -401,7 +401,7 @@ export function AdminConsole({
         </div>
       )}
 
-      <div className="flex items-center gap-1.5 p-1 bg-white border border-[#E3E7E0] rounded-2xl overflow-x-auto">
+      <div className="flex items-center gap-1.5 p-1 bg-[#EBF6F0] border border-[#C3DFCF] rounded-2xl overflow-x-auto">
         {[
           { id: 'transactions' as const, label: `Transactions (${transactions.length})` },
           { id: 'units' as const, label: `Unités (${units.length})` },
@@ -418,7 +418,7 @@ export function AdminConsole({
             className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               activeTab === tab.id
                 ? 'bg-[#0D2621] text-white'
-                : 'text-[#52605B] hover:text-[#182420] hover:bg-[#F6F7F4]'
+                : 'text-[#52605B] hover:text-[#182420] hover:bg-[#D6EBE0]'
             }`}
           >
             {tab.label}
@@ -427,12 +427,12 @@ export function AdminConsole({
       </div>
 
       {activeTab === 'transactions' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
               File des transactions
             </h3>
-            <div className="flex items-center gap-1.5 p-1 bg-[#F6F7F4] rounded-xl">
+            <div className="flex items-center gap-1.5 p-1 bg-[#D6EBE0] rounded-xl">
               {[
                 { id: 'pending' as const, label: `En attente (${pendingCount})` },
                 { id: 'all' as const, label: 'Toutes' },
@@ -445,7 +445,7 @@ export function AdminConsole({
                   onClick={() => setTxFilter(f.id)}
                   className={`min-h-[34px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
                     txFilter === f.id
-                      ? 'bg-white text-[#0D2621] shadow-2xs'
+                      ? 'bg-[#EDF7F2] text-[#0D2621] shadow-2xs'
                       : 'text-[#52605B]'
                   }`}
                 >
@@ -460,7 +460,7 @@ export function AdminConsole({
               Aucune transaction dans cette vue.
             </p>
           ) : (
-            <div className="divide-y divide-[#F1F3EE]">
+            <div className="divide-y divide-[#D2E8DC]">
               {filteredTransactions.map((tx) => (
                 <div
                   key={tx.id}
@@ -531,7 +531,7 @@ export function AdminConsole({
       )}
 
       {activeTab === 'units' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
               Catalogue des unités solaires
@@ -540,7 +540,7 @@ export function AdminConsole({
               <button
                 type="button"
                 onClick={handleResetCatalog}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#DCE1D8] text-xs font-medium text-[#182420] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#F6F7F4]"
+                className="min-h-[38px] px-3.5 rounded-xl border border-[#B6D7C5] text-xs font-medium text-[#182420] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#CEE6D9]"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Réinitialiser</span>
@@ -580,9 +580,9 @@ export function AdminConsole({
             {units.map((unit) => (
               <div
                 key={unit.id}
-                className="p-4 rounded-xl border border-[#E3E7E0] flex items-center gap-3.5"
+                className="p-4 rounded-xl border border-[#C3DFCF] bg-[#EDF7F2] flex items-center gap-3.5"
               >
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#F6F7F4] shrink-0">
+                <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#D6EBE0] shrink-0">
                   <ResilientImage
                     src={unit.imageUrl}
                     alt={unit.title}
@@ -604,7 +604,7 @@ export function AdminConsole({
                     setIsNewUnit(false);
                     setEditingUnit(unit);
                   }}
-                  className="min-w-[40px] min-h-[40px] rounded-xl border border-[#DCE1D8] flex items-center justify-center text-[#182420] hover:bg-[#F6F7F4] cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] rounded-xl border border-[#B6D7C5] flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
                   aria-label={`Modifier ${unit.title}`}
                 >
                   <Edit3 className="w-4 h-4" />
@@ -616,7 +616,7 @@ export function AdminConsole({
       )}
 
       {activeTab === 'users' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[220px]">
               <Search className="w-4 h-4 text-[#52605B] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -625,7 +625,7 @@ export function AdminConsole({
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 placeholder="Rechercher par téléphone, code ou pays..."
-                className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs sm:text-sm focus:outline-none focus:border-[#047857]"
+                className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs sm:text-sm focus:outline-none focus:border-[#047857]"
               />
             </div>
             <button
@@ -638,7 +638,7 @@ export function AdminConsole({
             </button>
           </div>
 
-          <div className="divide-y divide-[#F1F3EE]">
+          <div className="divide-y divide-[#D2E8DC]">
             {filteredUsers.length === 0 ? (
               <p className="py-10 text-center text-xs text-[#52605B]">
                 Aucun membre inscrit trouvé.
@@ -673,7 +673,7 @@ export function AdminConsole({
                         setBalanceAmount('5000');
                         setBalanceReason('Crédit ajouté par administration');
                       }}
-                      className="min-h-[36px] px-3 rounded-lg border border-[#DCE1D8] hover:bg-[#F6F7F4] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-lg border border-[#B6D7C5] hover:bg-[#CEE6D9] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Wallet className="w-3.5 h-3.5 text-[#047857]" />
                       <span>Solde</span>
@@ -695,14 +695,14 @@ export function AdminConsole({
       )}
 
       {activeTab === 'contracts' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-3 shadow-2xs">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-3 shadow-2xs">
           <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
             Contrats d’unités solaires ({contracts.length})
           </h3>
           {contracts.length === 0 ? (
             <p className="py-8 text-center text-xs text-[#52605B]">Aucun contrat actif.</p>
           ) : (
-            <div className="divide-y divide-[#F1F3EE]">
+            <div className="divide-y divide-[#D2E8DC]">
               {contracts.map((c) => {
                 const metrics = computeContractMetrics(c);
                 return (
@@ -738,7 +738,7 @@ export function AdminConsole({
       )}
 
       {activeTab === 'referrals' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-3 shadow-2xs">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-3 shadow-2xs">
           <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621] flex items-center gap-2">
             <Users className="w-4 h-4 text-[#047857]" />
             Réseau de parrainage ({referrals.length})
@@ -748,7 +748,7 @@ export function AdminConsole({
               Aucun parrainage enregistré.
             </p>
           ) : (
-            <div className="divide-y divide-[#F1F3EE]">
+            <div className="divide-y divide-[#D2E8DC]">
               {referrals.map((r) => (
                 <div
                   key={r.id}
@@ -773,14 +773,14 @@ export function AdminConsole({
       )}
 
       {activeTab === 'gifts' && (
-        <section className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
           <form onSubmit={handleCreateGiftCode} className="flex flex-wrap gap-2.5">
             <input
               type="text"
               value={newCode}
               onChange={(e) => setNewCode(e.target.value.toUpperCase())}
               placeholder="Nouveau code (ex: SOLAR50)"
-              className="flex-1 min-w-[180px] h-11 px-3.5 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs font-mono-num"
+              className="flex-1 min-w-[180px] h-11 px-3.5 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
               required
             />
             <input
@@ -789,7 +789,7 @@ export function AdminConsole({
               value={newCodeMaxUses}
               onChange={(e) => setNewCodeMaxUses(e.target.value)}
               placeholder="Max usages"
-              className="w-32 h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs font-mono-num"
+              className="w-32 h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
             />
             <button
               type="submit"
@@ -800,7 +800,7 @@ export function AdminConsole({
             </button>
           </form>
 
-          <div className="divide-y divide-[#F1F3EE]">
+          <div className="divide-y divide-[#D2E8DC]">
             {giftCodes.map((g) => (
               <div
                 key={g.code}
@@ -817,8 +817,8 @@ export function AdminConsole({
                   onClick={() => onSaveGiftCode({ ...g, isActive: !g.isActive })}
                   className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer border ${
                     g.isActive
-                      ? 'bg-[#ECFDF5] border-[#047857]/30 text-[#047857]'
-                      : 'bg-[#F6F7F4] border-[#DCE1D8] text-[#52605B]'
+                      ? 'bg-[#D6EBE0] border-[#047857]/30 text-[#047857]'
+                      : 'bg-[#DFEFE6] border-[#B6D7C5] text-[#52605B]'
                   }`}
                 >
                   {g.isActive ? 'Actif' : 'Désactivé'}
@@ -832,7 +832,7 @@ export function AdminConsole({
       {activeTab === 'settings' && (
         <form
           onSubmit={handleSaveSettingsSubmit}
-          className="rounded-2xl bg-white border border-[#E3E7E0] p-5 sm:p-6 space-y-4 shadow-2xs"
+          className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-4 shadow-2xs"
         >
           <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621] flex items-center gap-2">
             <Settings className="w-4 h-4 text-[#047857]" />
@@ -853,7 +853,7 @@ export function AdminConsole({
                     minDeposit: Number(e.target.value) || 4000,
                   })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
               />
             </div>
             <div>
@@ -869,7 +869,7 @@ export function AdminConsole({
                     minWithdrawal: Number(e.target.value) || 1000,
                   })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
               />
             </div>
             <div>
@@ -885,7 +885,7 @@ export function AdminConsole({
                     referralRate: Number(e.target.value) || 30,
                   })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
               />
             </div>
           </div>
@@ -901,7 +901,7 @@ export function AdminConsole({
                 onChange={(e) =>
                   setSettingsDraft({ ...settingsDraft, supportPhone: e.target.value })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
               />
             </div>
             <div>
@@ -914,7 +914,7 @@ export function AdminConsole({
                 onChange={(e) =>
                   setSettingsDraft({ ...settingsDraft, supportEmail: e.target.value })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
               />
             </div>
           </div>
@@ -929,7 +929,7 @@ export function AdminConsole({
               onChange={(e) =>
                 setSettingsDraft({ ...settingsDraft, announcement: e.target.value })
               }
-              className="w-full p-3 rounded-xl border border-[#DCE1D8] bg-[#F6F7F4] text-xs"
+              className="w-full p-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
             />
           </div>
 
@@ -951,7 +951,7 @@ export function AdminConsole({
           </div>
 
           {onFetchSasPayConfigCheck && (
-            <div className="p-4 rounded-2xl bg-[#F6F7F4] border border-[#E3E7E0] space-y-2.5">
+            <div className="p-4 rounded-2xl bg-[#D6EBE0] border border-[#C3DFCF] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-semibold text-[#0D2621]">
                   Passerelle automatique SasPay
@@ -1035,7 +1035,7 @@ export function AdminConsole({
           <form
             onSubmit={handleSaveUnit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#E3E7E0]"
+            className="w-full max-w-lg bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold font-display text-[#0D2621]">
@@ -1044,7 +1044,7 @@ export function AdminConsole({
               <button
                 type="button"
                 onClick={() => setEditingUnit(null)}
-                className="w-9 h-9 rounded-full hover:bg-[#F1F3EE] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1061,7 +1061,7 @@ export function AdminConsole({
                   onChange={(e) =>
                     setEditingUnit({ ...editingUnit, title: e.target.value })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#DCE1D8] text-xs"
+                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
                   required
                 />
               </div>
@@ -1075,7 +1075,7 @@ export function AdminConsole({
                   onChange={(e) =>
                     setEditingUnit({ ...editingUnit, category: e.target.value })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#DCE1D8] text-xs"
+                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
                   required
                 />
               </div>
@@ -1092,7 +1092,7 @@ export function AdminConsole({
                       minInvestment: Number(e.target.value) || 4000,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#DCE1D8] text-xs font-mono-num"
+                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
                   required
                 />
               </div>
@@ -1109,7 +1109,7 @@ export function AdminConsole({
                       dailyIncome: Number(e.target.value) || 400,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#DCE1D8] text-xs font-mono-num"
+                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
                   required
                 />
               </div>
@@ -1119,7 +1119,7 @@ export function AdminConsole({
               <button
                 type="button"
                 onClick={() => setEditingUnit(null)}
-                className="min-h-[40px] px-4 rounded-xl bg-[#F1F3EE] text-xs font-medium cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[#D6EBE0] hover:bg-[#CEE6D9] text-xs font-medium cursor-pointer"
               >
                 Annuler
               </button>
@@ -1144,7 +1144,7 @@ export function AdminConsole({
           <form
             onSubmit={handleApplyBalance}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#E3E7E0]"
+            className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold font-display text-[#0D2621]">
@@ -1153,7 +1153,7 @@ export function AdminConsole({
               <button
                 type="button"
                 onClick={() => setBalanceTarget(null)}
-                className="w-9 h-9 rounded-full hover:bg-[#F1F3EE] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1168,8 +1168,8 @@ export function AdminConsole({
                 }}
                 className={`min-h-[40px] rounded-xl text-xs font-medium cursor-pointer border ${
                   balanceMode === 'credit'
-                    ? 'bg-[#ECFDF5] border-[#047857] text-[#047857]'
-                    : 'bg-white border-[#DCE1D8] text-[#52605B]'
+                    ? 'bg-[#D6EBE0] border-[#047857] text-[#047857]'
+                    : 'bg-[#EDF7F2] border-[#B6D7C5] text-[#52605B]'
                 }`}
               >
                 Créditer (+)
@@ -1183,7 +1183,7 @@ export function AdminConsole({
                 className={`min-h-[40px] rounded-xl text-xs font-medium cursor-pointer border ${
                   balanceMode === 'debit'
                     ? 'bg-red-50 border-red-400 text-red-700'
-                    : 'bg-white border-[#DCE1D8] text-[#52605B]'
+                    : 'bg-[#EDF7F2] border-[#B6D7C5] text-[#52605B]'
                 }`}
               >
                 Débiter (-)
@@ -1199,7 +1199,7 @@ export function AdminConsole({
                 min={1}
                 value={balanceAmount}
                 onChange={(e) => setBalanceAmount(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] text-sm font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-sm font-mono-num"
                 required
               />
             </div>
@@ -1212,7 +1212,7 @@ export function AdminConsole({
                 type="text"
                 value={balanceReason}
                 onChange={(e) => setBalanceReason(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
                 required
               />
             </div>
@@ -1237,7 +1237,7 @@ export function AdminConsole({
           <form
             onSubmit={handleGiftSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#E3E7E0]"
+            className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold font-display text-[#0D2621]">
@@ -1246,7 +1246,7 @@ export function AdminConsole({
               <button
                 type="button"
                 onClick={() => setGiftModalOpen(false)}
-                className="w-9 h-9 rounded-full hover:bg-[#F1F3EE] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1259,7 +1259,7 @@ export function AdminConsole({
               <select
                 value={giftUserUid}
                 onChange={(e) => setGiftUserUid(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs"
               >
                 {users.map((u) => (
                   <option key={u.uid} value={u.uid}>
@@ -1276,7 +1276,7 @@ export function AdminConsole({
               <select
                 value={giftUnitId}
                 onChange={(e) => setGiftUnitId(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs"
               >
                 {mergedCatalog.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -1297,7 +1297,7 @@ export function AdminConsole({
                   max={20}
                   value={giftQty}
                   onChange={(e) => setGiftQty(Number(e.target.value) || 1)}
-                  className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] text-xs font-mono-num"
+                  className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs font-mono-num"
                 />
               </div>
               <div>
@@ -1308,7 +1308,7 @@ export function AdminConsole({
                   type="text"
                   value={giftNote}
                   onChange={(e) => setGiftNote(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl border border-[#DCE1D8] text-xs"
+                  className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs"
                 />
               </div>
             </div>

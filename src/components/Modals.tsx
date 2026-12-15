@@ -289,7 +289,7 @@ export function RechargeModal({
   };
 
   const rechargeInstructionsBlock = (
-    <div className="p-4 rounded-2xl bg-white border border-[#E3E7E0] space-y-2.5">
+    <div className="p-4 rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] space-y-2.5">
       <h4 className="text-xs sm:text-sm font-semibold text-[#0D2621]">
         Instructions de recharge
       </h4>
@@ -323,10 +323,10 @@ export function RechargeModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#F6F7F4] sm:rounded-3xl shadow-2xl border border-[#E3E7E0] overflow-hidden"
+        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#DFEFE6] sm:rounded-3xl shadow-2xl border border-[#C3DFCF] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-white border-b border-[#E3E7E0] px-4 py-3 flex items-center justify-between">
+        <div className="bg-[#EDF7F2] border-b border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
           <button
             type="button"
             onClick={() => {
@@ -338,7 +338,7 @@ export function RechargeModal({
                 onClose();
               }
             }}
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
             aria-label="Retour"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -363,7 +363,7 @@ export function RechargeModal({
 
         {pendingPayment ? (
           <div className="p-4 sm:p-6 space-y-4">
-            <div className="p-4 rounded-2xl bg-white border border-[#E3E7E0] space-y-2">
+            <div className="p-4 rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#52605B]">Montant</span>
                 <span className="font-mono-num text-base font-semibold text-[#0D2621]">
@@ -437,7 +437,7 @@ export function RechargeModal({
                     setError(null);
                     setInfoMsg(null);
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-white border border-[#DCE1D8] text-xs font-medium text-[#182420] cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl bg-[#EBF6F0] border border-[#B6D7C5] text-xs font-medium text-[#182420] cursor-pointer"
                 >
                   Modifier le montant
                 </button>
@@ -458,7 +458,7 @@ export function RechargeModal({
                 <button
                   type="button"
                   onClick={() => setPendingPayment(null)}
-                  className="min-h-[46px] rounded-xl bg-white border border-[#DCE1D8] text-xs sm:text-sm font-medium text-[#182420] cursor-pointer"
+                  className="min-h-[46px] rounded-xl bg-[#EBF6F0] border border-[#B6D7C5] text-xs sm:text-sm font-medium text-[#182420] cursor-pointer"
                 >
                   Modifier
                 </button>
@@ -505,7 +505,7 @@ export function RechargeModal({
                     className={`min-h-[42px] px-2 rounded-xl border text-xs font-mono-num font-medium whitespace-nowrap transition-colors cursor-pointer ${
                       numericAmount === preset
                         ? 'bg-[#0D2621] text-white border-[#0D2621]'
-                        : 'bg-white text-[#182420] border-[#DCE1D8] hover:border-[#047857]'
+                        : 'bg-[#EBF6F0] text-[#182420] border-[#B6D7C5] hover:border-[#047857]'
                     }`}
                   >
                     {formatFCFA(preset)}
@@ -513,8 +513,8 @@ export function RechargeModal({
                 ))}
               </div>
 
-              <div className="flex items-center bg-white rounded-xl border border-[#DCE1D8] h-12 px-3.5 focus-within:border-[#047857]">
-                <span className="text-xs font-semibold text-[#0D2621] pr-3 border-r border-[#E3E7E0] shrink-0">
+              <div className="flex items-center bg-[#EBF6F0] rounded-xl border border-[#B6D7C5] h-12 px-3.5 focus-within:border-[#047857]">
+                <span className="text-xs font-semibold text-[#0D2621] pr-3 border-r border-[#C3DFCF] shrink-0">
                   FCFA
                 </span>
                 <input
@@ -1063,7 +1063,7 @@ export function PurchaseUnitModal({
                 <button
                   type="submit"
                   disabled={loading || blockedDuplicate}
-                  className="min-h-[44px] rounded-full bg-white hover:bg-[#F6F7F4] text-[#064E3B] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer disabled:opacity-55"
+                  className="min-h-[44px] rounded-full bg-white hover:bg-[#E6F4EC] text-[#064E3B] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer disabled:opacity-55"
                 >
                   {loading ? 'Activation...' : 'Confirmer'}
                 </button>
@@ -1091,7 +1091,7 @@ export function QuickHelpModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#E3E7E0]"
+        className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -1104,7 +1104,7 @@ export function QuickHelpModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full hover:bg-[#F1F3EE] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -1174,7 +1174,7 @@ export function InviteModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-3xl p-6 space-y-5 shadow-2xl border border-[#E3E7E0]"
+        className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-5 shadow-2xl border border-[#C3DFCF]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -1187,7 +1187,7 @@ export function InviteModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full hover:bg-[#F1F3EE] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -1202,7 +1202,7 @@ export function InviteModal({
         </p>
 
         <div className="space-y-3">
-          <div className="p-3.5 rounded-xl bg-[#F6F7F4] border border-[#E3E7E0] flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] text-[#52605B]">Code d’invitation</p>
               <p className="font-mono-num text-base font-semibold text-[#0D2621] truncate">
@@ -1223,7 +1223,7 @@ export function InviteModal({
             </button>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#F6F7F4] border border-[#E3E7E0] flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] text-[#52605B]">Lien de parrainage</p>
               <p className="font-mono-num text-xs text-[#182420] truncate">{inviteLink}</p>

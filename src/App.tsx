@@ -313,7 +313,7 @@ export default function App() {
   const inviteLink = `${window.location.origin}/?code=${encodeURIComponent(inviteCode)}`;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F4] text-[#182420] pb-24 md:pb-12">
+    <div className="min-h-screen bg-[#DFEFE6] text-[#10241C] pb-24 md:pb-12">
       {toast && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-[#0D2621] text-white shadow-lg border border-[#047857]/50 flex items-center gap-2.5 text-xs font-medium">
           <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
@@ -322,7 +322,7 @@ export default function App() {
       )}
 
       {/* Clean 3-zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E3E7E0]">
+      <header className="sticky top-0 z-30 bg-[#EDF7F2]/95 backdrop-blur-md border-b border-[#C3DFCF]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
@@ -615,7 +615,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('investments')}
-                  className="min-h-[48px] px-4 py-2 rounded-xl bg-white border border-[#E3E7E0] hover:border-[#047857] text-left cursor-pointer"
+                  className="min-h-[48px] px-4 py-2 rounded-xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] text-left cursor-pointer"
                 >
                   <span className="block text-[11px] text-[#52605B]">Mes unités</span>
                   <span className="font-mono-num text-sm font-semibold text-[#0D2621]">
@@ -625,7 +625,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('investments')}
-                  className="min-h-[48px] px-4 py-2 rounded-xl bg-white border border-[#E3E7E0] hover:border-[#047857] text-left cursor-pointer"
+                  className="min-h-[48px] px-4 py-2 rounded-xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] text-left cursor-pointer"
                 >
                   <span className="block text-[11px] text-[#52605B]">Mes revenus</span>
                   <span className="font-mono-num text-sm font-semibold text-[#047857]">
@@ -644,7 +644,7 @@ export default function App() {
                 return (
                   <article
                     key={unit.id}
-                    className="rounded-2xl bg-white border border-[#E3E7E0] p-4 sm:p-5 flex items-stretch justify-between gap-4"
+                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 flex items-stretch justify-between gap-4"
                   >
                     <div className="flex-1 min-w-0 flex flex-col justify-between space-y-3">
                       <div>
@@ -686,7 +686,7 @@ export default function App() {
                     </div>
 
                     <div className="w-28 sm:w-36 shrink-0 flex flex-col justify-between gap-3">
-                      <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden bg-[#F6F7F4]">
+                      <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden bg-[#D6EBE0]">
                         <ResilientImage
                           src={unit.imageUrl}
                           alt={unit.title}
@@ -719,11 +719,11 @@ export default function App() {
 
         {activeTab === 'investments' && (
           <main className="space-y-5">
-            <div className="rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center justify-between">
+            <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setActiveTab('projects')}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
                 aria-label="Retour au catalogue"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -741,7 +741,7 @@ export default function App() {
                 </p>
                 <p className="text-xs text-white/80 mt-1">Unités actives</p>
               </div>
-              <div className="rounded-2xl bg-white border border-[#E3E7E0] p-5 text-center">
+              <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 text-center">
                 <p className="text-xl sm:text-3xl font-mono-num font-semibold text-[#047857]">
                   {formatFCFA(userProfile.totalEarned)}
                 </p>
@@ -750,7 +750,7 @@ export default function App() {
             </section>
 
             {enrichedContracts.length === 0 ? (
-              <section className="rounded-2xl bg-white border border-[#E3E7E0] py-14 px-6 text-center space-y-4">
+              <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] py-14 px-6 text-center space-y-4">
                 <p className="text-sm text-[#52605B]">
                   Vous n’avez pas encore activé d’unité solaire.
                 </p>
@@ -770,9 +770,9 @@ export default function App() {
                   return (
                     <article
                       key={inv.id}
-                      className="rounded-2xl bg-white border border-[#E3E7E0] p-4 flex items-center gap-4"
+                      className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 flex items-center gap-4"
                     >
-                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#F6F7F4] shrink-0">
+                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#D6EBE0] shrink-0">
                         <ResilientImage
                           src={sourceUnit?.imageUrl || BRAND_IMAGES.nomad}
                           alt={inv.projectTitle}
@@ -841,11 +841,11 @@ export default function App() {
 
         {activeTab === 'missions' && (
           <main className="space-y-4">
-            <div className="rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center justify-between">
+            <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setActiveTab('home')}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
                 aria-label="Retour"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -890,11 +890,11 @@ export default function App() {
                 return (
                   <article
                     key={mission.id}
-                    className="rounded-2xl bg-white border border-[#E3E7E0] p-5 space-y-4"
+                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 space-y-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] text-[#047857] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#D6EBE0] text-[#047857] flex items-center justify-center shrink-0">
                           <Award className="w-5 h-5" />
                         </div>
                         <div>
@@ -912,7 +912,7 @@ export default function App() {
                     </div>
 
                     <div className="space-y-2">
-                      <div className="h-2 w-full rounded-full bg-[#F1F3EE] overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#D6EBE0] overflow-hidden">
                         <div
                           className="h-full rounded-full bg-[#047857] transition-all duration-300"
                           style={{ width: `${pct}%` }}
@@ -941,7 +941,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => setInviteOpen(true)}
-                            className="min-h-[38px] px-4 rounded-xl bg-[#F6F7F4] hover:bg-[#ECEFE9] text-xs font-medium text-[#182420] cursor-pointer"
+                            className="min-h-[38px] px-4 rounded-xl bg-[#D6EBE0] hover:bg-[#CEE6D9] text-xs font-medium text-[#182420] cursor-pointer"
                           >
                             Inviter
                           </button>
@@ -957,11 +957,11 @@ export default function App() {
 
         {activeTab === 'checkin' && (
           <main className="space-y-4">
-            <div className="rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center justify-between">
+            <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setActiveTab('home')}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
                 aria-label="Retour"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -986,8 +986,8 @@ export default function App() {
               </div>
             </section>
 
-            <section className="rounded-2xl bg-white border border-[#E3E7E0] p-5 sm:p-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F1F3EE]">
+            <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#D2E8DC]">
                 <div>
                   <p className="text-xs text-[#52605B]">Récompense quotidienne</p>
                   <p className="text-2xl font-mono-num font-semibold text-[#047857] mt-0.5">
@@ -1006,7 +1006,7 @@ export default function App() {
                   disabled={checkingIn || checkedInToday}
                   className={`min-h-[48px] px-6 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
                     checkedInToday
-                      ? 'bg-[#F1F3EE] text-[#52605B] cursor-not-allowed'
+                      ? 'bg-[#D6EBE0] text-[#52605B] cursor-not-allowed'
                       : 'hv-primary-btn cursor-pointer'
                   }`}
                 >
@@ -1049,11 +1049,11 @@ export default function App() {
           <main className="space-y-4">
             {showTeamDetails ? (
               <section className="space-y-3">
-                <div className="rounded-2xl bg-white border border-[#E3E7E0] px-4 py-3 flex items-center justify-between">
+                <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setShowTeamDetails(false)}
-                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
                     aria-label="Retour"
                   >
                     <ArrowLeft className="w-5 h-5" />
@@ -1064,7 +1064,7 @@ export default function App() {
                   <div className="w-11" />
                 </div>
 
-                <div className="rounded-2xl bg-white border border-[#E3E7E0] grid grid-cols-3 overflow-hidden">
+                <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] grid grid-cols-3 overflow-hidden">
                   {([1, 2, 3] as const).map((lv) => {
                     const list = teamStats[lv];
                     const activeCount = list.filter(
@@ -1093,7 +1093,7 @@ export default function App() {
                   })}
                 </div>
 
-                <div className="rounded-2xl bg-white border border-[#E3E7E0] divide-y divide-[#F1F3EE]">
+                <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] divide-y divide-[#D2E8DC]">
                   {teamStats[teamLevelTab].length === 0 ? (
                     <p className="py-10 text-center text-xs text-[#52605B]">
                       Aucun membre enregistré à ce niveau.
@@ -1105,7 +1105,7 @@ export default function App() {
                         className="px-4 py-3.5 flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-full bg-[#ECFDF5] text-[#047857] flex items-center justify-center font-mono-num text-xs font-semibold shrink-0">
+                          <div className="w-10 h-10 rounded-full bg-[#D6EBE0] text-[#047857] flex items-center justify-center font-mono-num text-xs font-semibold shrink-0">
                             LV{teamLevelTab}
                           </div>
                           <div className="min-w-0">
@@ -1127,7 +1127,7 @@ export default function App() {
               </section>
             ) : (
               <>
-                <section className="rounded-3xl bg-white border border-[#E3E7E0] overflow-hidden">
+                <section className="rounded-3xl bg-[#EBF6F0] border border-[#C3DFCF] overflow-hidden">
                   <div className="relative h-52 sm:h-64 bg-[#0D2621]">
                     <ResilientImage
                       src={BRAND_IMAGES.hero}
@@ -1156,7 +1156,7 @@ export default function App() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="p-4 rounded-2xl bg-[#F6F7F4] border border-[#E3E7E0] flex items-center justify-between gap-3">
+                      <div className="p-4 rounded-2xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-xs text-[#52605B]">Code d’invitation</p>
                           <p className="font-mono-num text-base font-semibold text-[#0D2621] truncate">
@@ -1176,7 +1176,7 @@ export default function App() {
                         </button>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-[#F6F7F4] border border-[#E3E7E0] flex items-center justify-between gap-3">
+                      <div className="p-4 rounded-2xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-xs text-[#52605B]">Lien d’invitation</p>
                           <p className="font-mono-num text-xs text-[#182420] truncate">
@@ -1203,7 +1203,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setShowTeamDetails(true)}
-                    className="rounded-2xl bg-white border border-[#E3E7E0] hover:border-[#047857] p-5 text-center cursor-pointer transition-colors"
+                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] p-5 text-center cursor-pointer transition-colors"
                   >
                     <p className="text-2xl font-mono-num font-semibold text-[#0D2621]">
                       {teamStats.totalUsers}
@@ -1213,7 +1213,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setShowTeamDetails(true)}
-                    className="rounded-2xl bg-white border border-[#E3E7E0] hover:border-[#047857] p-5 text-center cursor-pointer transition-colors"
+                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] p-5 text-center cursor-pointer transition-colors"
                   >
                     <p className="text-xl sm:text-2xl font-mono-num font-semibold text-[#047857]">
                       {formatFCFA(teamStats.totalRevenue)}
@@ -1224,7 +1224,7 @@ export default function App() {
                   </button>
                 </section>
 
-                <section className="rounded-2xl bg-white border border-[#E3E7E0] divide-y divide-[#F1F3EE]">
+                <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] divide-y divide-[#D2E8DC]">
                   {[
                     {
                       level: 1 as const,
@@ -1252,7 +1252,7 @@ export default function App() {
                         setTeamLevelTab(row.level);
                         setShowTeamDetails(true);
                       }}
-                      className="w-full px-5 py-4 grid grid-cols-12 items-center text-center gap-2 hover:bg-[#F9FAF8] transition-colors cursor-pointer"
+                      className="w-full px-5 py-4 grid grid-cols-12 items-center text-center gap-2 hover:bg-[#CEE6D9] transition-colors cursor-pointer"
                     >
                       <div className="col-span-2 text-left">
                         <span className="text-base sm:text-lg font-semibold text-[#047857]">
@@ -1281,7 +1281,7 @@ export default function App() {
                   ))}
                 </section>
 
-                <section className="rounded-2xl bg-white border border-[#E3E7E0] p-5 space-y-2 text-xs sm:text-sm text-[#52605B] leading-relaxed">
+                <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 space-y-2 text-xs sm:text-sm text-[#52605B] leading-relaxed">
                   <p>
                     Lorsque vos partenaires invités activent une unité solaire, vous
                     recevez instantanément{' '}
@@ -1355,7 +1355,7 @@ export default function App() {
       {/* Mobile Thumb-Zone Bottom Bar (<= 15% mobile height) */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E3E7E0]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#EDF7F2]/95 backdrop-blur-md border-t border-[#C3DFCF]"
       >
         <div className="h-16 grid grid-cols-4 items-center px-2">
           {[

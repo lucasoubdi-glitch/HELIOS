@@ -156,13 +156,13 @@ export function AuthScreen({
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {/* Phone Field with Country Selector */}
-            <div className="flex items-center min-h-[54px] rounded-2xl bg-white shadow-sm border border-[#064E3B]/10 focus-within:ring-2 focus-within:ring-[#047857]/35 transition-shadow px-3.5">
+            <div className="flex items-center min-h-[54px] rounded-2xl bg-[#EDF7F2] shadow-sm border border-[#064E3B]/15 focus-within:ring-2 focus-within:ring-[#047857]/35 transition-shadow px-3.5">
               <Smartphone className="w-5 h-5 text-[#047857] shrink-0 mr-2.5" />
               <button
                 type="button"
                 onClick={() => setCountryModalOpen(true)}
                 aria-label={`Pays sélectionné : ${selectedCountry.country}`}
-                className="min-h-[44px] pr-2.5 mr-2.5 border-r border-[#E5E7EB] inline-flex items-center gap-1 font-mono-num text-sm font-semibold text-[#182420] hover:text-[#047857] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="min-h-[44px] pr-2.5 mr-2.5 border-r border-[#C3DFCF] inline-flex items-center gap-1 font-mono-num text-sm font-semibold text-[#182420] hover:text-[#047857] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span>{selectedCountry.dialCode}</span>
                 <ChevronDown className="w-4 h-4 text-[#52605B]" />
@@ -175,13 +175,13 @@ export function AuthScreen({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Votre numéro de téléphone"
-                className="w-full min-h-[44px] bg-transparent text-sm sm:text-base font-mono-num text-[#182420] placeholder:text-[#8A9691] focus:outline-none"
+                className="w-full min-h-[44px] bg-transparent text-sm sm:text-base font-mono-num text-[#182420] placeholder:text-[#6A7F76] focus:outline-none"
                 required
               />
             </div>
 
             {/* Password Field */}
-            <div className="flex items-center min-h-[54px] rounded-2xl bg-white shadow-sm border border-[#064E3B]/10 focus-within:ring-2 focus-within:ring-[#047857]/35 transition-shadow px-3.5">
+            <div className="flex items-center min-h-[54px] rounded-2xl bg-[#EDF7F2] shadow-sm border border-[#064E3B]/15 focus-within:ring-2 focus-within:ring-[#047857]/35 transition-shadow px-3.5">
               <Lock className="w-5 h-5 text-[#047857] shrink-0 mr-2.5" />
               <input
                 id="auth-password"
@@ -189,13 +189,13 @@ export function AuthScreen({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Entrez le mot de passe"
-                className="w-full min-h-[44px] bg-transparent text-sm sm:text-base text-[#182420] placeholder:text-[#8A9691] focus:outline-none"
+                className="w-full min-h-[44px] bg-transparent text-sm sm:text-base text-[#182420] placeholder:text-[#6A7F76] focus:outline-none"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#6B7280] hover:text-[#182420] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#52605B] hover:text-[#182420] cursor-pointer"
                 aria-label={
                   showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
                 }
@@ -211,7 +211,7 @@ export function AuthScreen({
             {/* Invitation Code (Register Only) */}
             {mode === 'register' && (
               <div className="space-y-1.5">
-                <div className="flex items-center min-h-[54px] rounded-2xl bg-white shadow-sm border border-[#064E3B]/10 focus-within:ring-2 focus-within:ring-[#047857]/35 transition-shadow px-3.5">
+                <div className="flex items-center min-h-[54px] rounded-2xl bg-[#EDF7F2] shadow-sm border border-[#064E3B]/15 focus-within:ring-2 focus-within:ring-[#047857]/35 transition-shadow px-3.5">
                   <Ticket className="w-5 h-5 text-[#047857] shrink-0 mr-2.5" />
                   <input
                     id="auth-invite"
@@ -219,7 +219,7 @@ export function AuthScreen({
                     value={invitationCode}
                     onChange={(e) => setInvitationCode(e.target.value.toUpperCase())}
                     placeholder="Code d’invitation (optionnel)"
-                    className="w-full min-h-[44px] bg-transparent text-sm sm:text-base font-mono-num text-[#182420] placeholder:text-[#8A9691] focus:outline-none"
+                    className="w-full min-h-[44px] bg-transparent text-sm sm:text-base font-mono-num text-[#182420] placeholder:text-[#6A7F76] focus:outline-none"
                   />
                 </div>
                 <p className="text-center text-xs font-medium text-[#064E3B]">
@@ -269,15 +269,15 @@ export function AuthScreen({
           onClick={() => setCountryModalOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-7 shadow-xl max-h-[82vh] overflow-y-auto"
+            className="w-full max-w-md bg-[#EBF6F0] rounded-t-3xl sm:rounded-3xl p-5 pb-7 shadow-xl max-h-[82vh] overflow-y-auto border border-[#C3DFCF]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-10 h-1 rounded-full bg-[#D1D5DB] mx-auto mb-4 sm:hidden" />
+            <div className="w-10 h-1 rounded-full bg-[#B6D7C5] mx-auto mb-4 sm:hidden" />
             <div className="flex items-center justify-between mb-4">
               <button
                 type="button"
                 onClick={() => setCountryModalOpen(false)}
-                className="min-w-[44px] min-h-[44px] -ml-2 rounded-lg flex items-center justify-center text-[#182420] hover:bg-[#F1F3EE] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] -ml-2 rounded-lg flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
                 aria-label="Fermer"
               >
                 <X className="w-5 h-5" />
@@ -301,8 +301,8 @@ export function AuthScreen({
                     }}
                     className={`w-full min-h-[52px] px-4 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#ECFDF5] border-2 border-[#047857]'
-                        : 'bg-[#F6F7F4] border border-transparent hover:bg-[#ECEFE9]'
+                        ? 'bg-[#D6EBE0] border-2 border-[#047857]'
+                        : 'bg-[#DFEFE6] border border-transparent hover:bg-[#CEE6D9]'
                     }`}
                   >
                     <div className="flex items-center gap-4">
