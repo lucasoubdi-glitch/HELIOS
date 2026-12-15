@@ -261,20 +261,6 @@ export default function App() {
     }
   };
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[#080F0C] text-white flex flex-col items-center justify-center gap-5 p-6">
-        <BrandMark light />
-        <div className="w-44 h-1 rounded-full bg-[#14251C] overflow-hidden">
-          <div className="w-1/2 h-full bg-[#10B981] rounded-full animate-pulse" />
-        </div>
-        <p className="text-xs text-[#B5C5BC] tracking-wide">
-          Ouverture de votre espace HELIOS VOLTA...
-        </p>
-      </div>
-    );
-  }
-
   if (!userProfile) {
     return (
       <>
@@ -377,6 +363,14 @@ export default function App() {
             )}
           </div>
         </div>
+        {authLoading && (
+          <div
+            aria-label="Synchronisation des données"
+            className="h-0.5 w-full bg-[#14251C] overflow-hidden"
+          >
+            <div className="h-full w-1/3 bg-[#10B981] animate-pulse" />
+          </div>
+        )}
       </header>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-5">

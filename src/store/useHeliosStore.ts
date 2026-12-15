@@ -54,20 +54,122 @@ import type {
   UserProfile,
 } from '../types';
 
-function hasStoredSupabaseSession(): boolean {
+const PROFILE_CACHE_PREFIX = 'hv_cached_profile_';
+
+interface StoredAuthMeta {
+  authUid: string;
+  email: string;
+  phone: string;
+  country: string;
+}
+
+function readStoredAuthMeta(): StoredAuthMeta | null {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return false;
+    if (typeof window === 'undefined' || !window.localStorage) return null;
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const k = window.localStorage.key(i);
       if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
         const raw = window.localStorage.getItem(k);
-        if (raw && raw.includes('access_token')) return true;
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        const sessionObj = (
+          parsed.currentSession && typeof parsed.currentSession === 'object'
+            ? parsed.currentSession
+            : parsed
+        ) as Record<string, unknown>;
+        const accessToken = String(sessionObj.access_token || '');
+        const refreshToken = String(sessionObj.refresh_token || '');
+        const expiresAt = Number(sessionObj.expires_at || 0);
+        const user = (sessionObj.user || {}) as Record<string, unknown>;
+        const authUid = String(user.id || '');
+        if (!accessToken || !authUid) continue;
+        if (!refreshToken && expiresAt > 0 && expiresAt * 1000 < Date.now()) {
+          continue;
+        }
+        const meta = (user.user_metadata || {}) as Record<string, unknown>;
+        return {
+          authUid,
+          email: String(user.email || ''),
+          phone: String(meta.phone || ''),
+          country: String(meta.country || 'Burkina Faso'),
+        };
       }
     }
-    return false;
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function writeCachedProfile(authUid: string, profile: UserProfile): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage || !authUid) return;
+    window.localStorage.setItem(
+      `${PROFILE_CACHE_PREFIX}${authUid}`,
+      JSON.stringify(profile)
+    );
+  } catch {
+    // Ignorer si quota dépassé
+  }
+}
+
+function clearCachedProfiles(): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(PROFILE_CACHE_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Ignorer
+  }
+}
+
+function readInitialCachedProfile(): UserProfile | null {
+  if (!isSupabaseConfigured) return null;
+  const meta = readStoredAuthMeta();
+  if (!meta) return null;
+  try {
+    const raw = window.localStorage.getItem(`${PROFILE_CACHE_PREFIX}${meta.authUid}`);
+    if (raw) {
+      const parsed = JSON.parse(raw) as UserProfile;
+      if (parsed && typeof parsed.uid === 'string' && parsed.uid.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fallback shell ci-dessous
+  }
+
+  return {
+    uid: '',
+    email: meta.email,
+    displayName: meta.phone || 'Membre HELIOS VOLTA',
+    phone: meta.phone,
+    withdrawalCountry: meta.country,
+    withdrawalMethod: '',
+    withdrawalAccount: '',
+    withdrawalHolder: '',
+    balance: 0,
+    totalInvested: 0,
+    totalEarned: 0,
+    referralCode: '',
+    referredBy: '',
+    referralBonus: 0,
+    referralCount: 0,
+    checkinTotal: 0,
+    checkinDays: 0,
+    lastCheckinDate: '',
+    claimedMissions: [],
+    redeemedGiftCodes: [],
+    role: meta.phone === ADMIN_CANONICAL_PHONE ? 'admin' : 'user',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
@@ -87,11 +189,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
 
 export function useHeliosStore() {
   const [authLoading, setAuthLoading] = useState(() =>
-    isSupabaseConfigured ? hasStoredSupabaseSession() : false
+    isSupabaseConfigured ? readStoredAuthMeta() !== null : false
   );
   const [schemaMissing, setSchemaMissing] = useState(false);
 
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() =>
+    readInitialCachedProfile()
+  );
   const [contracts, setContracts] = useState<UnitContract[]>([]);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
@@ -167,6 +271,7 @@ export function useHeliosStore() {
     }
 
     if (!sessionRes.data.session?.user) {
+      clearCachedProfiles();
       setUserProfile(null);
       setContracts([]);
       setTransactions([]);
@@ -182,6 +287,7 @@ export function useHeliosStore() {
       return;
     }
 
+    const authUid = sessionRes.data.session.user.id;
     const initialProfile = await ensureCurrentUserProfile();
     const [workspace, notifPayload] = await Promise.all([
       fetchUserWorkspace(initialProfile.uid),
@@ -193,6 +299,7 @@ export function useHeliosStore() {
 
     // Re-read profile after sync_daily_payouts so balance & totalEarned are fresh
     const profile = await ensureCurrentUserProfile();
+    writeCachedProfile(authUid, profile);
     setUserProfile(profile);
     setContracts(workspace.contracts);
     setTransactions(workspace.transactions);
@@ -252,9 +359,6 @@ export function useHeliosStore() {
   // Initial load & auth state listener
   useEffect(() => {
     let mounted = true;
-    const safetyTimer = setTimeout(() => {
-      if (mounted) setAuthLoading(false);
-    }, 4500);
 
     const init = async () => {
       try {
@@ -268,7 +372,6 @@ export function useHeliosStore() {
           setSchemaMissing(true);
         }
       } finally {
-        clearTimeout(safetyTimer);
         if (mounted) setAuthLoading(false);
       }
     };
@@ -278,6 +381,7 @@ export function useHeliosStore() {
     if (!supabase) return;
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
+        clearCachedProfiles();
         setUserProfile(null);
         setContracts([]);
         setTransactions([]);
@@ -286,13 +390,15 @@ export function useHeliosStore() {
         setAllTransactions([]);
         setAllContracts([]);
         setAllReferrals([]);
+        setActiveNotifications([]);
+        setServerDismissedIds([]);
+        setAdminNotifications([]);
         setLevel1InvestorsCount(0);
       }
     });
 
     return () => {
       mounted = false;
-      clearTimeout(safetyTimer);
       sub.subscription.unsubscribe();
     };
   }, [hydrateAuthenticatedSession]);
@@ -338,6 +444,7 @@ export function useHeliosStore() {
     if (supabase) {
       await supabase.auth.signOut();
     }
+    clearCachedProfiles();
     rotateLoginSessionId();
     setUserProfile(null);
     setContracts([]);
