@@ -241,3 +241,22 @@ export interface SasPayPayoutResult {
   message: string;
 }
 
+export type NotificationTargetMode = 'all' | 'selected';
+export type NotificationDisplayFrequency = 'once' | 'every_login';
+
+export interface PlatformNotification {
+  id: string;
+  headerTitle: string;
+  welcomeTitle: string;
+  content: string;
+  telegramUrl: string;
+  telegramButtonText: string;
+  okButtonText: string;
+  isActive: boolean;
+  targetMode: NotificationTargetMode;
+  targetUserUids: string[];
+  displayFrequency: NotificationDisplayFrequency;
+  publishedAt: string;
+  updatedAt?: string;
+}
+

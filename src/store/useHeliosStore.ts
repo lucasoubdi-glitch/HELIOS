@@ -8,18 +8,24 @@ import {
   getTodayKey,
 } from '../constants';
 import {
+  apiAdminDeleteNotification,
   apiAdminResetCatalog,
+  apiAdminSaveNotification,
   apiAdminSaveSettings,
   apiAdminUpsertUnit,
   apiChangePassword,
   apiUpdateWithdrawalAccount,
   confirmSasPayDepositOtp,
+  dismissNotificationForUser,
   ensureCurrentUserProfile,
+  fetchActiveNotificationsForUser,
+  fetchAdminNotifications,
   fetchAdminWorkspace,
   fetchPublicCatalogAndSettings,
   fetchSasPayConfigCheck,
   fetchSasPayRates,
   fetchUserWorkspace,
+  hasLocalNotificationDismissed,
   initiateSasPayDeposit,
   retrySasPayDeposit,
   rpcAdminAdjustBalance,
@@ -39,6 +45,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   AuthMode,
   GiftCode,
+  PlatformNotification,
   PlatformSettings,
   ReferralRecord,
   SolarUnit,
@@ -100,6 +107,24 @@ export function useHeliosStore() {
   const [allContracts, setAllContracts] = useState<UnitContract[]>([]);
   const [allReferrals, setAllReferrals] = useState<ReferralRecord[]>([]);
 
+  // Notifications popup & Super Admin
+  const [loginSessionId, setLoginSessionId] = useState<string>(() => {
+    try {
+      const existing = window.sessionStorage.getItem('hv_login_session_id');
+      if (existing) return existing;
+      const fresh = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      window.sessionStorage.setItem('hv_login_session_id', fresh);
+      return fresh;
+    } catch {
+      return `sess_${Date.now()}`;
+    }
+  });
+  const [activeNotifications, setActiveNotifications] = useState<PlatformNotification[]>([]);
+  const [serverDismissedIds, setServerDismissedIds] = useState<string[]>([]);
+  const [sessionDismissedIds, setSessionDismissedIds] = useState<string[]>([]);
+  const [adminNotifications, setAdminNotifications] = useState<PlatformNotification[]>([]);
+  const [notificationsSchemaMissing, setNotificationsSchemaMissing] = useState(false);
+
   const [toast, setToast] = useState<string | null>(null);
 
   const notify = useCallback((message: string) => {
@@ -151,11 +176,20 @@ export function useHeliosStore() {
       setAllContracts([]);
       setAllReferrals([]);
       setLevel1InvestorsCount(0);
+      setActiveNotifications([]);
+      setServerDismissedIds([]);
+      setAdminNotifications([]);
       return;
     }
 
     const initialProfile = await ensureCurrentUserProfile();
-    const workspace = await fetchUserWorkspace(initialProfile.uid);
+    const [workspace, notifPayload] = await Promise.all([
+      fetchUserWorkspace(initialProfile.uid),
+      fetchActiveNotificationsForUser(initialProfile.uid).catch(() => ({
+        notifications: [] as PlatformNotification[],
+        dismissedIds: [] as string[],
+      })),
+    ]);
 
     // Re-read profile after sync_daily_payouts so balance & totalEarned are fresh
     const profile = await ensureCurrentUserProfile();
@@ -163,20 +197,30 @@ export function useHeliosStore() {
     setContracts(workspace.contracts);
     setTransactions(workspace.transactions);
     setReferrals(workspace.referrals);
+    setActiveNotifications(notifPayload.notifications);
+    setServerDismissedIds(notifPayload.dismissedIds);
 
     const adminFlag =
       profile.role === 'admin' || profile.phone === ADMIN_CANONICAL_PHONE;
 
     if (adminFlag) {
       setLevel1InvestorsCount(workspace.level1InvestorsCount);
-      void fetchAdminWorkspace()
-        .then((adminData) => {
+      void Promise.all([
+        fetchAdminWorkspace(),
+        fetchAdminNotifications().catch(() => ({
+          notifications: [] as PlatformNotification[],
+          schemaMissing: false,
+        })),
+      ])
+        .then(([adminData, adminNotifRes]) => {
           setAllUsers(adminData.users);
           setAllTransactions(adminData.transactions);
           setAllContracts(adminData.contracts);
           setAllReferrals(adminData.referrals);
           setUnits(adminData.units);
           setGiftCodes(adminData.giftCodes);
+          setAdminNotifications(adminNotifRes.notifications);
+          setNotificationsSchemaMissing(adminNotifRes.schemaMissing);
 
           const adminLv1Count = workspace.referrals.filter((r) => {
             if (r.level && r.level !== 1) return false;
@@ -192,6 +236,7 @@ export function useHeliosStore() {
       setAllTransactions([]);
       setAllContracts([]);
       setAllReferrals([]);
+      setAdminNotifications([]);
       setLevel1InvestorsCount(workspace.level1InvestorsCount);
     }
   }, []);
@@ -252,6 +297,17 @@ export function useHeliosStore() {
     };
   }, [hydrateAuthenticatedSession]);
 
+  const rotateLoginSessionId = useCallback(() => {
+    const fresh = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      window.sessionStorage.setItem('hv_login_session_id', fresh);
+    } catch {
+      // Ignorer
+    }
+    setLoginSessionId(fresh);
+    setSessionDismissedIds([]);
+  }, []);
+
   const submitPhoneAuth = useCallback(
     async (payload: {
       mode: AuthMode;
@@ -262,6 +318,7 @@ export function useHeliosStore() {
       invitationCode: string;
     }) => {
       const { profile, isNewRegistration } = await submitSupabasePhoneAuth(payload);
+      rotateLoginSessionId();
       await hydrateAuthenticatedSession();
 
       if (isNewRegistration) {
@@ -274,13 +331,14 @@ export function useHeliosStore() {
         );
       }
     },
-    [hydrateAuthenticatedSession, notify]
+    [hydrateAuthenticatedSession, notify, rotateLoginSessionId]
   );
 
   const logout = useCallback(async () => {
     if (supabase) {
       await supabase.auth.signOut();
     }
+    rotateLoginSessionId();
     setUserProfile(null);
     setContracts([]);
     setTransactions([]);
@@ -289,8 +347,11 @@ export function useHeliosStore() {
     setAllTransactions([]);
     setAllContracts([]);
     setAllReferrals([]);
+    setActiveNotifications([]);
+    setServerDismissedIds([]);
+    setAdminNotifications([]);
     notify('Vous êtes déconnecté.');
-  }, [notify]);
+  }, [notify, rotateLoginSessionId]);
 
   const performDailyCheckin = useCallback(
     async (serverTodayKey?: string): Promise<number> => {
@@ -552,6 +613,56 @@ export function useHeliosStore() {
     [hydrateAuthenticatedSession]
   );
 
+  const activePopupNotification = useMemo(() => {
+    if (!userProfile || activeNotifications.length === 0) return null;
+    for (const notif of activeNotifications) {
+      if (!notif.isActive) continue;
+      if (sessionDismissedIds.includes(notif.id)) continue;
+      if (notif.displayFrequency === 'once' && serverDismissedIds.includes(notif.id)) {
+        continue;
+      }
+      if (hasLocalNotificationDismissed(userProfile.uid, notif, loginSessionId)) {
+        continue;
+      }
+      return notif;
+    }
+    return null;
+  }, [
+    userProfile,
+    activeNotifications,
+    sessionDismissedIds,
+    serverDismissedIds,
+    loginSessionId,
+  ]);
+
+  const acknowledgePopupNotification = useCallback(async () => {
+    if (!userProfile || !activePopupNotification) return;
+    const target = activePopupNotification;
+    setSessionDismissedIds((prev) => (prev.includes(target.id) ? prev : [...prev, target.id]));
+    if (target.displayFrequency === 'once') {
+      setServerDismissedIds((prev) => (prev.includes(target.id) ? prev : [...prev, target.id]));
+    }
+    await dismissNotificationForUser(userProfile.uid, target, loginSessionId);
+  }, [userProfile, activePopupNotification, loginSessionId]);
+
+  const adminSaveNotification = useCallback(
+    async (notification: PlatformNotification, isNew: boolean) => {
+      const res = await apiAdminSaveNotification(notification, isNew);
+      setNotificationsSchemaMissing(res.schemaMissing);
+      await hydrateAuthenticatedSession();
+      return res.notification;
+    },
+    [hydrateAuthenticatedSession]
+  );
+
+  const adminDeleteNotification = useCallback(
+    async (id: string) => {
+      await apiAdminDeleteNotification(id);
+      await hydrateAuthenticatedSession();
+    },
+    [hydrateAuthenticatedSession]
+  );
+
   return {
     authLoading,
     schemaMissing,
@@ -568,6 +679,10 @@ export function useHeliosStore() {
     allTransactions,
     allContracts,
     allReferrals,
+    adminNotifications,
+    notificationsSchemaMissing,
+    activePopupNotification,
+    acknowledgePopupNotification,
     withdrawalBlockReason,
     toast,
     notify,
@@ -595,5 +710,8 @@ export function useHeliosStore() {
     adminGiftUnit,
     adminSaveGiftCode,
     adminSaveSettings,
+    adminSaveNotification,
+    adminDeleteNotification,
   };
 }
+

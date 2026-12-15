@@ -1124,6 +1124,358 @@ export function createApiApp(): Express {
     }
   });
 
+  // -------------------------------------------------------------------------
+  // Fenêtres de notification (Utilisateur connecté & Super Admin)
+  // -------------------------------------------------------------------------
+  const DEFAULT_NOTIFICATION_RECORD = {
+    id: 'notif_helios_welcome_v1',
+    headerTitle: 'Notification',
+    welcomeTitle: 'Bienvenue sur HELIOS VOLTA !',
+    content: [
+      'Bienvenue dans votre espace HELIOS VOLTA.',
+      '',
+      'Découvrez nos unités solaires et profitez des fonctionnalités disponibles sur notre plateforme.',
+      '',
+      '- Activation et gestion des unités solaires.',
+      '- Consultation des revenus et historiques.',
+      '- Pointage quotidien.',
+      '- Programme de parrainage et commissions selon les conditions applicables.',
+      '- Dépôts et demandes de retrait.',
+    ].join('\n'),
+    telegramUrl: 'https://t.me/HELLIOSVOLTRA',
+    telegramButtonText: 'Rejoindre le groupe Telegram',
+    okButtonText: 'OK',
+    isActive: true,
+    targetMode: 'all' as 'all' | 'selected',
+    targetUserUids: [] as string[],
+    displayFrequency: 'once' as 'once' | 'every_login',
+    publishedAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  type ServerNotificationRecord = typeof DEFAULT_NOTIFICATION_RECORD;
+  let memoryNotifications: ServerNotificationRecord[] = [{ ...DEFAULT_NOTIFICATION_RECORD }];
+  const memoryDismissals = new Map<string, Set<string>>();
+
+  const isTableMissing = (err: { code?: string; message?: string } | null | undefined) => {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '');
+    return (
+      code === 'PGRST205' ||
+      code === '42P01' ||
+      msg.includes('Could not find the table') ||
+      msg.includes('does not exist')
+    );
+  };
+
+  const sanitizeTelegramUrl = (raw: unknown): string => {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'tg:') {
+        return parsed.toString();
+      }
+    } catch {
+      // ignore
+    }
+    throw new SasPayApiError(
+      400,
+      'invalid_telegram_url',
+      'Lien Telegram invalide. Utilisez une URL commençant par https://, http:// ou tg://'
+    );
+  };
+
+  const mapDbNotificationRow = (row: Record<string, unknown>): ServerNotificationRecord => ({
+    id: String(row.id || ''),
+    headerTitle: String(row.header_title || 'Notification'),
+    welcomeTitle: String(row.welcome_title || 'Bienvenue sur HELIOS VOLTA !'),
+    content: String(row.content || ''),
+    telegramUrl: String(row.telegram_url || ''),
+    telegramButtonText: String(row.telegram_button_text || 'Rejoindre le groupe Telegram'),
+    okButtonText: String(row.ok_button_text || 'OK'),
+    isActive: row.is_active !== false,
+    targetMode: row.target_mode === 'selected' ? 'selected' : 'all',
+    targetUserUids: Array.isArray(row.target_user_uids)
+      ? row.target_user_uids.map(String)
+      : [],
+    displayFrequency: row.display_frequency === 'every_login' ? 'every_login' : 'once',
+    publishedAt: String(row.published_at || row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || row.published_at || new Date().toISOString()),
+  });
+
+  app.get('/api/notifications/active', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { caller, accessToken } = await authenticateCallerWithToken(req);
+      const dbClient = SUPABASE_SERVICE_ROLE_KEY
+        ? getSupabaseAdmin()
+        : getSupabaseUserClient(accessToken);
+
+      const notifRes = await dbClient
+        .from('platform_notifications')
+        .select('*')
+        .eq('is_active', true)
+        .order('published_at', { ascending: false });
+
+      if (isTableMissing(notifRes.error)) {
+        const eligible = memoryNotifications
+          .filter(
+            (n) =>
+              n.isActive &&
+              (n.targetMode === 'all' || n.targetUserUids.includes(caller.profileUid))
+          )
+          .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+        const dismissed = Array.from(memoryDismissals.get(caller.profileUid) || []);
+        res.json({
+          notifications: eligible.map(({ targetUserUids: _omit, ...pub }) => ({
+            ...pub,
+            targetUserUids: [],
+          })),
+          dismissedIds: dismissed,
+          schemaMissing: true,
+        });
+        return;
+      }
+
+      if (notifRes.error) {
+        throw new SasPayApiError(500, 'notifications_fetch_failed', notifRes.error.message);
+      }
+
+      const dismissRes = await dbClient
+        .from('notification_dismissals')
+        .select('notification_id')
+        .eq('user_id', caller.profileUid);
+
+      const allMapped = (notifRes.data || []).map((r) =>
+        mapDbNotificationRow(r as Record<string, unknown>)
+      );
+      const eligible = allMapped.filter(
+        (n) =>
+          n.isActive &&
+          (n.targetMode === 'all' || n.targetUserUids.includes(caller.profileUid))
+      );
+
+      res.json({
+        notifications: eligible.map(({ targetUserUids: _omit, ...pub }) => ({
+          ...pub,
+          targetUserUids: [],
+        })),
+        dismissedIds: (dismissRes.data || []).map((d) => String(d.notification_id || '')),
+        schemaMissing: false,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/notifications/dismiss', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { caller, accessToken } = await authenticateCallerWithToken(req);
+      const notificationId = String(req.body?.notificationId || '').trim().slice(0, 120);
+      if (!notificationId) {
+        throw new SasPayApiError(400, 'missing_notification_id', 'Identifiant de notification requis.');
+      }
+
+      const dbClient = SUPABASE_SERVICE_ROLE_KEY
+        ? getSupabaseAdmin()
+        : getSupabaseUserClient(accessToken);
+
+      const dismissalId = `dismiss_${caller.profileUid}_${notificationId}`;
+      const { error } = await dbClient.from('notification_dismissals').upsert(
+        {
+          id: dismissalId,
+          notification_id: notificationId,
+          user_id: caller.profileUid,
+          dismissed_at: new Date().toISOString(),
+        },
+        { onConflict: 'notification_id,user_id' }
+      );
+
+      if (isTableMissing(error)) {
+        const set = memoryDismissals.get(caller.profileUid) || new Set<string>();
+        set.add(notificationId);
+        memoryDismissals.set(caller.profileUid, set);
+        res.json({ ok: true, schemaMissing: true });
+        return;
+      }
+
+      if (error) {
+        throw new SasPayApiError(500, 'dismiss_failed', error.message);
+      }
+
+      res.json({ ok: true, schemaMissing: false });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/notifications/admin', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { caller, accessToken } = await authenticateCallerWithToken(req);
+      if (!caller.isAdmin) {
+        throw new SasPayApiError(403, 'forbidden', 'Accès réservé au Super Admin.');
+      }
+
+      const dbClient = SUPABASE_SERVICE_ROLE_KEY
+        ? getSupabaseAdmin()
+        : getSupabaseUserClient(accessToken);
+
+      const { data, error } = await dbClient
+        .from('platform_notifications')
+        .select('*')
+        .order('published_at', { ascending: false });
+
+      if (isTableMissing(error)) {
+        res.json({
+          notifications: [...memoryNotifications].sort((a, b) =>
+            b.publishedAt.localeCompare(a.publishedAt)
+          ),
+          schemaMissing: true,
+        });
+        return;
+      }
+
+      if (error) {
+        throw new SasPayApiError(500, 'admin_notifications_failed', error.message);
+      }
+
+      res.json({
+        notifications: (data || []).map((r) => mapDbNotificationRow(r as Record<string, unknown>)),
+        schemaMissing: false,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/notifications/admin', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { caller, accessToken } = await authenticateCallerWithToken(req);
+      if (!caller.isAdmin) {
+        throw new SasPayApiError(403, 'forbidden', 'Accès réservé au Super Admin.');
+      }
+
+      const body = (req.body || {}) as Record<string, unknown>;
+      const isNew = Boolean(body.isNew);
+      const rawId = String(body.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100);
+      const id = isNew || !rawId ? `notif_${Date.now()}` : rawId;
+      const headerTitle = String(body.headerTitle || 'Notification').trim().slice(0, 80) || 'Notification';
+      const welcomeTitle = String(body.welcomeTitle || '').trim().slice(0, 140);
+      const content = String(body.content || '').trim().slice(0, 4000);
+      if (!content) {
+        throw new SasPayApiError(400, 'missing_content', 'Le contenu de la notification est requis.');
+      }
+      const telegramUrl = sanitizeTelegramUrl(body.telegramUrl);
+      const telegramButtonText =
+        String(body.telegramButtonText || 'Rejoindre le groupe Telegram').trim().slice(0, 80) ||
+        'Rejoindre le groupe Telegram';
+      const okButtonText = String(body.okButtonText || 'OK').trim().slice(0, 40) || 'OK';
+      const isActive = body.isActive !== false;
+      const targetMode: 'all' | 'selected' = body.targetMode === 'selected' ? 'selected' : 'all';
+      const targetUserUids = Array.isArray(body.targetUserUids)
+        ? Array.from(new Set(body.targetUserUids.map((u) => String(u).trim()).filter(Boolean)))
+        : [];
+      const displayFrequency: 'once' | 'every_login' =
+        body.displayFrequency === 'every_login' ? 'every_login' : 'once';
+
+      const nowIso = new Date().toISOString();
+      const publishedAt = isNew
+        ? nowIso
+        : String(body.publishedAt || nowIso);
+
+      const record: ServerNotificationRecord = {
+        id,
+        headerTitle,
+        welcomeTitle,
+        content,
+        telegramUrl,
+        telegramButtonText,
+        okButtonText,
+        isActive,
+        targetMode,
+        targetUserUids,
+        displayFrequency,
+        publishedAt,
+        updatedAt: nowIso,
+      };
+
+      const dbClient = SUPABASE_SERVICE_ROLE_KEY
+        ? getSupabaseAdmin()
+        : getSupabaseUserClient(accessToken);
+
+      const { error } = await dbClient.from('platform_notifications').upsert({
+        id: record.id,
+        header_title: record.headerTitle,
+        welcome_title: record.welcomeTitle,
+        content: record.content,
+        telegram_url: record.telegramUrl,
+        telegram_button_text: record.telegramButtonText,
+        ok_button_text: record.okButtonText,
+        is_active: record.isActive,
+        target_mode: record.targetMode,
+        target_user_uids: record.targetUserUids,
+        display_frequency: record.displayFrequency,
+        published_at: record.publishedAt,
+        updated_at: record.updatedAt,
+      });
+
+      if (isTableMissing(error)) {
+        const idx = memoryNotifications.findIndex((n) => n.id === record.id);
+        if (idx >= 0) {
+          memoryNotifications[idx] = record;
+        } else {
+          memoryNotifications = [record, ...memoryNotifications];
+        }
+        res.json({ notification: record, schemaMissing: true });
+        return;
+      }
+
+      if (error) {
+        throw new SasPayApiError(500, 'admin_notification_save_failed', error.message);
+      }
+
+      res.json({ notification: record, schemaMissing: false });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/notifications/admin/:id', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { caller, accessToken } = await authenticateCallerWithToken(req);
+      if (!caller.isAdmin) {
+        throw new SasPayApiError(403, 'forbidden', 'Accès réservé au Super Admin.');
+      }
+
+      const id = String(req.params.id || '').trim();
+      if (!id) {
+        throw new SasPayApiError(400, 'missing_id', 'Identifiant requis.');
+      }
+
+      const dbClient = SUPABASE_SERVICE_ROLE_KEY
+        ? getSupabaseAdmin()
+        : getSupabaseUserClient(accessToken);
+
+      const { error } = await dbClient.from('platform_notifications').delete().eq('id', id);
+
+      if (isTableMissing(error)) {
+        memoryNotifications = memoryNotifications.filter((n) => n.id !== id);
+        res.json({ ok: true, schemaMissing: true });
+        return;
+      }
+
+      if (error) {
+        throw new SasPayApiError(500, 'admin_notification_delete_failed', error.message);
+      }
+
+      res.json({ ok: true, schemaMissing: false });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Gestion centralisée des erreurs JSON pour /api/*
   app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof SasPayApiError) {

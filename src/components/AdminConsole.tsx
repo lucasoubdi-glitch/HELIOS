@@ -23,6 +23,7 @@ import {
 } from '../constants';
 import type {
   GiftCode,
+  PlatformNotification,
   PlatformSettings,
   ReferralRecord,
   SasPayConfigStatus,
@@ -32,6 +33,7 @@ import type {
   UnitContract,
   UserProfile,
 } from '../types';
+import { AdminNotificationsPanel } from './AdminNotificationsPanel';
 import { ResilientImage } from './ResilientImage';
 
 type AdminTab =
@@ -41,6 +43,7 @@ type AdminTab =
   | 'referrals'
   | 'users'
   | 'gifts'
+  | 'notifications'
   | 'settings';
 
 interface AdminConsoleProps {
@@ -50,6 +53,8 @@ interface AdminConsoleProps {
   contracts: UnitContract[];
   referrals: ReferralRecord[];
   giftCodes: GiftCode[];
+  notifications: PlatformNotification[];
+  notificationsSchemaMissing?: boolean;
   settings: PlatformSettings;
   onSaveUnit: (unit: SolarUnit, isNew: boolean) => Promise<void>;
   onResetCatalog: () => Promise<void>;
@@ -71,6 +76,11 @@ interface AdminConsoleProps {
     note: string
   ) => Promise<void>;
   onSaveGiftCode: (gift: GiftCode) => Promise<void>;
+  onSaveNotification: (
+    notification: PlatformNotification,
+    isNew: boolean
+  ) => Promise<PlatformNotification>;
+  onDeleteNotification: (id: string) => Promise<void>;
   onSaveSettings: (settings: PlatformSettings) => Promise<void>;
   onRefresh?: () => Promise<void>;
 }
@@ -82,6 +92,8 @@ export function AdminConsole({
   contracts,
   referrals,
   giftCodes,
+  notifications,
+  notificationsSchemaMissing = false,
   settings,
   onSaveUnit,
   onResetCatalog,
@@ -91,6 +103,8 @@ export function AdminConsole({
   onAdjustUserBalance,
   onGiftUnit,
   onSaveGiftCode,
+  onSaveNotification,
+  onDeleteNotification,
   onSaveSettings,
   onRefresh,
 }: AdminConsoleProps) {
@@ -409,6 +423,7 @@ export function AdminConsole({
           { id: 'contracts' as const, label: `Contrats (${contracts.length})` },
           { id: 'referrals' as const, label: `Équipes (${referrals.length})` },
           { id: 'gifts' as const, label: `Codes (${giftCodes.length})` },
+          { id: 'notifications' as const, label: `Notifications (${notifications.length})` },
           { id: 'settings' as const, label: 'Paramètres' },
         ].map((tab) => (
           <button
@@ -827,6 +842,17 @@ export function AdminConsole({
             ))}
           </div>
         </section>
+      )}
+
+      {activeTab === 'notifications' && (
+        <AdminNotificationsPanel
+          notifications={notifications}
+          users={users}
+          schemaMissing={notificationsSchemaMissing}
+          onSaveNotification={onSaveNotification}
+          onDeleteNotification={onDeleteNotification}
+          onFeedback={showFeedback}
+        />
       )}
 
       {activeTab === 'settings' && (

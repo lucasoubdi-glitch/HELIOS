@@ -41,6 +41,7 @@ import {
 import { AccountSection } from './components/AccountSection';
 import { AdminConsole } from './components/AdminConsole';
 import { DailyCheckinView } from './components/DailyCheckinView';
+import { NotificationPopupModal } from './components/NotificationPopupModal';
 
 export default function App() {
   const initialInviteCode = useMemo(() => {
@@ -64,6 +65,10 @@ export default function App() {
     allTransactions,
     allContracts,
     allReferrals,
+    adminNotifications,
+    notificationsSchemaMissing,
+    activePopupNotification,
+    acknowledgePopupNotification,
     withdrawalBlockReason,
     toast,
     notify,
@@ -90,6 +95,8 @@ export default function App() {
     adminGiftUnit,
     adminSaveGiftCode,
     adminSaveSettings,
+    adminSaveNotification,
+    adminDeleteNotification,
   } = useHeliosStore();
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -1237,6 +1244,8 @@ export default function App() {
               contracts={allContracts}
               referrals={allReferrals}
               giftCodes={giftCodes}
+              notifications={adminNotifications}
+              notificationsSchemaMissing={notificationsSchemaMissing}
               settings={settings}
               onSaveUnit={adminSaveUnit}
               onResetCatalog={adminResetCatalog}
@@ -1246,6 +1255,8 @@ export default function App() {
               onAdjustUserBalance={adminAdjustBalance}
               onGiftUnit={adminGiftUnit}
               onSaveGiftCode={adminSaveGiftCode}
+              onSaveNotification={adminSaveNotification}
+              onDeleteNotification={adminDeleteNotification}
               onSaveSettings={adminSaveSettings}
               onRefresh={refreshWorkspace}
             />
@@ -1343,6 +1354,11 @@ export default function App() {
         userProfile={userProfile}
         settings={settings}
         onCopied={notify}
+      />
+
+      <NotificationPopupModal
+        notification={activePopupNotification}
+        onAcknowledge={() => void acknowledgePopupNotification()}
       />
     </div>
   );

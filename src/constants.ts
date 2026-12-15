@@ -3,6 +3,7 @@ import type {
   CountryConfig,
   GiftCode,
   MissionItem,
+  PlatformNotification,
   PlatformSettings,
   SolarUnit,
   TransactionType,
@@ -250,6 +251,47 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   allowMultipleSameVip: true,
   autoPayoutEnabled: false,
   visibility: 'public',
+};
+
+export const OFFICIAL_TELEGRAM_GROUP_URL = 'https://t.me/HELLIOSVOLTRA';
+
+export function sanitizeExternalUrl(rawUrl: string | undefined | null): string | null {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'tg:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export const DEFAULT_PLATFORM_NOTIFICATION: PlatformNotification = {
+  id: 'notif_helios_welcome_v1',
+  headerTitle: 'Notification',
+  welcomeTitle: 'Bienvenue sur HELIOS VOLTA !',
+  content: [
+    'Bienvenue dans votre espace HELIOS VOLTA.',
+    '',
+    'Découvrez nos unités solaires et profitez des fonctionnalités disponibles sur notre plateforme.',
+    '',
+    '- Activation et gestion des unités solaires.',
+    '- Consultation des revenus et historiques.',
+    '- Pointage quotidien.',
+    '- Programme de parrainage et commissions selon les conditions applicables.',
+    '- Dépôts et demandes de retrait.',
+  ].join('\n'),
+  telegramUrl: OFFICIAL_TELEGRAM_GROUP_URL,
+  telegramButtonText: 'Rejoindre le groupe Telegram',
+  okButtonText: 'OK',
+  isActive: true,
+  targetMode: 'all',
+  targetUserUids: [],
+  displayFrequency: 'once',
+  publishedAt: '2026-01-01T00:00:00.000Z',
 };
 
 export const OFFICIAL_SOLAR_UNITS: SolarUnit[] = [

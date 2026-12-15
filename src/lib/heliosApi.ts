@@ -2,14 +2,17 @@ import {
   ADMIN_CANONICAL_PHONE,
   AUTHORIZED_COUNTRIES,
   DAILY_CHECKIN_REWARD,
+  DEFAULT_PLATFORM_NOTIFICATION,
   DEFAULT_SETTINGS,
   OFFICIAL_SOLAR_UNITS,
   getUnitDailyIncome,
+  sanitizeExternalUrl,
   validatePhoneForCountry,
 } from '../constants';
 import type {
   AuthMode,
   GiftCode,
+  PlatformNotification,
   PlatformSettings,
   ReferralRecord,
   SasPayConfigStatus,
@@ -1069,3 +1072,329 @@ export async function fetchLatestPendingWithdrawalId(
   return data?.id ? String(data.id) : null;
 }
 
+export function mapNotificationRow(row: Record<string, unknown>): PlatformNotification {
+  return {
+    id: String(row.id || ''),
+    headerTitle: String(row.header_title ?? row.headerTitle ?? 'Notification'),
+    welcomeTitle: String(row.welcome_title ?? row.welcomeTitle ?? 'Bienvenue sur HELIOS VOLTA !'),
+    content: String(row.content || ''),
+    telegramUrl: String(row.telegram_url ?? row.telegramUrl ?? ''),
+    telegramButtonText: String(
+      row.telegram_button_text ?? row.telegramButtonText ?? 'Rejoindre le groupe Telegram'
+    ),
+    okButtonText: String(row.ok_button_text ?? row.okButtonText ?? 'OK'),
+    isActive: row.is_active !== undefined ? row.is_active !== false : row.isActive !== false,
+    targetMode:
+      (row.target_mode ?? row.targetMode) === 'selected' ? 'selected' : 'all',
+    targetUserUids: Array.isArray(row.target_user_uids ?? row.targetUserUids)
+      ? ((row.target_user_uids ?? row.targetUserUids) as unknown[]).map(String)
+      : [],
+    displayFrequency:
+      (row.display_frequency ?? row.displayFrequency) === 'every_login'
+        ? 'every_login'
+        : 'once',
+    publishedAt: String(
+      row.published_at ?? row.publishedAt ?? row.created_at ?? new Date().toISOString()
+    ),
+    updatedAt: row.updated_at || row.updatedAt ? String(row.updated_at ?? row.updatedAt) : undefined,
+  };
+}
+
+function getLocalOnceDismissKey(userUid: string, notificationId: string): string {
+  return `hv_notif_once_${userUid}_${notificationId}`;
+}
+
+function getSessionDismissKey(
+  userUid: string,
+  loginSessionId: string,
+  notificationId: string
+): string {
+  return `hv_notif_session_${userUid}_${loginSessionId}_${notificationId}`;
+}
+
+export function hasLocalNotificationDismissed(
+  userUid: string,
+  notification: PlatformNotification,
+  loginSessionId: string
+): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (notification.displayFrequency === 'every_login') {
+      return (
+        window.sessionStorage.getItem(
+          getSessionDismissKey(userUid, loginSessionId, notification.id)
+        ) === '1'
+      );
+    }
+    return (
+      window.localStorage.getItem(getLocalOnceDismissKey(userUid, notification.id)) === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function saveLocalNotificationDismissal(
+  userUid: string,
+  notification: PlatformNotification,
+  loginSessionId: string
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(
+      getSessionDismissKey(userUid, loginSessionId, notification.id),
+      '1'
+    );
+    if (notification.displayFrequency === 'once') {
+      window.localStorage.setItem(getLocalOnceDismissKey(userUid, notification.id), '1');
+    }
+  } catch {
+    // Ignorer si stockage navigateur restreint
+  }
+}
+
+export async function fetchActiveNotificationsForUser(userUid: string): Promise<{
+  notifications: PlatformNotification[];
+  dismissedIds: string[];
+}> {
+  if (!supabase || !userUid) {
+    return { notifications: [], dismissedIds: [] };
+  }
+
+  try {
+    const res = await callBackendApi<{
+      notifications: PlatformNotification[];
+      dismissedIds: string[];
+    }>('/api/notifications/active');
+    return {
+      notifications: (res.notifications || []).map((n) =>
+        mapNotificationRow(n as unknown as Record<string, unknown>)
+      ),
+      dismissedIds: Array.isArray(res.dismissedIds) ? res.dismissedIds : [],
+    };
+  } catch {
+    // Fallback direct Supabase si l'API backend est indisponible
+  }
+
+  const [notifRes, dismissRes] = await Promise.all([
+    supabase
+      .from('platform_notifications')
+      .select('*')
+      .eq('is_active', true)
+      .order('published_at', { ascending: false }),
+    supabase
+      .from('notification_dismissals')
+      .select('notification_id')
+      .eq('user_id', userUid),
+  ]);
+
+  if (isSchemaMissingError(notifRes.error)) {
+    return {
+      notifications: [DEFAULT_PLATFORM_NOTIFICATION],
+      dismissedIds: [],
+    };
+  }
+
+  const notifications = (notifRes.data || [])
+    .map((r) => mapNotificationRow(r as Record<string, unknown>))
+    .filter(
+      (n) =>
+        n.isActive &&
+        (n.targetMode === 'all' || n.targetUserUids.includes(userUid))
+    )
+    .map((n) => ({ ...n, targetUserUids: [] }));
+
+  return {
+    notifications,
+    dismissedIds: (dismissRes.data || []).map((d) => String(d.notification_id || '')),
+  };
+}
+
+export async function dismissNotificationForUser(
+  userUid: string,
+  notification: PlatformNotification,
+  loginSessionId: string
+): Promise<void> {
+  saveLocalNotificationDismissal(userUid, notification, loginSessionId);
+
+  if (!supabase || !userUid || notification.displayFrequency !== 'once') {
+    return;
+  }
+
+  try {
+    await callBackendApi('/api/notifications/dismiss', {
+      method: 'POST',
+      body: { notificationId: notification.id },
+    });
+    return;
+  } catch {
+    // Fallback direct Supabase
+  }
+
+  const dismissalId = `dismiss_${userUid}_${notification.id}`;
+  await supabase
+    .from('notification_dismissals')
+    .upsert(
+      {
+        id: dismissalId,
+        notification_id: notification.id,
+        user_id: userUid,
+        dismissed_at: new Date().toISOString(),
+      },
+      { onConflict: 'notification_id,user_id' }
+    )
+    .then(undefined, () => undefined);
+}
+
+export async function fetchAdminNotifications(): Promise<{
+  notifications: PlatformNotification[];
+  schemaMissing: boolean;
+}> {
+  if (!supabase) {
+    return { notifications: [DEFAULT_PLATFORM_NOTIFICATION], schemaMissing: false };
+  }
+
+  try {
+    const res = await callBackendApi<{
+      notifications: PlatformNotification[];
+      schemaMissing?: boolean;
+    }>('/api/notifications/admin');
+    return {
+      notifications: (res.notifications || []).map((n) =>
+        mapNotificationRow(n as unknown as Record<string, unknown>)
+      ),
+      schemaMissing: Boolean(res.schemaMissing),
+    };
+  } catch {
+    // Fallback direct Supabase
+  }
+
+  const { data, error } = await supabase
+    .from('platform_notifications')
+    .select('*')
+    .order('published_at', { ascending: false });
+
+  if (isSchemaMissingError(error)) {
+    return { notifications: [DEFAULT_PLATFORM_NOTIFICATION], schemaMissing: true };
+  }
+  if (error) {
+    throw new Error(error.message);
+  }
+  return {
+    notifications: (data || []).map((r) => mapNotificationRow(r as Record<string, unknown>)),
+    schemaMissing: false,
+  };
+}
+
+export async function apiAdminSaveNotification(
+  notification: PlatformNotification,
+  isNew: boolean
+): Promise<{ notification: PlatformNotification; schemaMissing: boolean }> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+
+  const trimmedUrl = String(notification.telegramUrl || '').trim();
+  const safeUrl = trimmedUrl ? sanitizeExternalUrl(trimmedUrl) : '';
+  if (trimmedUrl && !safeUrl) {
+    throw new Error(
+      'Lien Telegram invalide. Utilisez une adresse commençant par https://, http:// ou tg://'
+    );
+  }
+
+  const cleanContent = cleanText(notification.content, 1, 4000);
+  if (!cleanContent) {
+    throw new Error('Le contenu de la notification ne peut pas être vide.');
+  }
+
+  const payload = {
+    id: isNew ? `notif_${Date.now()}` : notification.id || `notif_${Date.now()}`,
+    headerTitle: cleanText(notification.headerTitle, 1, 80) || 'Notification',
+    welcomeTitle: cleanText(notification.welcomeTitle, 0, 140),
+    content: cleanContent,
+    telegramUrl: safeUrl || '',
+    telegramButtonText:
+      cleanText(notification.telegramButtonText, 1, 80) || 'Rejoindre le groupe Telegram',
+    okButtonText: cleanText(notification.okButtonText, 1, 40) || 'OK',
+    isActive: notification.isActive !== false,
+    targetMode: notification.targetMode === 'selected' ? ('selected' as const) : ('all' as const),
+    targetUserUids: Array.from(new Set((notification.targetUserUids || []).filter(Boolean))),
+    displayFrequency:
+      notification.displayFrequency === 'every_login'
+        ? ('every_login' as const)
+        : ('once' as const),
+    publishedAt: isNew ? new Date().toISOString() : notification.publishedAt || new Date().toISOString(),
+    isNew,
+  };
+
+  try {
+    const res = await callBackendApi<{
+      notification: PlatformNotification;
+      schemaMissing?: boolean;
+    }>('/api/notifications/admin', {
+      method: 'POST',
+      body: payload,
+    });
+    return {
+      notification: mapNotificationRow(res.notification as unknown as Record<string, unknown>),
+      schemaMissing: Boolean(res.schemaMissing),
+    };
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('404')) {
+      throw err;
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const { error } = await supabase.from('platform_notifications').upsert({
+    id: payload.id,
+    header_title: payload.headerTitle,
+    welcome_title: payload.welcomeTitle,
+    content: payload.content,
+    telegram_url: payload.telegramUrl,
+    telegram_button_text: payload.telegramButtonText,
+    ok_button_text: payload.okButtonText,
+    is_active: payload.isActive,
+    target_mode: payload.targetMode,
+    target_user_uids: payload.targetUserUids,
+    display_frequency: payload.displayFrequency,
+    published_at: payload.publishedAt,
+    updated_at: nowIso,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return {
+    notification: {
+      ...payload,
+      updatedAt: nowIso,
+    },
+    schemaMissing: false,
+  };
+}
+
+export async function apiAdminDeleteNotification(id: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  try {
+    const token = await getAccessToken();
+    const res = await fetch(`/api/notifications/admin/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (res.ok) return;
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (res.status !== 404) {
+      throw new Error(String(data.error || 'Suppression impossible.'));
+    }
+  } catch (err) {
+    if (err instanceof Error && !(err instanceof TypeError)) {
+      throw err;
+    }
+  }
+
+  const { error } = await supabase.from('platform_notifications').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
