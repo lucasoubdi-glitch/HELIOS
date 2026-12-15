@@ -7,6 +7,10 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   html,
   body,
   button,
@@ -18,8 +22,8 @@
 
   html,
   body {
-    background-color: #dfefe6;
-    color: #10241c;
+    background-color: #080f0c;
+    color: #ffffff;
     font-weight: 400;
     letter-spacing: -0.005em;
     -webkit-font-smoothing: antialiased;
@@ -47,16 +51,16 @@
 }
 
 .hv-primary-btn {
-  background-color: #047857;
+  background: linear-gradient(135deg, #079b70 0%, #10b981 100%);
   color: #ffffff;
-  border: 1px solid #065f46;
+  border: 1px solid rgba(16, 185, 129, 0.55);
   border-radius: 0.75rem;
-  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+  transition: filter 150ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hv-primary-btn:hover {
-  background-color: #065f46;
+  filter: brightness(1.07);
 }
 
 .hv-primary-btn:active {
@@ -66,7 +70,7 @@
 .hv-amber-btn {
   background-color: #b45309;
   color: #ffffff;
-  border: 1px solid #92400e;
+  border: 1px solid #d97706;
   border-radius: 0.75rem;
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1);

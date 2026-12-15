@@ -66,14 +66,14 @@ export function LinkMobileAccountView({
   };
 
   return (
-    <div className="bg-[#0A1310] text-white min-h-[420px]">
+    <div className="bg-[#080F0C] text-white min-h-[420px]">
       {/* Top Bar */}
-      <div className="bg-[#101D18] border-b border-[#1D322A] px-4 py-3 flex items-center justify-between">
+      <div className="bg-[#101C16] border-b border-[#263A30] px-4 py-3 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
           aria-label="Retour"
-          className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white transition-colors cursor-pointer"
+          className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#14251C] flex items-center justify-center text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -93,9 +93,9 @@ export function LinkMobileAccountView({
           </div>
         )}
 
-        <div className="rounded-2xl bg-[#12201B] border border-[#1F372D] p-4 sm:p-5 space-y-4">
+        <div className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-4">
           {/* Réseau mobile */}
-          <div className="space-y-2 pb-4 border-b border-white/10">
+          <div className="space-y-2 pb-4 border-b border-[#263A30]">
             <label className="block text-xs sm:text-sm font-semibold text-white">
               <span className="text-[#10B981] mr-1">*</span>
               Réseau mobile
@@ -103,16 +103,16 @@ export function LinkMobileAccountView({
             <button
               type="button"
               onClick={() => setNetworkSheetOpen(true)}
-              className="w-full min-h-[50px] px-4 rounded-xl border border-white/20 bg-[#0D1915] hover:border-[#10B981] flex items-center justify-between text-left transition-colors cursor-pointer"
+              className="w-full min-h-[50px] px-4 rounded-xl border border-[#263A30] bg-[#101C16] hover:border-[#10B981] flex items-center justify-between text-left transition-colors cursor-pointer"
             >
               <span
                 className={`text-sm font-medium truncate ${
-                  network ? 'text-white' : 'text-white/45'
+                  network ? 'text-white' : 'text-[#B5C5BC]/60'
                 }`}
               >
                 {network || 'Veuillez sélectionner'}
               </span>
-              <ChevronRight className="w-4 h-4 text-white/60 shrink-0" />
+              <ChevronRight className="w-4 h-4 text-[#B5C5BC] shrink-0" />
             </button>
           </div>
 
@@ -131,7 +131,7 @@ export function LinkMobileAccountView({
               value={holder}
               onChange={(e) => setHolder(e.target.value)}
               placeholder="Veuillez saisir le nom du titulaire"
-              className="w-full min-h-[50px] px-4 rounded-xl border border-white/20 bg-[#0D1915] focus:border-[#10B981] focus:outline-none text-sm text-white placeholder:text-white/40 transition-colors"
+              className="w-full min-h-[50px] px-4 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-sm text-white placeholder:text-[#B5C5BC]/50 transition-colors"
               required
             />
           </div>
@@ -152,7 +152,7 @@ export function LinkMobileAccountView({
               value={mobileNumber}
               onChange={(e) => setMobileNumber(e.target.value)}
               placeholder="Veuillez saisir le numéro mobile"
-              className="w-full min-h-[50px] px-4 rounded-xl border border-white/20 bg-[#0D1915] focus:border-[#10B981] focus:outline-none text-sm font-mono-num text-white placeholder:text-white/40 transition-colors"
+              className="w-full min-h-[50px] px-4 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-sm font-mono-num text-white placeholder:text-[#B5C5BC]/50 transition-colors"
               required
             />
           </div>
@@ -162,7 +162,7 @@ export function LinkMobileAccountView({
           <button
             type="submit"
             disabled={saving}
-            className="w-4/5 max-w-xs min-h-[50px] rounded-xl bg-gradient-to-r from-[#047857] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer disabled:opacity-55"
+            className="w-4/5 max-w-xs min-h-[50px] rounded-xl bg-gradient-to-r from-[#079B70] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer disabled:opacity-55"
           >
             {saving ? 'Enregistrement...' : 'Confirmer'}
           </button>
@@ -172,18 +172,18 @@ export function LinkMobileAccountView({
       {/* Bottom Sheet: Sélectionner un réseau */}
       {networkSheetOpen && (
         <div
-          className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setNetworkSheetOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-[#0E1B16] text-white rounded-t-3xl sm:rounded-3xl p-5 pb-7 border-t-2 sm:border border-[#10B981] shadow-2xl max-h-[80vh] overflow-y-auto"
+            className="w-full max-w-md bg-[#14251C] text-white rounded-t-3xl sm:rounded-3xl p-5 pb-7 border-t-2 sm:border border-[#263A30] shadow-2xl max-h-[80vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
               <button
                 type="button"
                 onClick={() => setNetworkSheetOpen(false)}
-                className="min-h-[44px] px-2 text-sm font-semibold text-[#34D399] hover:text-white cursor-pointer"
+                className="min-h-[44px] px-2 text-sm font-semibold text-[#10B981] hover:text-white cursor-pointer"
               >
                 Annuler
               </button>
@@ -206,8 +206,8 @@ export function LinkMobileAccountView({
                     }}
                     className={`w-full min-h-[52px] px-4 rounded-xl flex items-center justify-center text-sm font-semibold transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#047857]/35 border border-[#34D399] text-[#6EE7B7]'
-                        : 'bg-white/5 border border-white/15 text-white hover:bg-white/10'
+                        ? 'bg-[#079B70]/25 border border-[#10B981] text-white'
+                        : 'bg-[#101C16] border border-[#263A30] text-[#B5C5BC] hover:text-white hover:border-[#10B981]/50'
                     }`}
                   >
                     {item}

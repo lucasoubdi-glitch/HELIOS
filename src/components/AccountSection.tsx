@@ -213,11 +213,11 @@ export function AccountSection({
     ];
 
     return (
-      <div className="rounded-3xl bg-[#0A1310] text-white p-3.5 sm:p-6 shadow-xl border border-[#192F26] space-y-4">
+      <div className="rounded-3xl bg-[#101C16] text-white p-3.5 sm:p-6 shadow-xl border border-[#263A30] space-y-4">
         {/* En-tête utilisateur : emblème circulaire HELIOS + numéro + niveau + Quitter */}
         <div className="flex items-center justify-between gap-3 pt-1">
           <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-white via-[#EAEFE9] to-[#CFD8D1] border-[3px] border-white/90 shadow-lg flex flex-col items-center justify-center shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-[#14251C] to-[#080F0C] border-2 border-[#10B981]/75 shadow-lg flex flex-col items-center justify-center shrink-0">
               <svg
                 width="22"
                 height="16"
@@ -228,24 +228,24 @@ export function AccountSection({
               >
                 <path
                   d="M6 17H22"
-                  stroke="#047857"
+                  stroke="#10B981"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                 />
                 <path
                   d="M9 17C9 14.2386 11.2386 12 14 12C16.7614 12 19 14.2386 19 17"
-                  stroke="#0D2621"
+                  stroke="#FFFFFF"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                 />
                 <path
                   d="M14 5V8.5M8.5 8.5L10.5 10.5M19.5 8.5L17.5 10.5"
-                  stroke="#047857"
+                  stroke="#10B981"
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="text-[8px] font-display font-bold tracking-widest text-[#0D2621] leading-none mt-0.5">
+              <span className="text-[8px] font-display font-bold tracking-widest text-white leading-none mt-0.5">
                 HELIOS
               </span>
             </div>
@@ -255,7 +255,7 @@ export function AccountSection({
                 {userProfile.phone}
               </p>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center px-3.5 py-0.5 rounded-lg bg-gradient-to-r from-[#047857] to-[#10B981] text-white text-xs font-semibold shadow-xs">
+                <span className="inline-flex items-center px-3.5 py-0.5 rounded-lg bg-gradient-to-r from-[#079B70] to-[#10B981] text-white text-xs font-semibold shadow-xs">
                   Lv{levelNumber}
                 </span>
                 {isAdmin && (
@@ -270,7 +270,7 @@ export function AccountSection({
           <button
             type="button"
             onClick={onLogout}
-            className="min-w-[48px] min-h-[48px] px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="min-w-[48px] min-h-[48px] px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-[#B5C5BC] hover:text-white hover:bg-[#14251C] transition-colors cursor-pointer shrink-0"
           >
             <LogOut className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
             <span className="text-[11px] font-medium">Quitter</span>
@@ -279,9 +279,9 @@ export function AccountSection({
 
         {/* Carte solde émeraude flottante + barre d'actions rapide (Retrait / Historique / Pointage) */}
         <div className="pt-1">
-          <div className="mx-1 sm:mx-3 rounded-2xl bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981] px-4 sm:px-5 py-4 shadow-lg relative z-10 flex items-center justify-between gap-3">
+          <div className="mx-1 sm:mx-3 rounded-2xl bg-gradient-to-r from-[#079B70] to-[#10B981] px-4 sm:px-5 py-4 shadow-lg relative z-10 flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-white/85">Solde du compte</p>
+              <p className="text-xs font-medium text-white/90">Solde du compte</p>
               <p className="text-xl sm:text-3xl font-mono-num font-bold text-white mt-0.5 leading-tight break-words">
                 {formatFCFA(userProfile.balance)}
               </p>
@@ -289,20 +289,20 @@ export function AccountSection({
             <button
               type="button"
               onClick={onOpenDeposit}
-              className="min-h-[40px] px-3.5 sm:px-4 rounded-xl border border-white/70 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white whitespace-nowrap transition-colors cursor-pointer shrink-0"
+              className="min-h-[40px] px-3.5 sm:px-4 rounded-xl border border-white/60 bg-[#080F0C]/25 hover:bg-[#080F0C]/40 text-xs font-semibold text-white whitespace-nowrap transition-colors cursor-pointer shrink-0"
             >
               Dépôt &gt;
             </button>
           </div>
 
-          <div className="-mt-4 pt-7 pb-3.5 px-2 rounded-2xl bg-[#13221C] border border-[#1F372D] grid grid-cols-3 gap-2">
+          <div className="-mt-4 pt-7 pb-3.5 px-2 rounded-2xl bg-[#14251C] border border-[#263A30] grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={onOpenWithdraw}
-              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 transition-colors cursor-pointer"
+              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-[#101C16] transition-colors cursor-pointer"
             >
-              <Wallet className="w-6 h-6 text-white stroke-[1.9]" />
-              <span className="text-xs font-medium text-white/90">Retrait</span>
+              <Wallet className="w-6 h-6 text-[#10B981] stroke-[1.9]" />
+              <span className="text-xs font-medium text-white">Retrait</span>
             </button>
 
             <button
@@ -311,19 +311,19 @@ export function AccountSection({
                 onChangeHistoryFilter('revenues');
                 onChangeSubView('history');
               }}
-              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 transition-colors cursor-pointer"
+              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-[#101C16] transition-colors cursor-pointer"
             >
-              <FileText className="w-6 h-6 text-white stroke-[1.9]" />
-              <span className="text-xs font-medium text-white/90">Historique</span>
+              <FileText className="w-6 h-6 text-[#10B981] stroke-[1.9]" />
+              <span className="text-xs font-medium text-white">Historique</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenCheckin}
-              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 transition-colors cursor-pointer"
+              className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-[#101C16] transition-colors cursor-pointer"
             >
-              <CalendarCheck className="w-6 h-6 text-white stroke-[1.9]" />
-              <span className="text-xs font-medium text-white/90">Pointage</span>
+              <CalendarCheck className="w-6 h-6 text-[#10B981] stroke-[1.9]" />
+              <span className="text-xs font-medium text-white">Pointage</span>
             </button>
           </div>
         </div>
@@ -332,26 +332,26 @@ export function AccountSection({
         <button
           type="button"
           onClick={onOpenInvestments}
-          className="relative w-full h-28 sm:h-32 rounded-2xl overflow-hidden border border-[#1F372D] group cursor-pointer block text-center"
+          className="relative w-full h-28 sm:h-32 rounded-2xl overflow-hidden border border-[#263A30] group cursor-pointer block text-center"
         >
           <ResilientImage
             src={BRAND_IMAGES.hero}
             alt="Mes unités solaires HELIOS VOLTA"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#06130E]/82 via-[#0B221A]/68 to-[#06130E]/82 flex flex-col items-center justify-center px-4">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#080F0C]/85 via-[#101C16]/70 to-[#080F0C]/85 flex flex-col items-center justify-center px-4">
             <p className="text-base sm:text-xl font-semibold font-display text-white">
               Mes unités solaires
               {activeUnitsCount > 0 ? ` (${activeUnitsCount})` : ''}
             </p>
-            <p className="text-xs sm:text-sm text-white/90 mt-1">
+            <p className="text-xs sm:text-sm text-[#B5C5BC] mt-1">
               Activez plus d’unités, gagnez plus de revenus
             </p>
           </div>
         </button>
 
         {/* Grille "Plus" 4 colonnes sur 2 lignes */}
-        <section className="rounded-2xl bg-[#13221C] border border-[#1F372D] px-2.5 py-4 sm:p-5 space-y-4">
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] px-2.5 py-4 sm:p-5 space-y-4">
           <h3 className="text-sm sm:text-base font-semibold text-white px-1">Plus</h3>
 
           <div className="grid grid-cols-4 gap-x-1 sm:gap-x-3 gap-y-4">
@@ -362,10 +362,10 @@ export function AccountSection({
                   key={item.label}
                   type="button"
                   onClick={item.action}
-                  className="min-h-[68px] flex flex-col items-center justify-start text-center gap-2 py-1.5 px-0.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
+                  className="min-h-[68px] flex flex-col items-center justify-start text-center gap-2 py-1.5 px-0.5 rounded-xl hover:bg-[#101C16] transition-colors cursor-pointer"
                 >
-                  <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-white stroke-[1.75] shrink-0" />
-                  <span className="text-[11px] leading-snug text-white/90 font-medium break-words">
+                  <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-[#10B981] stroke-[1.75] shrink-0" />
+                  <span className="text-[11px] leading-snug text-[#B5C5BC] font-medium break-words">
                     {item.label}
                   </span>
                 </button>
@@ -377,7 +377,7 @@ export function AccountSection({
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="w-full min-h-[48px] px-4 rounded-xl bg-[#0D2621] border border-[#F59E0B]/40 flex items-center justify-between text-left hover:bg-[#16382E] transition-colors cursor-pointer"
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#101C16] border border-[#F59E0B]/45 flex items-center justify-between text-left hover:bg-[#192D22] transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-3 text-xs sm:text-sm font-semibold text-white">
                 <Shield className="w-4 h-4 text-[#F59E0B] shrink-0" />
@@ -396,7 +396,7 @@ export function AccountSection({
     return (
       <div className="space-y-4">
         {hasLinked && (
-          <div className="rounded-2xl bg-[#101D18] border border-[#1F372D] p-4 flex items-center justify-between gap-3 text-white">
+          <div className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 flex items-center justify-between gap-3 text-white">
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-[#10B981]">
                 Portefeuille actuellement enregistré
@@ -405,14 +405,14 @@ export function AccountSection({
                 {userProfile.withdrawalMethod} · {userProfile.withdrawalAccount}
               </p>
               {userProfile.withdrawalHolder && (
-                <p className="text-xs text-white/70 truncate">
+                <p className="text-xs text-[#B5C5BC] truncate">
                   Titulaire : {userProfile.withdrawalHolder}
                 </p>
               )}
             </div>
           </div>
         )}
-        <div className="rounded-3xl overflow-hidden border border-[#192F26] shadow-xl">
+        <div className="rounded-3xl overflow-hidden border border-[#263A30] shadow-xl">
           <LinkMobileAccountView
             defaultCountry={userProfile.withdrawalCountry || AUTHORIZED_COUNTRIES[0].country}
             initialMethod={hasLinked ? userProfile.withdrawalMethod : ''}
@@ -429,17 +429,17 @@ export function AccountSection({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between shadow-2xs">
+    <div className="space-y-4 text-white">
+      <div className="rounded-2xl bg-[#101C16] border border-[#263A30] px-4 py-3 flex items-center justify-between shadow-sm">
         <button
           type="button"
           onClick={() => onChangeSubView('menu')}
-          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-[#14251C] cursor-pointer"
           aria-label="Retour"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h2 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
+        <h2 className="text-sm sm:text-base font-semibold font-display text-white">
           {subView === 'history' && 'Historique des opérations'}
           {subView === 'password' && 'Modifier le mot de passe'}
           {subView === 'about' && 'À propos de HELIOS VOLTA'}
@@ -458,17 +458,16 @@ export function AccountSection({
         />
       )}
 
-
       {subView === 'password' && (
         <form
           onSubmit={handleSavePassword}
-          className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-4 shadow-2xs"
+          className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 sm:p-6 space-y-4 shadow-md"
         >
           <div>
-            <h3 className="text-base font-semibold font-display text-[#0D2621]">
+            <h3 className="text-base font-semibold font-display text-white">
               Sécurité du compte
             </h3>
-            <p className="text-xs text-[#52605B] mt-0.5">
+            <p className="text-xs text-[#B5C5BC] mt-0.5">
               Compte associé : {userProfile.phone}
             </p>
           </div>
@@ -477,8 +476,8 @@ export function AccountSection({
             <div
               className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
                 pwdFeedback.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-red-50 border-red-200 text-red-900'
+                  ? 'bg-[#079B70]/20 border-[#10B981]/40 text-[#34D399]'
+                  : 'bg-red-500/15 border-red-400/40 text-red-200'
               }`}
             >
               {pwdFeedback.type === 'success' ? (
@@ -492,7 +491,7 @@ export function AccountSection({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1.5">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1.5">
                 Nouveau mot de passe
               </label>
               <input
@@ -500,12 +499,12 @@ export function AccountSection({
                 value={newPwd}
                 onChange={(e) => setNewPwd(e.target.value)}
                 placeholder="Minimum 6 caractères"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs sm:text-sm text-[#182420]"
+                className="w-full h-11 px-3.5 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-xs sm:text-sm text-white placeholder:text-[#B5C5BC]/50"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1.5">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1.5">
                 Confirmer le mot de passe
               </label>
               <input
@@ -513,7 +512,7 @@ export function AccountSection({
                 value={confirmPwd}
                 onChange={(e) => setConfirmPwd(e.target.value)}
                 placeholder="Retapez le mot de passe"
-                className="w-full h-11 px-3.5 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs sm:text-sm text-[#182420]"
+                className="w-full h-11 px-3.5 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-xs sm:text-sm text-white placeholder:text-[#B5C5BC]/50"
                 required
               />
             </div>
@@ -530,25 +529,25 @@ export function AccountSection({
       )}
 
       {subView === 'about' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-6 space-y-4 shadow-2xs">
-          <div className="relative h-56 sm:h-64 rounded-2xl overflow-hidden bg-[#0D2621]">
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-6 space-y-4 shadow-md">
+          <div className="relative h-56 sm:h-64 rounded-2xl overflow-hidden bg-[#101C16] border border-[#263A30]">
             <ResilientImage
               src={BRAND_IMAGES.ultraLfp}
               alt="HELIOS VOLTA infrastructure solaire"
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent flex flex-col justify-end p-5 text-white">
-              <p className="text-sm font-semibold text-[#F59E0B]">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/90 via-[#080F0C]/40 to-transparent flex flex-col justify-end p-5 text-white">
+              <p className="text-sm font-semibold text-[#10B981]">
                 « L’énergie solaire autonome, le rendement au quotidien. »
               </p>
-              <p className="text-xs text-white/80 mt-1">
+              <p className="text-xs text-[#B5C5BC] mt-1">
                 Ingénierie européenne · Stockage LFP, onduleurs hybrides &amp; micro-réseaux
               </p>
             </div>
           </div>
 
-          <div className="space-y-3 text-xs sm:text-sm text-[#374140] leading-relaxed">
-            <p className="font-semibold text-[#0D2621]">
+          <div className="space-y-3 text-xs sm:text-sm text-[#B5C5BC] leading-relaxed">
+            <p className="font-semibold text-white">
               Bienvenue sur HELIOS VOLTA
             </p>
             <p>
@@ -556,7 +555,7 @@ export function AccountSection({
               à travers le Burkina Faso, la Côte d’Ivoire, le Sénégal, le Bénin, le Togo et
               le Cameroun.
             </p>
-            <p className="font-semibold text-[#0D2621]">Comment fonctionne le programme ?</p>
+            <p className="font-semibold text-white">Comment fonctionne le programme ?</p>
             <p>
               1. Sélectionnez une unité solaire adaptée à votre capacité et activez-la
               depuis votre solde.
@@ -575,15 +574,15 @@ export function AccountSection({
 
       {subView === 'support' && (
         <section className="space-y-3">
-          <div className="relative h-44 rounded-2xl overflow-hidden bg-[#0D2621]">
+          <div className="relative h-44 rounded-2xl overflow-hidden bg-[#101C16] border border-[#263A30]">
             <ResilientImage
               src={BRAND_IMAGES.showroom}
               alt="Support client HELIOS VOLTA"
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex flex-col justify-end p-5 text-white">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/90 via-[#080F0C]/45 to-transparent flex flex-col justify-end p-5 text-white">
               <p className="text-xl font-mono-num font-semibold">09:00 – 19:00</p>
-              <p className="text-xs text-white/80 mt-0.5">
+              <p className="text-xs text-[#B5C5BC] mt-0.5">
                 Horaires d’assistance en ligne · {settings.supportPhone} ·{' '}
                 {settings.supportEmail}
               </p>
@@ -597,20 +596,20 @@ export function AccountSection({
                 href={channel.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[56px] rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between hover:bg-[#CEE6D9] transition-colors shadow-2xs"
+                className="w-full min-h-[56px] rounded-2xl bg-[#14251C] border border-[#263A30] px-4 py-3 flex items-center justify-between hover:bg-[#192D22] transition-colors shadow-sm"
               >
-                <span className="flex items-center gap-3 text-xs sm:text-sm font-medium text-[#182420]">
-                  <span className="w-9 h-9 rounded-xl bg-[#0D2621] text-[#F59E0B] flex items-center justify-center shrink-0">
+                <span className="flex items-center gap-3 text-xs sm:text-sm font-medium text-white">
+                  <span className="w-9 h-9 rounded-xl bg-[#101C16] border border-[#263A30] text-[#10B981] flex items-center justify-center shrink-0">
                     <Send className="w-4 h-4" />
                   </span>
                   <span>{channel.label}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-[#52605B]" />
+                <ChevronRight className="w-4 h-4 text-[#B5C5BC]" />
               </a>
             ))}
           </div>
 
-          <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 space-y-2 text-xs text-[#52605B] leading-relaxed">
+          <div className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 space-y-2 text-xs text-[#B5C5BC] leading-relaxed">
             <p>
               1. Pour toute question liée à un dépôt ou un retrait Mobile Money, contactez
               notre service d’assistance avec votre référence.
@@ -625,7 +624,7 @@ export function AccountSection({
 
       {subView === 'gift_code' && (
         <section className="space-y-4">
-          <div className="h-44 rounded-2xl overflow-hidden bg-[#0D2621]">
+          <div className="h-44 rounded-2xl overflow-hidden bg-[#101C16] border border-[#263A30]">
             <ResilientImage
               src={BRAND_IMAGES.showroom}
               alt="Code cadeau HELIOS VOLTA"
@@ -635,12 +634,12 @@ export function AccountSection({
 
           <form
             onSubmit={handleRedeemGift}
-            className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-4 shadow-2xs"
+            className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 sm:p-6 space-y-4 shadow-md"
           >
             <div>
               <label
                 htmlFor="gift-code-field"
-                className="block text-xs sm:text-sm font-medium text-[#0D2621] mb-2"
+                className="block text-xs sm:text-sm font-medium text-white mb-2"
               >
                 Saisissez un code cadeau officiel (ex : HELIOS2026)
               </label>
@@ -650,7 +649,7 @@ export function AccountSection({
                 value={giftInput}
                 onChange={(e) => setGiftInput(e.target.value.toUpperCase())}
                 placeholder="HELIOS2026"
-                className="w-full min-h-[48px] px-4 rounded-xl bg-[#D6EBE0] border border-[#B6D7C5] focus:border-[#047857] focus:bg-[#F4FAF7] text-center text-sm font-mono-num tracking-wider text-[#182420] focus:outline-none"
+                className="w-full min-h-[48px] px-4 rounded-xl bg-[#101C16] border border-[#263A30] focus:border-[#10B981] text-center text-sm font-mono-num tracking-wider text-white placeholder:text-[#B5C5BC]/50 focus:outline-none"
                 required
               />
             </div>
@@ -659,8 +658,8 @@ export function AccountSection({
               <div
                 className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
                   giftFeedback.type === 'success'
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                    : 'bg-red-50 border-red-200 text-red-900'
+                    ? 'bg-[#079B70]/20 border-[#10B981]/40 text-[#34D399]'
+                    : 'bg-red-500/15 border-red-400/40 text-red-200'
                 }`}
               >
                 {giftFeedback.type === 'success' ? (
@@ -672,7 +671,7 @@ export function AccountSection({
               </div>
             )}
 
-            <p className="text-xs text-[#52605B] text-center">
+            <p className="text-xs text-[#B5C5BC] text-center">
               Gain aléatoire de {formatFCFA(10)} à {formatFCFA(100)} · 1 utilisation par code et par compte.
             </p>
 

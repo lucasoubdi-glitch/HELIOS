@@ -13,12 +13,12 @@ export function ResilientImage({ src, alt, className = '' }: ResilientImageProps
   if (failed || !src) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#0D2621] via-[#13382F] to-[#1D4E42] text-white/90 p-3 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#080F0C] via-[#101C16] to-[#14251C] text-white/90 p-3 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
-        <SunMedium className="w-7 h-7 text-[#F59E0B] mb-1.5" />
-        <span className="text-[11px] font-medium leading-tight line-clamp-2">{alt}</span>
+        <SunMedium className="w-7 h-7 text-[#10B981] mb-1.5" />
+        <span className="text-[11px] font-medium leading-tight line-clamp-2 text-[#B5C5BC]">{alt}</span>
       </div>
     );
   }

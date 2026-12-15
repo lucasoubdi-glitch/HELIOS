@@ -319,60 +319,60 @@ export function AdminConsole({
   };
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-3xl bg-[#0D2621] p-5 sm:p-6 text-white shadow-sm">
+    <div className="space-y-5 text-white">
+      <section className="rounded-3xl bg-gradient-to-br from-[#14251C] to-[#101C16] border border-[#263A30] p-5 sm:p-6 text-white shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center text-[#F59E0B]">
+            <div className="w-11 h-11 rounded-2xl bg-[#101C16] border border-[#263A30] flex items-center justify-center text-[#F59E0B]">
               <Shield className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-semibold font-display">
+              <h2 className="text-lg sm:text-xl font-semibold font-display text-white">
                 Administration HELIOS VOLTA
               </h2>
-              <p className="text-xs text-white/75">
+              <p className="text-xs text-[#B5C5BC]">
                 Gestion des unités solaires, transactions, utilisateurs et paramètres
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-            <div className="bg-white/10 px-3.5 py-2 rounded-xl">
-              <span className="block text-white/70">Unités</span>
-              <strong className="text-base font-mono-num text-[#F59E0B]">
+            <div className="bg-[#101C16] border border-[#263A30] px-3.5 py-2 rounded-xl">
+              <span className="block text-[#B5C5BC]">Unités</span>
+              <strong className="text-base font-mono-num text-[#10B981]">
                 {units.length}
               </strong>
             </div>
-            <div className="bg-white/10 px-3.5 py-2 rounded-xl">
-              <span className="block text-white/70">Contrats actifs</span>
-              <strong className="text-base font-mono-num text-[#F59E0B]">
+            <div className="bg-[#101C16] border border-[#263A30] px-3.5 py-2 rounded-xl">
+              <span className="block text-[#B5C5BC]">Contrats actifs</span>
+              <strong className="text-base font-mono-num text-[#10B981]">
                 {activeContractsCount}
               </strong>
             </div>
             <button
               type="button"
               onClick={() => setActiveTab('users')}
-              className="bg-white/10 hover:bg-white/15 px-3.5 py-2 rounded-xl text-left cursor-pointer transition-colors"
+              className="bg-[#101C16] border border-[#263A30] hover:border-[#10B981] px-3.5 py-2 rounded-xl text-left cursor-pointer transition-colors"
             >
-              <span className="block text-white/70">Inscrits</span>
-              <strong className="text-base font-mono-num text-[#F59E0B]">
+              <span className="block text-[#B5C5BC]">Inscrits</span>
+              <strong className="text-base font-mono-num text-[#FCD34D]">
                 {users.length}
               </strong>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('transactions')}
-              className="bg-white/10 hover:bg-white/15 px-3.5 py-2 rounded-xl text-left cursor-pointer transition-colors"
+              className="bg-[#101C16] border border-[#263A30] hover:border-[#10B981] px-3.5 py-2 rounded-xl text-left cursor-pointer transition-colors"
             >
-              <span className="block text-white/70">En attente</span>
-              <strong className="text-base font-mono-num text-[#F59E0B]">
+              <span className="block text-[#B5C5BC]">En attente</span>
+              <strong className="text-base font-mono-num text-[#FCD34D]">
                 {pendingCount}
               </strong>
             </button>
           </div>
         </div>
         {onRefresh && (
-          <div className="mt-4 pt-3 border-t border-white/10 flex justify-end">
+          <div className="mt-4 pt-3 border-t border-[#263A30] flex justify-end">
             <button
               type="button"
               disabled={refreshing}
@@ -385,9 +385,9 @@ export function AdminConsole({
                   setRefreshing(false);
                 }
               }}
-              className="min-h-[36px] px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="min-h-[36px] px-3.5 rounded-xl bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#10B981] ${refreshing ? 'animate-spin' : ''}`} />
               <span>{refreshing ? 'Actualisation...' : 'Actualiser les inscrits'}</span>
             </button>
           </div>
@@ -395,13 +395,13 @@ export function AdminConsole({
       </section>
 
       {feedback && (
-        <div className="p-3.5 rounded-2xl bg-[#ECFDF5] border border-[#047857]/30 text-[#0D2621] text-xs font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
+        <div className="p-3.5 rounded-2xl bg-[#079B70]/20 border border-[#10B981]/40 text-[#34D399] text-xs font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
           <span>{feedback}</span>
         </div>
       )}
 
-      <div className="flex items-center gap-1.5 p-1 bg-[#EBF6F0] border border-[#C3DFCF] rounded-2xl overflow-x-auto">
+      <div className="flex items-center gap-1.5 p-1 bg-[#101C16] border border-[#263A30] rounded-2xl overflow-x-auto">
         {[
           { id: 'transactions' as const, label: `Transactions (${transactions.length})` },
           { id: 'units' as const, label: `Unités (${units.length})` },
@@ -417,8 +417,8 @@ export function AdminConsole({
             onClick={() => setActiveTab(tab.id)}
             className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               activeTab === tab.id
-                ? 'bg-[#0D2621] text-white'
-                : 'text-[#52605B] hover:text-[#182420] hover:bg-[#D6EBE0]'
+                ? 'bg-[#079B70] text-white'
+                : 'text-[#B5C5BC] hover:text-white hover:bg-[#14251C]'
             }`}
           >
             {tab.label}
@@ -427,12 +427,12 @@ export function AdminConsole({
       </div>
 
       {activeTab === 'transactions' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
+            <h3 className="text-sm sm:text-base font-semibold font-display text-white">
               File des transactions
             </h3>
-            <div className="flex items-center gap-1.5 p-1 bg-[#D6EBE0] rounded-xl">
+            <div className="flex items-center gap-1.5 p-1 bg-[#101C16] border border-[#263A30] rounded-xl">
               {[
                 { id: 'pending' as const, label: `En attente (${pendingCount})` },
                 { id: 'all' as const, label: 'Toutes' },
@@ -443,10 +443,10 @@ export function AdminConsole({
                   key={f.id}
                   type="button"
                   onClick={() => setTxFilter(f.id)}
-                  className={`min-h-[34px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
+                  className={`min-h-[34px] px-3 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     txFilter === f.id
-                      ? 'bg-[#EDF7F2] text-[#0D2621] shadow-2xs'
-                      : 'text-[#52605B]'
+                      ? 'bg-[#079B70] text-white'
+                      : 'text-[#B5C5BC] hover:text-white'
                   }`}
                 >
                   {f.label}
@@ -456,29 +456,29 @@ export function AdminConsole({
           </div>
 
           {filteredTransactions.length === 0 ? (
-            <p className="py-10 text-center text-xs text-[#52605B]">
+            <p className="py-10 text-center text-xs text-[#B5C5BC]">
               Aucune transaction dans cette vue.
             </p>
           ) : (
-            <div className="divide-y divide-[#D2E8DC]">
+            <div className="divide-y divide-[#263A30]">
               {filteredTransactions.map((tx) => (
                 <div
                   key={tx.id}
                   className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-xs sm:text-sm font-medium text-[#182420]">
+                    <p className="text-xs sm:text-sm font-medium text-white">
                       {getTransactionTypeLabel(tx.type)} · {tx.userName} ·{' '}
-                      <span className="font-mono-num font-semibold text-[#0D2621]">
+                      <span className="font-mono-num font-semibold text-[#10B981]">
                         {formatFCFA(tx.amount)}
                       </span>
                       {tx.provider === 'saspay' && (
-                        <span className="ml-2 text-[11px] font-mono-num text-[#047857]">
+                        <span className="ml-2 text-[11px] font-mono-num text-[#34D399]">
                           [SasPay{tx.providerStatus ? ` · ${tx.providerStatus}` : ''}]
                         </span>
                       )}
                     </p>
-                    <p className="text-xs text-[#52605B]">
+                    <p className="text-xs text-[#B5C5BC]">
                       {tx.method} · {tx.phoneOrAccount} · {formatShortDate(tx.createdAt)}
                       {tx.netAmount !== null && tx.netAmount !== undefined
                         ? ` · Net : ${formatFCFA(Math.round(tx.netAmount))}`
@@ -493,7 +493,7 @@ export function AdminConsole({
                             type="button"
                             disabled={busy}
                             onClick={() => handleVerifySasPayTx(tx)}
-                            className="min-h-[36px] px-3.5 rounded-lg border border-[#047857] text-[#047857] hover:bg-[#ECFDF5] text-xs font-medium cursor-pointer"
+                            className="min-h-[36px] px-3.5 rounded-lg border border-[#10B981] text-[#10B981] hover:bg-[#079B70]/20 text-xs font-medium cursor-pointer"
                           >
                             Vérifier SasPay
                           </button>
@@ -502,7 +502,7 @@ export function AdminConsole({
                           type="button"
                           disabled={busy}
                           onClick={() => handleProcessTx(tx, 'approved')}
-                          className="min-h-[36px] px-3.5 rounded-lg bg-[#047857] hover:bg-[#065f46] text-white text-xs font-medium cursor-pointer"
+                          className="min-h-[36px] px-3.5 rounded-lg bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium cursor-pointer"
                         >
                           Approuver
                         </button>
@@ -516,7 +516,7 @@ export function AdminConsole({
                         </button>
                       </>
                     ) : (
-                      <span className="text-xs font-medium text-[#52605B]">
+                      <span className="text-xs font-medium text-[#B5C5BC]">
                         {tx.status === 'approved' || tx.status === 'completed'
                           ? 'Validé'
                           : 'Rejeté'}
@@ -531,18 +531,18 @@ export function AdminConsole({
       )}
 
       {activeTab === 'units' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
+            <h3 className="text-sm sm:text-base font-semibold font-display text-white">
               Catalogue des unités solaires
             </h3>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleResetCatalog}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#B6D7C5] text-xs font-medium text-[#182420] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#CEE6D9]"
+                className="min-h-[38px] px-3.5 rounded-xl bg-[#101C16] border border-[#263A30] text-xs font-medium text-[#B5C5BC] hover:text-white hover:border-[#10B981] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3.5 h-3.5 text-[#10B981]" />
                 <span>Réinitialiser</span>
               </button>
               <button
@@ -580,9 +580,9 @@ export function AdminConsole({
             {units.map((unit) => (
               <div
                 key={unit.id}
-                className="p-4 rounded-xl border border-[#C3DFCF] bg-[#EDF7F2] flex items-center gap-3.5"
+                className="p-4 rounded-xl border border-[#263A30] bg-[#101C16] flex items-center gap-3.5"
               >
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#D6EBE0] shrink-0">
+                <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
                   <ResilientImage
                     src={unit.imageUrl}
                     alt={unit.title}
@@ -590,10 +590,10 @@ export function AdminConsole({
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-semibold text-[#0D2621] truncate">
+                  <h4 className="text-sm font-semibold text-white truncate">
                     {unit.title}
                   </h4>
-                  <p className="text-xs text-[#52605B] font-mono-num">
+                  <p className="text-xs text-[#B5C5BC] font-mono-num">
                     {formatFCFA(unit.minInvestment)} · +{formatFCFA(getUnitDailyIncome(unit))}
                     /j · {unit.durationDays}j
                   </p>
@@ -604,7 +604,7 @@ export function AdminConsole({
                     setIsNewUnit(false);
                     setEditingUnit(unit);
                   }}
-                  className="min-w-[40px] min-h-[40px] rounded-xl border border-[#B6D7C5] flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] hover:border-[#10B981] cursor-pointer"
                   aria-label={`Modifier ${unit.title}`}
                 >
                   <Edit3 className="w-4 h-4" />
@@ -616,16 +616,16 @@ export function AdminConsole({
       )}
 
       {activeTab === 'users' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-[#52605B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#10B981] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 placeholder="Rechercher par téléphone, code ou pays..."
-                className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs sm:text-sm focus:outline-none focus:border-[#047857]"
+                className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#263A30] bg-[#101C16] text-white placeholder:text-[#B5C5BC]/50 text-xs sm:text-sm focus:outline-none focus:border-[#10B981]"
               />
             </div>
             <button
@@ -638,9 +638,9 @@ export function AdminConsole({
             </button>
           </div>
 
-          <div className="divide-y divide-[#D2E8DC]">
+          <div className="divide-y divide-[#263A30]">
             {filteredUsers.length === 0 ? (
-              <p className="py-10 text-center text-xs text-[#52605B]">
+              <p className="py-10 text-center text-xs text-[#B5C5BC]">
                 Aucun membre inscrit trouvé.
               </p>
             ) : (
@@ -650,15 +650,15 @@ export function AdminConsole({
                   className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-mono-num font-semibold text-[#0D2621]">
+                    <p className="text-sm font-mono-num font-semibold text-white">
                       {u.phone}{' '}
-                      <span className="text-xs font-sans font-normal text-[#52605B]">
+                      <span className="text-xs font-sans font-normal text-[#B5C5BC]">
                         · {u.withdrawalCountry} · {u.referralCode}
                         {u.referredBy ? ` · Parrain : ${u.referredBy}` : ''}
                         {u.role === 'admin' ? ' · Admin' : ''}
                       </span>
                     </p>
-                    <p className="text-xs text-[#52605B] font-mono-num">
+                    <p className="text-xs text-[#B5C5BC] font-mono-num">
                       Solde : {formatFCFA(u.balance)} · Investi :{' '}
                       {formatFCFA(u.totalInvested)} · Gains : {formatFCFA(u.totalEarned)} ·
                       Inscrit : {formatShortDate(u.createdAt)}
@@ -673,17 +673,17 @@ export function AdminConsole({
                         setBalanceAmount('5000');
                         setBalanceReason('Crédit ajouté par administration');
                       }}
-                      className="min-h-[36px] px-3 rounded-lg border border-[#B6D7C5] hover:bg-[#CEE6D9] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-lg bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Wallet className="w-3.5 h-3.5 text-[#047857]" />
+                      <Wallet className="w-3.5 h-3.5 text-[#10B981]" />
                       <span>Solde</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenGiftModal(u)}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#0D2621] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-lg bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Gift className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      <Gift className="w-3.5 h-3.5 text-[#FCD34D]" />
                       <span>Offrir</span>
                     </button>
                   </div>
@@ -695,14 +695,14 @@ export function AdminConsole({
       )}
 
       {activeTab === 'contracts' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-3 shadow-2xs">
-          <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621]">
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-3 shadow-sm">
+          <h3 className="text-sm sm:text-base font-semibold font-display text-white">
             Contrats d’unités solaires ({contracts.length})
           </h3>
           {contracts.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#52605B]">Aucun contrat actif.</p>
+            <p className="py-8 text-center text-xs text-[#B5C5BC]">Aucun contrat actif.</p>
           ) : (
-            <div className="divide-y divide-[#D2E8DC]">
+            <div className="divide-y divide-[#263A30]">
               {contracts.map((c) => {
                 const metrics = computeContractMetrics(c);
                 return (
@@ -711,20 +711,20 @@ export function AdminConsole({
                     className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
                   >
                     <div>
-                      <p className="font-semibold text-[#0D2621]">
+                      <p className="font-semibold text-white">
                         {c.projectTitle} ·{' '}
-                        <span className="font-mono-num font-normal text-[#52605B]">
+                        <span className="font-mono-num font-normal text-[#B5C5BC]">
                           {c.userName}
                         </span>
                       </p>
-                      <p className="text-xs text-[#52605B] font-mono-num">
+                      <p className="text-xs text-[#B5C5BC] font-mono-num">
                         {formatFCFA(c.amount)} · +{formatFCFA(metrics.dailyIncome)}/j ·{' '}
                         {metrics.daysRemaining}/{metrics.durationDays}j restants
                       </p>
                     </div>
                     <span
                       className={`text-xs font-medium ${
-                        metrics.isExpired ? 'text-[#52605B]' : 'text-[#047857]'
+                        metrics.isExpired ? 'text-[#B5C5BC]' : 'text-[#10B981]'
                       }`}
                     >
                       {metrics.displayStatus}
@@ -738,31 +738,31 @@ export function AdminConsole({
       )}
 
       {activeTab === 'referrals' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-3 shadow-2xs">
-          <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621] flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#047857]" />
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-3 shadow-sm">
+          <h3 className="text-sm sm:text-base font-semibold font-display text-white flex items-center gap-2">
+            <Users className="w-4 h-4 text-[#10B981]" />
             Réseau de parrainage ({referrals.length})
           </h3>
           {referrals.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#52605B]">
+            <p className="py-8 text-center text-xs text-[#B5C5BC]">
               Aucun parrainage enregistré.
             </p>
           ) : (
-            <div className="divide-y divide-[#D2E8DC]">
+            <div className="divide-y divide-[#263A30]">
               {referrals.map((r) => (
                 <div
                   key={r.id}
                   className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm"
                 >
                   <div>
-                    <p className="font-medium text-[#182420]">
+                    <p className="font-medium text-white">
                       LV{r.level} · Filleul {r.referredName}
                     </p>
-                    <p className="text-xs text-[#52605B]">
+                    <p className="text-xs text-[#B5C5BC]">
                       Parrain : {r.referrerUid} · {formatShortDate(r.createdAt)}
                     </p>
                   </div>
-                  <span className="font-mono-num font-semibold text-[#047857]">
+                  <span className="font-mono-num font-semibold text-[#10B981]">
                     +{formatFCFA(r.commissionEarned)}
                   </span>
                 </div>
@@ -773,14 +773,14 @@ export function AdminConsole({
       )}
 
       {activeTab === 'gifts' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-4 shadow-sm">
           <form onSubmit={handleCreateGiftCode} className="flex flex-wrap gap-2.5">
             <input
               type="text"
               value={newCode}
               onChange={(e) => setNewCode(e.target.value.toUpperCase())}
               placeholder="Nouveau code (ex: SOLAR50)"
-              className="flex-1 min-w-[180px] h-11 px-3.5 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+              className="flex-1 min-w-[180px] h-11 px-3.5 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white placeholder:text-[#B5C5BC]/50 text-xs font-mono-num"
               required
             />
             <input
@@ -789,7 +789,7 @@ export function AdminConsole({
               value={newCodeMaxUses}
               onChange={(e) => setNewCodeMaxUses(e.target.value)}
               placeholder="Max usages"
-              className="w-32 h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+              className="w-32 h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white placeholder:text-[#B5C5BC]/50 text-xs font-mono-num"
             />
             <button
               type="submit"
@@ -800,15 +800,15 @@ export function AdminConsole({
             </button>
           </form>
 
-          <div className="divide-y divide-[#D2E8DC]">
+          <div className="divide-y divide-[#263A30]">
             {giftCodes.map((g) => (
               <div
                 key={g.code}
                 className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm"
               >
                 <div>
-                  <p className="font-mono-num font-semibold text-[#0D2621]">{g.code}</p>
-                  <p className="text-xs text-[#52605B] font-mono-num">
+                  <p className="font-mono-num font-semibold text-white">{g.code}</p>
+                  <p className="text-xs text-[#B5C5BC] font-mono-num">
                     {g.usesCount} / {g.maxUses} utilisations · {formatFCFA(g.minAmount)} – {formatFCFA(g.maxAmount)}
                   </p>
                 </div>
@@ -817,8 +817,8 @@ export function AdminConsole({
                   onClick={() => onSaveGiftCode({ ...g, isActive: !g.isActive })}
                   className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer border ${
                     g.isActive
-                      ? 'bg-[#D6EBE0] border-[#047857]/30 text-[#047857]'
-                      : 'bg-[#DFEFE6] border-[#B6D7C5] text-[#52605B]'
+                      ? 'bg-[#079B70]/20 border-[#10B981]/35 text-[#34D399]'
+                      : 'bg-[#101C16] border-[#263A30] text-[#B5C5BC]'
                   }`}
                 >
                   {g.isActive ? 'Actif' : 'Désactivé'}
@@ -832,16 +832,16 @@ export function AdminConsole({
       {activeTab === 'settings' && (
         <form
           onSubmit={handleSaveSettingsSubmit}
-          className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-4 shadow-2xs"
+          className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 sm:p-6 space-y-4 shadow-sm"
         >
-          <h3 className="text-sm sm:text-base font-semibold font-display text-[#0D2621] flex items-center gap-2">
-            <Settings className="w-4 h-4 text-[#047857]" />
+          <h3 className="text-sm sm:text-base font-semibold font-display text-white flex items-center gap-2">
+            <Settings className="w-4 h-4 text-[#10B981]" />
             Paramètres généraux
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Dépôt minimum (FCFA)
               </label>
               <input
@@ -853,11 +853,11 @@ export function AdminConsole({
                     minDeposit: Number(e.target.value) || 4000,
                   })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Retrait minimum (FCFA)
               </label>
               <input
@@ -869,11 +869,11 @@ export function AdminConsole({
                     minWithdrawal: Number(e.target.value) || 1000,
                   })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Commission Niveau 1 (%)
               </label>
               <input
@@ -885,14 +885,14 @@ export function AdminConsole({
                     referralRate: Number(e.target.value) || 30,
                   })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Téléphone support
               </label>
               <input
@@ -901,11 +901,11 @@ export function AdminConsole({
                 onChange={(e) =>
                   setSettingsDraft({ ...settingsDraft, supportPhone: e.target.value })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Email support
               </label>
               <input
@@ -914,13 +914,13 @@ export function AdminConsole({
                 onChange={(e) =>
                   setSettingsDraft({ ...settingsDraft, supportEmail: e.target.value })
                 }
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374140] mb-1">
+            <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
               Annonce d’accueil
             </label>
             <textarea
@@ -929,12 +929,12 @@ export function AdminConsole({
               onChange={(e) =>
                 setSettingsDraft({ ...settingsDraft, announcement: e.target.value })
               }
-              className="w-full p-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
+              className="w-full p-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs"
             />
           </div>
 
           <div className="space-y-2.5">
-            <label className="flex items-center gap-2.5 text-xs text-[#182420] cursor-pointer">
+            <label className="flex items-center gap-2.5 text-xs text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={settingsDraft.allowMultipleSameVip}
@@ -944,16 +944,16 @@ export function AdminConsole({
                     allowMultipleSameVip: e.target.checked,
                   })
                 }
-                className="w-4 h-4 accent-[#047857]"
+                className="w-4 h-4 accent-[#10B981]"
               />
               <span>Autoriser plusieurs activations simultanées du même modèle</span>
             </label>
           </div>
 
           {onFetchSasPayConfigCheck && (
-            <div className="p-4 rounded-2xl bg-[#D6EBE0] border border-[#C3DFCF] space-y-2.5">
+            <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-semibold text-[#0D2621]">
+                <h4 className="text-xs font-semibold text-white">
                   Passerelle automatique SasPay
                 </h4>
                 <button
@@ -967,16 +967,16 @@ export function AdminConsole({
                       setCheckingSasPay(false);
                     }
                   }}
-                  className="text-xs font-medium text-[#047857] underline cursor-pointer"
+                  className="text-xs font-medium text-[#10B981] underline cursor-pointer"
                 >
                   {checkingSasPay ? 'Vérification...' : 'Tester la configuration'}
                 </button>
               </div>
               {saspayStatus?.diagnostics ? (
-                <div className="space-y-1 text-xs text-[#374140]">
+                <div className="space-y-1 text-xs text-[#B5C5BC]">
                   <p>
                     Mode :{' '}
-                    <strong className="text-[#0D2621]">
+                    <strong className="text-white">
                       {saspayStatus.environment === 'sandbox'
                         ? 'Sandbox (sk_test_)'
                         : saspayStatus.environment === 'live'
@@ -1005,11 +1005,11 @@ export function AdminConsole({
                   </p>
                   <p className="break-all">
                     URL Webhook à enregistrer sur <code>app.saspay.me</code> :{' '}
-                    <code className="text-[#0D2621]">{saspayStatus.diagnostics.webhookUrl}</code>
+                    <code className="text-white">{saspayStatus.diagnostics.webhookUrl}</code>
                   </p>
                 </div>
               ) : (
-                <p className="text-xs text-[#52605B]">
+                <p className="text-xs text-[#B5C5BC]">
                   Cliquez sur « Tester la configuration » pour vérifier les secrets serveur et le webhook SasPay.
                 </p>
               )}
@@ -1029,22 +1029,22 @@ export function AdminConsole({
       {/* Unit Editor Modal */}
       {editingUnit && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
           onClick={() => setEditingUnit(null)}
         >
           <form
             onSubmit={handleSaveUnit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
+            className="w-full max-w-lg bg-[#14251C] text-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#263A30]"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold font-display text-[#0D2621]">
+              <h3 className="text-base font-semibold font-display text-white">
                 {isNewUnit ? 'Nouvelle unité solaire' : 'Modifier l’unité'}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingUnit(null)}
-                className="w-9 h-9 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#101C16] text-[#B5C5BC] hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1052,7 +1052,7 @@ export function AdminConsole({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#374140] mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                   Titre
                 </label>
                 <input
@@ -1061,12 +1061,12 @@ export function AdminConsole({
                   onChange={(e) =>
                     setEditingUnit({ ...editingUnit, title: e.target.value })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
+                  className="w-full h-10 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#374140] mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                   Catégorie
                 </label>
                 <input
@@ -1075,12 +1075,12 @@ export function AdminConsole({
                   onChange={(e) =>
                     setEditingUnit({ ...editingUnit, category: e.target.value })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
+                  className="w-full h-10 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#374140] mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                   Prix (FCFA)
                 </label>
                 <input
@@ -1092,12 +1092,12 @@ export function AdminConsole({
                       minInvestment: Number(e.target.value) || 4000,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+                  className="w-full h-10 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#374140] mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                   Revenu quotidien (FCFA)
                 </label>
                 <input
@@ -1109,7 +1109,7 @@ export function AdminConsole({
                       dailyIncome: Number(e.target.value) || 400,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs font-mono-num"
+                  className="w-full h-10 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
                   required
                 />
               </div>
@@ -1119,7 +1119,7 @@ export function AdminConsole({
               <button
                 type="button"
                 onClick={() => setEditingUnit(null)}
-                className="min-h-[40px] px-4 rounded-xl bg-[#D6EBE0] hover:bg-[#CEE6D9] text-xs font-medium cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-white text-xs font-medium cursor-pointer"
               >
                 Annuler
               </button>
@@ -1138,22 +1138,22 @@ export function AdminConsole({
       {/* Adjust Balance Modal */}
       {balanceTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
           onClick={() => setBalanceTarget(null)}
         >
           <form
             onSubmit={handleApplyBalance}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
+            className="w-full max-w-md bg-[#14251C] text-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#263A30]"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold font-display text-[#0D2621]">
+              <h3 className="text-base font-semibold font-display text-white">
                 Ajuster le solde ({balanceTarget.phone})
               </h3>
               <button
                 type="button"
                 onClick={() => setBalanceTarget(null)}
-                className="w-9 h-9 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#101C16] text-[#B5C5BC] hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1168,8 +1168,8 @@ export function AdminConsole({
                 }}
                 className={`min-h-[40px] rounded-xl text-xs font-medium cursor-pointer border ${
                   balanceMode === 'credit'
-                    ? 'bg-[#D6EBE0] border-[#047857] text-[#047857]'
-                    : 'bg-[#EDF7F2] border-[#B6D7C5] text-[#52605B]'
+                    ? 'bg-[#079B70]/25 border-[#10B981] text-[#34D399]'
+                    : 'bg-[#101C16] border-[#263A30] text-[#B5C5BC]'
                 }`}
               >
                 Créditer (+)
@@ -1182,8 +1182,8 @@ export function AdminConsole({
                 }}
                 className={`min-h-[40px] rounded-xl text-xs font-medium cursor-pointer border ${
                   balanceMode === 'debit'
-                    ? 'bg-red-50 border-red-400 text-red-700'
-                    : 'bg-[#EDF7F2] border-[#B6D7C5] text-[#52605B]'
+                    ? 'bg-red-500/20 border-red-400 text-red-300'
+                    : 'bg-[#101C16] border-[#263A30] text-[#B5C5BC]'
                 }`}
               >
                 Débiter (-)
@@ -1191,7 +1191,7 @@ export function AdminConsole({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Montant (FCFA)
               </label>
               <input
@@ -1199,20 +1199,20 @@ export function AdminConsole({
                 min={1}
                 value={balanceAmount}
                 onChange={(e) => setBalanceAmount(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-sm font-mono-num"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-sm font-mono-num"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Motif
               </label>
               <input
                 type="text"
                 value={balanceReason}
                 onChange={(e) => setBalanceReason(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] focus:bg-[#F4FAF7] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs"
                 required
               />
             </div>
@@ -1231,35 +1231,35 @@ export function AdminConsole({
       {/* Gift Unit Modal */}
       {giftModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
           onClick={() => setGiftModalOpen(false)}
         >
           <form
             onSubmit={handleGiftSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
+            className="w-full max-w-md bg-[#14251C] text-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#263A30]"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold font-display text-[#0D2621]">
+              <h3 className="text-base font-semibold font-display text-white">
                 Offrir une unité solaire
               </h3>
               <button
                 type="button"
                 onClick={() => setGiftModalOpen(false)}
-                className="w-9 h-9 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#101C16] text-[#B5C5BC] hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Utilisateur bénéficiaire
               </label>
               <select
                 value={giftUserUid}
                 onChange={(e) => setGiftUserUid(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] text-white text-xs focus:outline-none focus:border-[#10B981]"
               >
                 {users.map((u) => (
                   <option key={u.uid} value={u.uid}>
@@ -1270,13 +1270,13 @@ export function AdminConsole({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374140] mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                 Modèle d’unité
               </label>
               <select
                 value={giftUnitId}
                 onChange={(e) => setGiftUnitId(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs"
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] text-white text-xs focus:outline-none focus:border-[#10B981]"
               >
                 {mergedCatalog.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -1288,7 +1288,7 @@ export function AdminConsole({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#374140] mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                   Quantité
                 </label>
                 <input
@@ -1297,18 +1297,18 @@ export function AdminConsole({
                   max={20}
                   value={giftQty}
                   onChange={(e) => setGiftQty(Number(e.target.value) || 1)}
-                  className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs font-mono-num"
+                  className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] text-white text-xs font-mono-num focus:outline-none focus:border-[#10B981]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#374140] mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC] mb-1">
                   Note
                 </label>
                 <input
                   type="text"
                   value={giftNote}
                   onChange={(e) => setGiftNote(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl border border-[#B6D7C5] bg-[#D6EBE0] text-xs"
+                  className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] text-white text-xs focus:outline-none focus:border-[#10B981]"
                 />
               </div>
             </div>

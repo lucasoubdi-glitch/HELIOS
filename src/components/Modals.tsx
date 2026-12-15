@@ -344,20 +344,20 @@ export function RechargeModal({
   };
 
   const rechargeInstructionsBlock = (
-    <div className="p-4 rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] space-y-2.5">
-      <h4 className="text-xs sm:text-sm font-semibold text-[#0D2621]">
+    <div className="p-4 rounded-2xl bg-[#14251C] border border-[#263A30] space-y-2.5">
+      <h4 className="text-xs sm:text-sm font-semibold text-white">
         Instructions de recharge
       </h4>
-      <ol className="space-y-1.5 text-xs text-[#52605B] leading-relaxed list-decimal pl-4">
+      <ol className="space-y-1.5 text-xs text-[#B5C5BC] leading-relaxed list-decimal pl-4">
         <li>
           Sélectionnez ou saisissez le montant à recharger (minimum{' '}
-          <span className="font-mono-num font-semibold text-[#0D2621]">
+          <span className="font-mono-num font-semibold text-white">
             {formatFCFA(settings.minDeposit)}
           </span>
           ).
         </li>
         <li>
-          Appuyez sur <strong className="text-[#0D2621]">Payer maintenant</strong> pour
+          Appuyez sur <strong className="text-white">Payer maintenant</strong> pour
           ouvrir directement la page de paiement.
         </li>
         <li>
@@ -381,14 +381,14 @@ export function RechargeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/55 backdrop-blur-xs overflow-y-auto p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/75 backdrop-blur-xs overflow-y-auto p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#DFEFE6] sm:rounded-3xl shadow-2xl border border-[#C3DFCF] overflow-hidden"
+        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#080F0C] sm:bg-[#101C16] text-white sm:rounded-3xl shadow-2xl border border-[#263A30] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-[#EDF7F2] border-b border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
+        <div className="bg-[#101C16] border-b border-[#263A30] px-4 py-3 flex items-center justify-between">
           <button
             type="button"
             onClick={() => {
@@ -402,12 +402,12 @@ export function RechargeModal({
                 onClose();
               }
             }}
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-[#14251C] cursor-pointer"
             aria-label="Retour"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h3 className="text-base font-semibold font-display text-[#0D2621]">
+          <h3 className="text-base font-semibold font-display text-white">
             {showHistory ? 'Historique des dépôts' : 'Recharger'}
           </h3>
           {showHistory ? (
@@ -417,7 +417,7 @@ export function RechargeModal({
               type="button"
               onClick={() => setShowHistory(true)}
               aria-label="Historique des dépôts"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-[#14251C] cursor-pointer"
             >
               <FileText className="w-5 h-5" />
             </button>
@@ -427,18 +427,18 @@ export function RechargeModal({
         {showHistory ? (
           <div className="p-4 sm:p-6 space-y-3 max-h-[82vh] overflow-y-auto">
             {historyError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
                 <span>{historyError}</span>
               </div>
             )}
 
             {historyLoading && visibleDeposits.length === 0 ? (
-              <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] py-12 px-4 text-center text-xs sm:text-sm text-[#52605B]">
+              <div className="rounded-2xl bg-[#14251C] border border-[#263A30] py-12 px-4 text-center text-xs sm:text-sm text-[#B5C5BC]">
                 Chargement de l’historique des dépôts...
               </div>
             ) : visibleDeposits.length === 0 ? (
-              <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] py-12 px-4 text-center text-xs sm:text-sm text-[#52605B]">
+              <div className="rounded-2xl bg-[#14251C] border border-[#263A30] py-12 px-4 text-center text-xs sm:text-sm text-[#B5C5BC]">
                 Aucun dépôt enregistré pour le moment.
               </div>
             ) : (
@@ -447,22 +447,22 @@ export function RechargeModal({
                   const statusInfo = getDepositStatusDisplay(tx);
                   const statusClass =
                     statusInfo.key === 'confirmed'
-                      ? 'bg-[#D6EBE0] text-[#047857] border-[#047857]/30'
+                      ? 'bg-[#079B70]/20 text-[#34D399] border-[#10B981]/35'
                       : statusInfo.key === 'failed'
-                      ? 'bg-red-50 text-red-700 border-red-200'
-                      : 'bg-amber-50 text-[#B45309] border-amber-200';
+                      ? 'bg-red-500/15 text-red-300 border-red-400/35'
+                      : 'bg-amber-500/15 text-[#FCD34D] border-amber-400/35';
 
                   return (
                     <div
                       key={tx.id}
-                      className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 space-y-2.5"
+                      className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="font-mono-num text-base font-semibold text-[#0D2621]">
+                          <p className="font-mono-num text-base font-semibold text-white">
                             {formatFCFA(tx.amount)}
                           </p>
-                          <p className="text-xs text-[#52605B] mt-0.5 truncate">
+                          <p className="text-xs text-[#B5C5BC] mt-0.5 truncate">
                             {tx.method || 'Mobile Money'}
                           </p>
                         </div>
@@ -473,7 +473,7 @@ export function RechargeModal({
                         </span>
                       </div>
 
-                      <div className="pt-2 border-t border-[#D2E8DC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#52605B]">
+                      <div className="pt-2 border-t border-[#263A30] flex flex-wrap items-center justify-between gap-2 text-xs text-[#B5C5BC]">
                         <span className="font-mono-num truncate">
                           Réf : {tx.reference || tx.id}
                         </span>
@@ -490,15 +490,15 @@ export function RechargeModal({
           </div>
         ) : (
           <>
-            <div className="relative h-32 sm:h-36 w-full bg-[#0D2621]">
+            <div className="relative h-32 sm:h-36 w-full bg-[#101C16]">
               <ResilientImage
                 src={BRAND_IMAGES.nomad}
                 alt="Station solaire HELIOS VOLTA"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0D2621]/90 via-[#0D2621]/55 to-black/25 flex flex-col justify-center px-5 text-white">
-                <p className="text-xs font-medium text-[#F59E0B]">Solde du compte</p>
-                <p className="text-2xl font-mono-num font-semibold mt-0.5">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#080F0C]/90 via-[#101C16]/65 to-[#080F0C]/35 flex flex-col justify-center px-5 text-white">
+                <p className="text-xs font-medium text-[#10B981]">Solde du compte</p>
+                <p className="text-2xl font-mono-num font-semibold mt-0.5 text-white">
                   {formatFCFA(userProfile?.balance || 0)}
                 </p>
               </div>
@@ -506,22 +506,22 @@ export function RechargeModal({
 
             {pendingPayment ? (
           <div className="p-4 sm:p-6 space-y-4">
-            <div className="p-4 rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] space-y-2">
+            <div className="p-4 rounded-2xl bg-[#14251C] border border-[#263A30] space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[#52605B]">Montant</span>
-                <span className="font-mono-num text-base font-semibold text-[#0D2621]">
+                <span className="text-xs text-[#B5C5BC]">Montant</span>
+                <span className="font-mono-num text-base font-semibold text-white">
                   {formatFCFA(numericAmount)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[#52605B]">Statut du paiement</span>
+                <span className="text-xs text-[#B5C5BC]">Statut du paiement</span>
                 <span
                   className={`text-xs font-semibold ${
                     paymentStatus === 'SUCCESS'
-                      ? 'text-[#047857]'
+                      ? 'text-[#34D399]'
                       : paymentStatus === 'FAILED'
-                      ? 'text-red-600'
-                      : 'text-[#B45309]'
+                      ? 'text-red-300'
+                      : 'text-[#FCD34D]'
                   }`}
                 >
                   {paymentStatus === 'SUCCESS'
@@ -534,15 +534,15 @@ export function RechargeModal({
             </div>
 
             {infoMsg && (
-              <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#047857]/25 text-[#0D2621] text-xs flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#047857] mt-0.5" />
+              <div className="p-3 rounded-xl bg-[#079B70]/15 border border-[#10B981]/35 text-white text-xs flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981] mt-0.5" />
                 <span>{infoMsg}</span>
               </div>
             )}
 
             {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
@@ -580,7 +580,7 @@ export function RechargeModal({
                     setError(null);
                     setInfoMsg(null);
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-[#EBF6F0] border border-[#B6D7C5] text-xs font-medium text-[#182420] cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-xs font-medium text-white cursor-pointer"
                 >
                   Modifier le montant
                 </button>
@@ -601,7 +601,7 @@ export function RechargeModal({
                 <button
                   type="button"
                   onClick={() => setPendingPayment(null)}
-                  className="min-h-[46px] rounded-xl bg-[#EBF6F0] border border-[#B6D7C5] text-xs sm:text-sm font-medium text-[#182420] cursor-pointer"
+                  className="min-h-[46px] rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-xs sm:text-sm font-medium text-white cursor-pointer"
                 >
                   Modifier
                 </button>
@@ -623,18 +623,18 @@ export function RechargeModal({
         ) : (
           <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
             {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
                 <span>{error}</span>
               </div>
             )}
 
             <div className="space-y-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <label className="text-xs sm:text-sm font-semibold text-[#0D2621]">
+                <label className="text-xs sm:text-sm font-semibold text-white">
                   Montant de la recharge
                 </label>
-                <span className="text-xs text-[#52605B]">
+                <span className="text-xs text-[#B5C5BC]">
                   Minimum {formatFCFA(settings.minDeposit)}
                 </span>
               </div>
@@ -647,8 +647,8 @@ export function RechargeModal({
                     onClick={() => setAmount(String(preset))}
                     className={`min-h-[42px] px-2 rounded-xl border text-xs font-mono-num font-medium whitespace-nowrap transition-colors cursor-pointer ${
                       numericAmount === preset
-                        ? 'bg-[#0D2621] text-white border-[#0D2621]'
-                        : 'bg-[#EBF6F0] text-[#182420] border-[#B6D7C5] hover:border-[#047857]'
+                        ? 'bg-[#079B70] text-white border-[#10B981]'
+                        : 'bg-[#14251C] text-[#B5C5BC] border-[#263A30] hover:border-[#10B981] hover:text-white'
                     }`}
                   >
                     {formatFCFA(preset)}
@@ -656,8 +656,8 @@ export function RechargeModal({
                 ))}
               </div>
 
-              <div className="flex items-center bg-[#EBF6F0] rounded-xl border border-[#B6D7C5] h-12 px-3.5 focus-within:border-[#047857]">
-                <span className="text-xs font-semibold text-[#0D2621] pr-3 border-r border-[#C3DFCF] shrink-0">
+              <div className="flex items-center bg-[#14251C] rounded-xl border border-[#263A30] h-12 px-3.5 focus-within:border-[#10B981]">
+                <span className="text-xs font-semibold text-[#10B981] pr-3 border-r border-[#263A30] shrink-0">
                   FCFA
                 </span>
                 <input
@@ -667,7 +667,7 @@ export function RechargeModal({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="Saisissez le montant"
-                  className="w-full pl-3 bg-transparent text-sm font-mono-num font-medium text-[#182420] focus:outline-none"
+                  className="w-full pl-3 bg-transparent text-sm font-mono-num font-medium text-white placeholder:text-[#B5C5BC]/50 focus:outline-none"
                   required
                 />
               </div>
@@ -833,11 +833,11 @@ export function WithdrawModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/70 backdrop-blur-xs overflow-y-auto p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/75 backdrop-blur-xs overflow-y-auto p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#0A1310] text-white sm:rounded-3xl shadow-2xl border border-[#192F26] overflow-hidden"
+        className="w-full max-w-lg min-h-screen sm:min-h-0 bg-[#080F0C] sm:bg-[#101C16] text-white sm:rounded-3xl shadow-2xl border border-[#263A30] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {view === 'link_account' ? (
@@ -854,11 +854,11 @@ export function WithdrawModal({
           />
         ) : view === 'wallet_list' ? (
           <div className="min-h-[420px] flex flex-col">
-            <div className="bg-[#101D18] border-b border-[#1D322A] px-4 py-3 flex items-center justify-between">
+            <div className="bg-[#101C16] border-b border-[#263A30] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setView('withdraw')}
-                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#14251C] flex items-center justify-center text-white cursor-pointer"
                 aria-label="Retour"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -874,7 +874,7 @@ export function WithdrawModal({
                 <button
                   type="button"
                   onClick={() => setView('withdraw')}
-                  className="w-full rounded-xl bg-[#162721] border border-[#10B981]/60 p-4 flex items-center justify-between gap-3 text-left hover:bg-[#1A3028] transition-colors cursor-pointer"
+                  className="w-full rounded-xl bg-[#14251C] border border-[#10B981]/60 p-4 flex items-center justify-between gap-3 text-left hover:bg-[#192D22] transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <CreditCard className="w-5 h-5 text-[#10B981] shrink-0" />
@@ -882,7 +882,7 @@ export function WithdrawModal({
                       <p className="text-sm font-semibold text-white truncate">
                         {linkedMethod}
                       </p>
-                      <p className="text-xs font-mono-num text-white/75 truncate">
+                      <p className="text-xs font-mono-num text-[#B5C5BC] truncate">
                         {linkedAccount}
                         {linkedHolder ? ` · ${linkedHolder}` : ''}
                       </p>
@@ -891,7 +891,7 @@ export function WithdrawModal({
                   <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
                 </button>
               ) : (
-                <div className="h-12 rounded-xl bg-[#162721] border border-[#1F372D] px-4 flex items-center text-xs text-white/45">
+                <div className="h-12 rounded-xl bg-[#14251C] border border-[#263A30] px-4 flex items-center text-xs text-[#B5C5BC]">
                   Aucun portefeuille enregistré
                 </div>
               )}
@@ -900,7 +900,7 @@ export function WithdrawModal({
                 <button
                   type="button"
                   onClick={() => setView('link_account')}
-                  className="w-3/4 max-w-xs min-h-[48px] rounded-xl bg-gradient-to-r from-[#047857] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer"
+                  className="w-3/4 max-w-xs min-h-[48px] rounded-xl bg-gradient-to-r from-[#079B70] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer"
                 >
                   {hasLinkedAccount ? 'Modifier le portefeuille' : 'Ajouter'}
                 </button>
@@ -909,11 +909,11 @@ export function WithdrawModal({
           </div>
         ) : view === 'history' ? (
           <div className="min-h-[420px] flex flex-col">
-            <div className="bg-[#101D18] border-b border-[#1D322A] px-4 py-3 flex items-center justify-between">
+            <div className="bg-[#101C16] border-b border-[#263A30] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setView('withdraw')}
-                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#14251C] flex items-center justify-center text-white cursor-pointer"
                 aria-label="Retour"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -933,11 +933,11 @@ export function WithdrawModal({
               )}
 
               {historyLoading && visibleWithdrawals.length === 0 ? (
-                <div className="rounded-xl bg-[#162721] border border-[#1F372D] py-12 px-4 text-center text-xs sm:text-sm text-white/60">
+                <div className="rounded-xl bg-[#14251C] border border-[#263A30] py-12 px-4 text-center text-xs sm:text-sm text-[#B5C5BC]">
                   Chargement de l’historique des retraits...
                 </div>
               ) : visibleWithdrawals.length === 0 ? (
-                <div className="rounded-xl bg-[#162721] border border-[#1F372D] py-12 px-4 text-center text-xs sm:text-sm text-white/60">
+                <div className="rounded-xl bg-[#14251C] border border-[#263A30] py-12 px-4 text-center text-xs sm:text-sm text-[#B5C5BC]">
                   Aucune demande de retrait enregistrée pour le moment.
                 </div>
               ) : (
@@ -950,24 +950,24 @@ export function WithdrawModal({
                   const statusInfo = getWithdrawalStatusDisplay(tx);
                   const statusClass =
                     statusInfo.key === 'paid'
-                      ? 'bg-[#10B981]/15 text-[#34D399] border-[#10B981]/35'
+                      ? 'bg-[#079B70]/20 text-[#34D399] border-[#10B981]/35'
                       : statusInfo.key === 'approved'
                       ? 'bg-sky-500/15 text-sky-300 border-sky-400/35'
                       : statusInfo.key === 'rejected'
                       ? 'bg-red-500/15 text-red-300 border-red-400/35'
-                      : 'bg-amber-500/15 text-amber-300 border-amber-400/35';
+                      : 'bg-amber-500/15 text-[#FCD34D] border-amber-400/35';
 
                   return (
                     <div
                       key={tx.id}
-                      className="rounded-xl bg-[#13221C] border border-[#1F372D] p-4 space-y-3"
+                      className="rounded-xl bg-[#14251C] border border-[#263A30] p-4 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-0.5">
                           <p className="text-sm font-semibold text-white truncate">
                             {tx.method || 'Portefeuille Mobile Money'}
                           </p>
-                          <p className="text-xs font-mono-num text-white/65 truncate">
+                          <p className="text-xs font-mono-num text-[#B5C5BC] truncate">
                             {tx.phoneOrAccount} · {tx.reference || tx.id}
                           </p>
                         </div>
@@ -978,28 +978,28 @@ export function WithdrawModal({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-white/10 text-xs">
+                      <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#263A30] text-xs">
                         <div>
-                          <span className="block text-[11px] text-white/55">Montant retiré</span>
+                          <span className="block text-[11px] text-[#B5C5BC]">Montant retiré</span>
                           <span className="font-mono-num font-semibold text-white">
                             {formatFCFA(tx.amount)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[11px] text-white/55">Frais (15 %)</span>
-                          <span className="font-mono-num font-medium text-amber-300">
+                          <span className="block text-[11px] text-[#B5C5BC]">Frais (15 %)</span>
+                          <span className="font-mono-num font-medium text-[#FCD34D]">
                             {formatFCFA(feeAmount)}
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="block text-[11px] text-white/55">Net reçu</span>
-                          <span className="font-mono-num font-semibold text-[#34D399]">
+                          <span className="block text-[11px] text-[#B5C5BC]">Net reçu</span>
+                          <span className="font-mono-num font-semibold text-[#10B981]">
                             {formatFCFA(netAmount)}
                           </span>
                         </div>
                       </div>
 
-                      <div className="text-[11px] font-mono-num text-white/55">
+                      <div className="text-[11px] font-mono-num text-[#B5C5BC]/80">
                         {formatOperationDate(tx.createdAt)} ·{' '}
                         {formatOperationTime(tx.createdAt)}
                       </div>
@@ -1012,11 +1012,11 @@ export function WithdrawModal({
         ) : (
           <>
             {/* Barre supérieure Retrait */}
-            <div className="bg-[#101D18] border-b border-[#1D322A] px-4 py-3 flex items-center justify-between">
+            <div className="bg-[#101C16] border-b border-[#263A30] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#14251C] flex items-center justify-center text-white cursor-pointer"
                 aria-label="Retour"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -1028,20 +1028,20 @@ export function WithdrawModal({
                 type="button"
                 onClick={() => setView('history')}
                 aria-label="Historique des retraits"
-                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-[#14251C] flex items-center justify-center text-white cursor-pointer"
               >
                 <FileText className="w-5 h-5" />
               </button>
             </div>
 
             {/* En-tête Solde */}
-            <div className="bg-[#14251E] border-b border-[#1D322A] px-5 py-5 flex items-center gap-4">
-              <Wallet className="w-11 h-11 text-white stroke-[1.75] shrink-0" />
+            <div className="bg-[#14251C] border-b border-[#263A30] px-5 py-5 flex items-center gap-4">
+              <Wallet className="w-11 h-11 text-[#10B981] stroke-[1.75] shrink-0" />
               <div className="min-w-0">
                 <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-white">
                   {formatFCFA(userProfile?.balance || 0)}
                 </p>
-                <p className="text-xs text-white/65 mt-0.5">Solde</p>
+                <p className="text-xs text-[#B5C5BC] mt-0.5">Solde</p>
               </div>
             </div>
 
@@ -1056,7 +1056,7 @@ export function WithdrawModal({
                         onClose();
                         onGoToProducts();
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#10B981] text-[#05140E] text-xs font-semibold cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#10B981] text-[#080F0C] text-xs font-semibold cursor-pointer"
                     >
                       Voir le catalogue
                     </button>
@@ -1066,7 +1066,7 @@ export function WithdrawModal({
                         onClose();
                         onGoToTeam();
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/25 text-white text-xs font-medium cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#14251C] border border-[#263A30] text-white text-xs font-medium cursor-pointer"
                     >
                       Inviter un partenaire
                     </button>
@@ -1090,21 +1090,21 @@ export function WithdrawModal({
                 <button
                   type="button"
                   onClick={() => setView('wallet_list')}
-                  className="w-full min-h-[52px] px-4 rounded-xl border border-white/25 bg-[#101D18] hover:border-[#10B981] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                  className="w-full min-h-[52px] px-4 rounded-xl border border-[#263A30] bg-[#14251C] hover:border-[#10B981] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <CreditCard className="w-5 h-5 text-white/85 shrink-0" />
+                    <CreditCard className="w-5 h-5 text-[#10B981] shrink-0" />
                     {hasLinkedAccount ? (
                       <span className="text-sm font-mono-num font-medium text-white truncate">
                         {linkedMethod} · {linkedAccount}
                       </span>
                     ) : (
-                      <span className="text-sm font-mono-num tracking-widest text-white/55 truncate">
+                      <span className="text-sm font-mono-num tracking-widest text-[#B5C5BC] truncate">
                         ---- - -----------
                       </span>
                     )}
                   </div>
-                  <ChevronRight className="w-5 h-5 text-white/65 shrink-0" />
+                  <ChevronRight className="w-5 h-5 text-[#B5C5BC] shrink-0" />
                 </button>
               </div>
 
@@ -1114,8 +1114,8 @@ export function WithdrawModal({
                   Montant
                 </label>
 
-                <div className="flex items-baseline gap-3 border-b border-white/30 focus-within:border-[#10B981] pb-2.5">
-                  <span className="text-xl sm:text-2xl font-mono-num font-semibold text-white shrink-0">
+                <div className="flex items-baseline gap-3 border-b border-[#263A30] focus-within:border-[#10B981] pb-2.5">
+                  <span className="text-xl sm:text-2xl font-mono-num font-semibold text-[#10B981] shrink-0">
                     FCFA
                   </span>
                   <input
@@ -1125,12 +1125,12 @@ export function WithdrawModal({
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="Saisissez le montant du retrait"
-                    className="w-full bg-transparent text-base sm:text-lg font-mono-num text-white placeholder:text-white/40 focus:outline-none"
+                    className="w-full bg-transparent text-base sm:text-lg font-mono-num text-white placeholder:text-[#B5C5BC]/50 focus:outline-none"
                     required
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-white/60 pt-0.5">
+                <div className="flex items-center justify-between text-xs text-[#B5C5BC] pt-0.5">
                   <span className="font-mono-num">
                     Montant reçu : {formatFCFA(netReceived)}
                   </span>
@@ -1143,14 +1143,14 @@ export function WithdrawModal({
                 <button
                   type="submit"
                   disabled={loading || Boolean(withdrawalBlockReason)}
-                  className="w-4/5 max-w-xs min-h-[48px] rounded-xl bg-gradient-to-r from-[#047857] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer disabled:opacity-50"
+                  className="w-4/5 max-w-xs min-h-[48px] rounded-xl bg-gradient-to-r from-[#079B70] to-[#10B981] hover:opacity-95 text-white text-sm sm:text-base font-semibold shadow-lg cursor-pointer disabled:opacity-50"
                 >
                   {loading ? 'Traitement...' : 'Confirmer'}
                 </button>
               </div>
 
               {/* 4 instructions numérotées */}
-              <div className="space-y-2.5 pt-1 text-xs text-white/75 leading-relaxed">
+              <div className="space-y-2.5 pt-1 text-xs text-[#B5C5BC] leading-relaxed">
                 <p>
                   1. Le montant minimum de retrait est de{' '}
                   {formatFCFA(settings.minWithdrawal)}.
@@ -1240,32 +1240,32 @@ export function PurchaseUnitModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[360px] rounded-2xl overflow-hidden shadow-2xl border border-[#047857]/40 bg-[#13211D]"
+        className="w-full max-w-[360px] rounded-2xl overflow-hidden shadow-2xl border border-[#263A30] bg-[#14251C]"
         onClick={(e) => e.stopPropagation()}
       >
         <form onSubmit={handleSubmit}>
           {/* Compact Showcase Stage */}
-          <div className="px-4 pt-3.5 pb-4 text-center bg-gradient-to-b from-[#172823] to-[#111E1A]">
+          <div className="px-4 pt-3.5 pb-4 text-center bg-gradient-to-b from-[#14251C] to-[#101C16]">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-semibold tracking-[0.16em] text-[#FCD34D]">
+              <span className="text-[10px] font-semibold tracking-[0.16em] text-[#10B981]">
                 HELIOS VOLTA · UNITÉ SOLAIRE
               </span>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Fermer"
-                className="w-8 h-8 -mr-1 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 cursor-pointer transition-colors"
+                className="w-8 h-8 -mr-1 rounded-full bg-[#101C16] hover:bg-[#192D22] border border-[#263A30] flex items-center justify-center text-white cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex items-center justify-center my-1">
-              <div className="w-28 h-20 rounded-xl overflow-hidden bg-[#0D2621] ring-1 ring-white/15 shadow-md">
+              <div className="w-28 h-20 rounded-xl overflow-hidden bg-[#101C16] ring-1 ring-[#263A30] shadow-md">
                 <ResilientImage
                   src={selected.imageUrl}
                   alt={selected.title}
@@ -1277,56 +1277,56 @@ export function PurchaseUnitModal({
             <h3 className="text-lg font-semibold font-display text-white mt-2 tracking-tight truncate">
               {selected.title}
             </h3>
-            <p className="text-[11px] text-white/70 mt-0.5">
+            <p className="text-[11px] text-[#B5C5BC] mt-0.5">
               Solde :{' '}
-              <span className="font-mono-num font-semibold text-[#6EE7B7]">
+              <span className="font-mono-num font-semibold text-[#10B981]">
                 {formatFCFA(balance)}
               </span>
             </p>
           </div>
 
           {/* Compact Emerald Action Panel */}
-          <div className="px-4 pt-3.5 pb-4 text-center text-white bg-gradient-to-b from-[#047857] to-[#064E3B] space-y-3">
+          <div className="px-4 pt-3.5 pb-4 text-center text-white bg-gradient-to-b from-[#079B70]/25 via-[#14251C] to-[#101C16] border-t border-[#263A30] space-y-3">
             <div className="text-center">
               <p className="text-xl font-mono-num font-bold text-[#FCD34D] leading-tight">
                 {formatFCFA(totalCost)}
               </p>
-              <p className="text-[11px] text-white/85 mt-0.5">
+              <p className="text-[11px] text-[#B5C5BC] mt-0.5">
                 Gains versés toutes les 24h
               </p>
             </div>
 
             {/* 3-Column Tabular KPI Strip */}
-            <div className="grid grid-cols-3 gap-2 py-2 border-y border-white/15">
+            <div className="grid grid-cols-3 gap-2 py-2 border-y border-[#263A30]">
               <div>
                 <p className="text-base font-mono-num font-bold text-white">
                   {durationDays}
                 </p>
-                <p className="text-[11px] text-white/80">Jours</p>
+                <p className="text-[11px] text-[#B5C5BC]">Jours</p>
               </div>
               <div>
                 <p className="text-base font-mono-num font-bold text-white">
                   {totalDaily.toLocaleString('en-US')}
                 </p>
-                <p className="text-[11px] text-white/80">Quotidien</p>
+                <p className="text-[11px] text-[#B5C5BC]">Quotidien</p>
               </div>
               <div>
-                <p className="text-base font-mono-num font-bold text-[#FCD34D]">
+                <p className="text-base font-mono-num font-bold text-[#10B981]">
                   {totalCycleReturn.toLocaleString('en-US')}
                 </p>
-                <p className="text-[11px] text-white/80">Total</p>
+                <p className="text-[11px] text-[#B5C5BC]">Total</p>
               </div>
             </div>
 
             {error && (
-              <div className="p-2 rounded-xl bg-red-950/60 border border-red-300/40 text-red-100 text-[11px] flex items-center justify-center gap-1.5">
+              <div className="p-2 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-[11px] flex items-center justify-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-300" />
                 <span>{error}</span>
               </div>
             )}
 
             {insufficient && (
-              <p className="text-[11px] font-medium text-[#FDE68A]">
+              <p className="text-[11px] font-medium text-[#FCD34D]">
                 Solde insuffisant : il manque {formatFCFA(totalCost - balance)}.
               </p>
             )}
@@ -1336,7 +1336,7 @@ export function PurchaseUnitModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-full bg-[#091C18] hover:bg-[#0D2621] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-full bg-[#101C16] hover:bg-[#192D22] border border-[#263A30] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
               >
                 Annuler
               </button>
@@ -1348,7 +1348,7 @@ export function PurchaseUnitModal({
                     onClose();
                     onOpenDeposit();
                   }}
-                  className="min-h-[44px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0D2621] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer"
+                  className="min-h-[44px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#080F0C] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer"
                 >
                   Recharger
                 </button>
@@ -1356,7 +1356,7 @@ export function PurchaseUnitModal({
                 <button
                   type="submit"
                   disabled={loading || blockedDuplicate}
-                  className="min-h-[44px] rounded-full bg-white hover:bg-[#E6F4EC] text-[#064E3B] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer disabled:opacity-55"
+                  className="min-h-[44px] rounded-full bg-gradient-to-r from-[#079B70] to-[#10B981] hover:opacity-95 text-white text-xs sm:text-sm font-semibold shadow-md transition-all cursor-pointer disabled:opacity-55"
                 >
                   {loading ? 'Activation...' : 'Confirmer'}
                 </button>
@@ -1380,43 +1380,43 @@ export function QuickHelpModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-4 shadow-2xl border border-[#C3DFCF]"
+        className="w-full max-w-md bg-[#14251C] text-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#263A30]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <HelpCircle className="w-5 h-5 text-[#047857]" />
-            <h3 className="text-base font-semibold font-display text-[#0D2621]">
+            <HelpCircle className="w-5 h-5 text-[#10B981]" />
+            <h3 className="text-base font-semibold font-display text-white">
               Guide HELIOS VOLTA
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-full hover:bg-[#101C16] text-[#B5C5BC] hover:text-white flex items-center justify-center cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="space-y-3 text-xs sm:text-sm text-[#374140] leading-relaxed">
+        <div className="space-y-3 text-xs sm:text-sm text-[#B5C5BC] leading-relaxed">
           <p>
-            <strong className="text-[#0D2621]">1. Rechargez votre solde :</strong>{' '}
+            <strong className="text-white">1. Rechargez votre solde :</strong>{' '}
             utilisez Orange Money, Moov Money ou Wave pour approvisionner votre compte dès{' '}
             {formatFCFA(4000)}.
           </p>
           <p>
-            <strong className="text-[#0D2621]">2. Activez une unité solaire :</strong>{' '}
+            <strong className="text-white">2. Activez une unité solaire :</strong>{' '}
             choisissez l’unité adaptée à votre budget et percevez vos revenus toutes les 24h
             pendant 90 jours.
           </p>
           <p>
-            <strong className="text-[#0D2621]">3. Pointage &amp; Parrainage :</strong>{' '}
+            <strong className="text-white">3. Pointage &amp; Parrainage :</strong>{' '}
             validez votre pointage quotidien (+{formatFCFA(DAILY_CHECKIN_REWARD)}/jour) et invitez vos partenaires
             pour recevoir 30 %, 2 % et 1 % sur 3 niveaux.
           </p>
@@ -1463,63 +1463,63 @@ export function InviteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-[#EBF6F0] rounded-3xl p-6 space-y-5 shadow-2xl border border-[#C3DFCF]"
+        className="w-full max-w-md bg-[#14251C] text-white rounded-3xl p-6 space-y-5 shadow-2xl border border-[#263A30]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Share2 className="w-5 h-5 text-[#047857]" />
-            <h3 className="text-base font-semibold font-display text-[#0D2621]">
+            <Share2 className="w-5 h-5 text-[#10B981]" />
+            <h3 className="text-base font-semibold font-display text-white">
               Inviter des partenaires
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full hover:bg-[#CEE6D9] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-full hover:bg-[#101C16] text-[#B5C5BC] hover:text-white flex items-center justify-center cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <p className="text-xs sm:text-sm text-[#52605B] leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#B5C5BC] leading-relaxed">
           Percevez instantanément{' '}
-          <strong className="text-[#0D2621]">{settings.referralRate} %</strong> sur les
-          activations de niveau 1, <strong className="text-[#0D2621]">2 %</strong> au
-          niveau 2 et <strong className="text-[#0D2621]">1 %</strong> au niveau 3.
+          <strong className="text-white">{settings.referralRate} %</strong> sur les
+          activations de niveau 1, <strong className="text-white">2 %</strong> au
+          niveau 2 et <strong className="text-white">1 %</strong> au niveau 3.
         </p>
 
         <div className="space-y-3">
-          <div className="p-3.5 rounded-xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-[#101C16] border border-[#263A30] flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] text-[#52605B]">Code d’invitation</p>
-              <p className="font-mono-num text-base font-semibold text-[#0D2621] truncate">
+              <p className="text-[11px] text-[#B5C5BC]">Code d’invitation</p>
+              <p className="font-mono-num text-base font-semibold text-white truncate">
                 {code}
               </p>
             </div>
             <button
               type="button"
               onClick={() => copyValue(code, 'code', 'Code d’invitation copié !')}
-              className="min-h-[40px] px-4 rounded-xl bg-[#0D2621] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="min-h-[40px] px-4 rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               {copiedKey === 'code' ? (
-                <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
               ) : (
-                <Copy className="w-4 h-4" />
+                <Copy className="w-4 h-4 text-[#10B981]" />
               )}
               <span>{copiedKey === 'code' ? 'Copié' : 'Copier'}</span>
             </button>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-[#101C16] border border-[#263A30] flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] text-[#52605B]">Lien de parrainage</p>
-              <p className="font-mono-num text-xs text-[#182420] truncate">{inviteLink}</p>
+              <p className="text-[11px] text-[#B5C5BC]">Lien de parrainage</p>
+              <p className="font-mono-num text-xs text-white truncate">{inviteLink}</p>
             </div>
             <button
               type="button"

@@ -256,12 +256,12 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#0D2621] text-white flex flex-col items-center justify-center gap-5 p-6">
+      <div className="min-h-screen bg-[#080F0C] text-white flex flex-col items-center justify-center gap-5 p-6">
         <BrandMark light />
-        <div className="w-44 h-1 rounded-full bg-white/15 overflow-hidden">
-          <div className="w-1/2 h-full bg-[#F59E0B] rounded-full animate-pulse" />
+        <div className="w-44 h-1 rounded-full bg-[#14251C] overflow-hidden">
+          <div className="w-1/2 h-full bg-[#10B981] rounded-full animate-pulse" />
         </div>
-        <p className="text-xs text-white/75 tracking-wide">
+        <p className="text-xs text-[#B5C5BC] tracking-wide">
           Ouverture de votre espace HELIOS VOLTA...
         </p>
       </div>
@@ -272,8 +272,8 @@ export default function App() {
     return (
       <>
         {toast && (
-          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-[#0D2621] text-white shadow-lg border border-[#047857]/50 flex items-center gap-2.5 text-xs font-medium">
-            <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-[#14251C] text-white shadow-xl border border-[#079B70]/60 flex items-center gap-2.5 text-xs font-medium">
+            <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
             <span>{toast}</span>
           </div>
         )}
@@ -290,16 +290,16 @@ export default function App() {
   const inviteLink = `${window.location.origin}/?code=${encodeURIComponent(inviteCode)}`;
 
   return (
-    <div className="min-h-screen bg-[#DFEFE6] text-[#10241C] pb-24 md:pb-12">
+    <div className="min-h-screen bg-[#080F0C] text-white pb-24 md:pb-12">
       {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-[#0D2621] text-white shadow-lg border border-[#047857]/50 flex items-center gap-2.5 text-xs font-medium">
-          <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl bg-[#14251C] text-white shadow-xl border border-[#079B70]/60 flex items-center gap-2.5 text-xs font-medium">
+          <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* Clean 3-zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-[#EDF7F2]/95 backdrop-blur-md border-b border-[#C3DFCF]">
+      {/* Clean 3-zone Dark Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#101C16]/95 backdrop-blur-md border-b border-[#263A30]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
@@ -309,12 +309,12 @@ export default function App() {
             }}
             className="text-left focus:outline-none cursor-pointer shrink-0"
           >
-            <BrandMark />
+            <BrandMark light />
           </button>
 
           <nav
             aria-label="Navigation principale"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#52605B]"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#B5C5BC]"
           >
             {[
               { id: 'home' as const, label: 'Accueil' },
@@ -339,8 +339,8 @@ export default function App() {
                   }}
                   className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                     isActive
-                      ? 'text-[#0D2621] border-[#047857]'
-                      : 'border-transparent hover:text-[#0D2621]'
+                      ? 'text-[#10B981] border-[#10B981]'
+                      : 'border-transparent hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -390,18 +390,18 @@ export default function App() {
               : settings.announcement;
 
           return (
-            <main className="rounded-3xl bg-[#0A1310] text-white overflow-hidden border border-[#192F26] shadow-xl pb-4">
+            <main className="rounded-3xl bg-[#101C16] text-white overflow-hidden border border-[#263A30] shadow-xl pb-4">
               {/* Bannière Héro 3D + barre d'actions rapide superposée en bas */}
-              <section className="relative h-60 sm:h-72 md:h-80 bg-[#0D2621]">
+              <section className="relative h-60 sm:h-72 md:h-80 bg-[#14251C]">
                 <ResilientImage
                   src={BRAND_IMAGES.hero}
                   alt="Gamme solaire autonome HELIOS VOLTA"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#07110E] via-[#0D2621]/25 to-black/20" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C] via-[#080F0C]/35 to-black/25" />
 
                 <div className="absolute top-4 left-4 sm:top-5 sm:left-6">
-                  <p className="text-[11px] font-semibold tracking-wider uppercase text-[#34D399]">
+                  <p className="text-[11px] font-semibold tracking-wider uppercase text-[#10B981]">
                     HELIOS VOLTA · Énergie Solaire LFP
                   </p>
                 </div>
@@ -409,7 +409,7 @@ export default function App() {
                 {/* 4 Actions rapides superposées sur le bas du héro */}
                 <div
                   aria-label="Actions rapides"
-                  className="absolute inset-x-0 bottom-0 bg-[#0B1713]/82 backdrop-blur-md border-t border-white/10 grid grid-cols-4"
+                  className="absolute inset-x-0 bottom-0 bg-[#101C16]/88 backdrop-blur-md border-t border-[#263A30] grid grid-cols-4"
                 >
                   {[
                     {
@@ -454,10 +454,10 @@ export default function App() {
               {/* Barre de notification / annonce défilante */}
               <section
                 aria-label="Annonce et activité récente"
-                className="mx-3 sm:mx-5 mt-3 rounded-xl bg-[#0E1B16] border border-[#2A473B] px-3.5 py-2.5 flex items-center gap-3 overflow-hidden"
+                className="mx-3 sm:mx-5 mt-3 rounded-xl bg-[#14251C] border border-[#263A30] px-3.5 py-2.5 flex items-center gap-3 overflow-hidden"
               >
-                <Bell className="w-5 h-5 text-white shrink-0" />
-                <div className="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-xs sm:text-sm text-white/90">
+                <Bell className="w-5 h-5 text-[#10B981] shrink-0" />
+                <div className="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-xs sm:text-sm text-[#B5C5BC]">
                   <div className="hv-marquee-track">
                     <span className="pr-12">{tickerText}</span>
                     <span className="pr-12" aria-hidden="true">
@@ -470,9 +470,9 @@ export default function App() {
               {/* Bloc Aperçu Bento + Bannière Notre mission */}
               <section
                 aria-label="Aperçu financier"
-                className="mx-3 sm:mx-5 mt-3.5 rounded-2xl bg-[#11201A] border border-[#1F372D] overflow-hidden"
+                className="mx-3 sm:mx-5 mt-3.5 rounded-2xl bg-[#14251C] border border-[#263A30] overflow-hidden"
               >
-                <div className="bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981] px-5 py-3">
+                <div className="bg-gradient-to-r from-[#079B70] to-[#10B981] px-5 py-3">
                   <h2 className="text-base sm:text-lg font-semibold font-display text-white">
                     Aperçu
                   </h2>
@@ -484,18 +484,18 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setDepositOpen(true)}
-                      className="relative min-h-[224px] sm:min-h-[260px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                      className="relative min-h-[224px] sm:min-h-[260px] rounded-xl overflow-hidden border border-[#263A30] bg-[#101C16] text-left group cursor-pointer"
                     >
                       <ResilientImage
                         src={BRAND_IMAGES.nomad}
                         alt="Solde HELIOS VOLTA"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/95 via-[#071D15]/55 to-transparent flex flex-col justify-end p-3.5 sm:p-4">
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/95 via-[#080F0C]/55 to-transparent flex flex-col justify-end p-3.5 sm:p-4">
                         <p className="text-[17px] sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
                           {formatFCFA(userProfile.balance)}
                         </p>
-                        <p className="text-xs sm:text-base font-medium text-white/95 mt-1">
+                        <p className="text-xs sm:text-base font-medium text-[#B5C5BC] mt-1">
                           Solde
                         </p>
                       </div>
@@ -506,18 +506,18 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('investments')}
-                        className="relative flex-1 min-h-[106px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                        className="relative flex-1 min-h-[106px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#263A30] bg-[#101C16] text-left group cursor-pointer"
                       >
                         <ResilientImage
                           src={BRAND_IMAGES.hybrid}
                           alt="Cumul des revenus HELIOS VOLTA"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/94 via-[#071D15]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/94 via-[#080F0C]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
                           <p className="text-[15px] sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
                             {formatFCFA(userProfile.totalEarned)}
                           </p>
-                          <p className="text-xs sm:text-sm font-medium text-white/95 mt-1">
+                          <p className="text-xs sm:text-sm font-medium text-[#B5C5BC] mt-1">
                             Cumulé
                           </p>
                         </div>
@@ -526,18 +526,18 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setWithdrawOpen(true)}
-                        className="relative flex-1 min-h-[106px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                        className="relative flex-1 min-h-[106px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#263A30] bg-[#101C16] text-left group cursor-pointer"
                       >
                         <ResilientImage
                           src={BRAND_IMAGES.ultraLfp}
                           alt="Retraits HELIOS VOLTA"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/94 via-[#071D15]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/94 via-[#080F0C]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
                           <p className="text-[15px] sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
                             {formatFCFA(totalWithdrawn)}
                           </p>
-                          <p className="text-xs sm:text-sm font-medium text-white/95 mt-1">
+                          <p className="text-xs sm:text-sm font-medium text-[#B5C5BC] mt-1">
                             Retrait
                           </p>
                         </div>
@@ -549,25 +549,25 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('missions')}
-                    className="relative w-full min-h-[92px] sm:h-28 rounded-xl overflow-hidden border border-[#1F372D] flex items-center justify-between gap-3 px-4 sm:px-6 py-3 text-left group cursor-pointer"
+                    className="relative w-full min-h-[92px] sm:h-28 rounded-xl overflow-hidden border border-[#263A30] flex items-center justify-between gap-3 px-4 sm:px-6 py-3 text-left group cursor-pointer"
                   >
                     <ResilientImage
                       src={BRAND_IMAGES.showroom}
                       alt="Notre mission HELIOS VOLTA"
                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#047857]/92 via-[#065F46]/78 to-[#0B221A]/75" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#079B70]/92 via-[#0A2E21]/82 to-[#080F0C]/85" />
 
                     <div className="relative z-10 min-w-0">
                       <p className="text-base sm:text-xl font-semibold font-display text-white">
                         Notre mission
                       </p>
-                      <p className="text-xs sm:text-sm text-white/90 mt-0.5">
+                      <p className="text-xs sm:text-sm text-[#B5C5BC] mt-0.5">
                         Plus de récompenses
                       </p>
                     </div>
 
-                    <span className="relative z-10 px-5 py-2.5 rounded-xl bg-white text-[#047857] text-xs sm:text-sm font-bold tracking-wide whitespace-nowrap shadow-md group-hover:scale-105 transition-transform shrink-0">
+                    <span className="relative z-10 px-5 py-2.5 rounded-xl bg-[#10B981] text-[#080F0C] text-xs sm:text-sm font-bold tracking-wide whitespace-nowrap shadow-md group-hover:scale-105 transition-transform shrink-0">
                       ALLER
                     </span>
                   </button>
@@ -581,10 +581,10 @@ export default function App() {
           <main className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
-                <h1 className="text-xl sm:text-2xl font-semibold font-display text-[#0D2621]">
+                <h1 className="text-xl sm:text-2xl font-semibold font-display text-white">
                   Catalogue solaire HELIOS VOLTA
                 </h1>
-                <p className="text-xs sm:text-sm text-[#52605B]">
+                <p className="text-xs sm:text-sm text-[#B5C5BC]">
                   Cycles de 90 jours · Versement automatique toutes les 24 heures
                 </p>
               </div>
@@ -592,20 +592,20 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('investments')}
-                  className="min-h-[48px] px-4 py-2 rounded-xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] text-left cursor-pointer"
+                  className="min-h-[48px] px-4 py-2 rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-left cursor-pointer transition-colors"
                 >
-                  <span className="block text-[11px] text-[#52605B]">Mes unités</span>
-                  <span className="font-mono-num text-sm font-semibold text-[#0D2621]">
+                  <span className="block text-[11px] text-[#B5C5BC]">Mes unités</span>
+                  <span className="font-mono-num text-sm font-semibold text-white">
                     {activeContractsCount} active(s)
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('investments')}
-                  className="min-h-[48px] px-4 py-2 rounded-xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] text-left cursor-pointer"
+                  className="min-h-[48px] px-4 py-2 rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-left cursor-pointer transition-colors"
                 >
-                  <span className="block text-[11px] text-[#52605B]">Mes revenus</span>
-                  <span className="font-mono-num text-sm font-semibold text-[#047857]">
+                  <span className="block text-[11px] text-[#B5C5BC]">Mes revenus</span>
+                  <span className="font-mono-num text-sm font-semibold text-[#10B981]">
                     {formatFCFA(userProfile.totalEarned)}
                   </span>
                 </button>
@@ -621,10 +621,10 @@ export default function App() {
                 return (
                   <article
                     key={unit.id}
-                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-2xs"
+                    className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-md"
                   >
                     <div className="flex items-center gap-3.5">
-                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#D6EBE0] shrink-0">
+                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#101C16] border border-[#263A30] shrink-0">
                         <ResilientImage
                           src={unit.imageUrl}
                           alt={unit.title}
@@ -632,38 +632,38 @@ export default function App() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-base sm:text-lg font-semibold font-display text-[#0D2621] leading-snug">
+                        <h2 className="text-base sm:text-lg font-semibold font-display text-white leading-snug">
                           {unit.title}
                         </h2>
-                        <p className="text-xs text-[#52605B] mt-1 leading-relaxed">
+                        <p className="text-xs text-[#B5C5BC] mt-1 leading-relaxed">
                           {unit.category} · {unit.location}
                         </p>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#D2E8DC] space-y-2 text-xs sm:text-sm">
+                    <div className="pt-3 border-t border-[#263A30] space-y-2 text-xs sm:text-sm">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#52605B]">Prix unitaire</span>
-                        <span className="font-mono-num font-semibold text-[#0D2621] whitespace-nowrap">
+                        <span className="text-[#B5C5BC]">Prix unitaire</span>
+                        <span className="font-mono-num font-semibold text-white whitespace-nowrap">
                           {formatFCFA(unit.minInvestment)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#52605B]">Durée du cycle</span>
-                        <span className="font-mono-num text-[#182420] whitespace-nowrap">
+                        <span className="text-[#B5C5BC]">Durée du cycle</span>
+                        <span className="font-mono-num text-white whitespace-nowrap">
                           {duration} jours
                           {own && own.activeCount > 0 ? ` (×${own.activeCount})` : ''}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#52605B]">Revenu quotidien</span>
-                        <span className="font-mono-num font-semibold text-[#047857] whitespace-nowrap">
+                        <span className="text-[#B5C5BC]">Revenu quotidien</span>
+                        <span className="font-mono-num font-semibold text-[#10B981] whitespace-nowrap">
                           +{formatFCFA(daily)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#52605B]">Revenu total</span>
-                        <span className="font-mono-num font-semibold text-[#B45309] whitespace-nowrap">
+                        <span className="text-[#B5C5BC]">Revenu total</span>
+                        <span className="font-mono-num font-semibold text-[#FCD34D] whitespace-nowrap">
                           {formatFCFA(totalCycle)}
                         </span>
                       </div>
@@ -681,7 +681,7 @@ export default function App() {
                         Activer cette unité
                       </button>
                     ) : (
-                      <span className="min-h-[44px] flex items-center justify-center rounded-xl bg-[#D6EBE0] text-xs font-medium text-[#52605B]">
+                      <span className="min-h-[44px] flex items-center justify-center rounded-xl bg-[#101C16] border border-[#263A30] text-xs font-medium text-[#B5C5BC]">
                         Bientôt disponible
                       </span>
                     )}
@@ -694,39 +694,39 @@ export default function App() {
 
         {activeTab === 'investments' && (
           <main className="space-y-5">
-            <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
+            <div className="rounded-2xl bg-[#101C16] border border-[#263A30] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setActiveTab('projects')}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-[#14251C] cursor-pointer"
                 aria-label="Retour au catalogue"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h1 className="text-base font-semibold font-display text-[#0D2621]">
+              <h1 className="text-base font-semibold font-display text-white">
                 Mes unités solaires
               </h1>
               <div className="w-11" />
             </div>
 
             <section className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl bg-[#0D2621] text-white p-5 text-center">
-                <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-[#F59E0B]">
+              <div className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 text-center">
+                <p className="text-2xl sm:text-3xl font-mono-num font-semibold text-[#10B981]">
                   {activeContractsCount}
                 </p>
-                <p className="text-xs text-white/80 mt-1">Unités actives</p>
+                <p className="text-xs text-[#B5C5BC] mt-1">Unités actives</p>
               </div>
-              <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 text-center">
-                <p className="text-xl sm:text-3xl font-mono-num font-semibold text-[#047857]">
+              <div className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 text-center">
+                <p className="text-xl sm:text-3xl font-mono-num font-semibold text-white">
                   {formatFCFA(userProfile.totalEarned)}
                 </p>
-                <p className="text-xs text-[#52605B] mt-1">Revenus cumulés</p>
+                <p className="text-xs text-[#B5C5BC] mt-1">Revenus cumulés</p>
               </div>
             </section>
 
             {enrichedContracts.length === 0 ? (
-              <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] py-14 px-6 text-center space-y-4">
-                <p className="text-sm text-[#52605B]">
+              <section className="rounded-2xl bg-[#14251C] border border-[#263A30] py-14 px-6 text-center space-y-4">
+                <p className="text-sm text-[#B5C5BC]">
                   Vous n’avez pas encore activé d’unité solaire.
                 </p>
                 <button
@@ -745,9 +745,9 @@ export default function App() {
                   return (
                     <article
                       key={inv.id}
-                      className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 flex items-center gap-4"
+                      className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 flex items-center gap-4"
                     >
-                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#D6EBE0] shrink-0">
+                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#101C16] border border-[#263A30] shrink-0">
                         <ResilientImage
                           src={sourceUnit?.imageUrl || BRAND_IMAGES.nomad}
                           alt={inv.projectTitle}
@@ -756,39 +756,39 @@ export default function App() {
                       </div>
                       <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <h2 className="text-sm sm:text-base font-semibold text-[#0D2621] truncate">
+                          <h2 className="text-sm sm:text-base font-semibold text-white truncate">
                             {inv.projectTitle}
                           </h2>
                           <span
                             className={`text-xs font-medium shrink-0 ${
-                              metrics.isExpired ? 'text-[#52605B]' : 'text-[#047857]'
+                              metrics.isExpired ? 'text-[#B5C5BC]' : 'text-[#10B981]'
                             }`}
                           >
                             {metrics.displayStatus}
                           </span>
                         </div>
-                        <div className="space-y-0.5 text-xs text-[#374140]">
+                        <div className="space-y-0.5 text-xs text-[#B5C5BC]">
                           <p>
                             Prix :{' '}
-                            <span className="font-mono-num font-semibold">
+                            <span className="font-mono-num font-semibold text-white">
                               {formatFCFA(inv.amount)}
                             </span>
                           </p>
                           <p>
                             Revenu quotidien :{' '}
-                            <span className="font-mono-num font-semibold text-[#047857]">
+                            <span className="font-mono-num font-semibold text-[#10B981]">
                               +{formatFCFA(metrics.dailyIncome)}
                             </span>
                           </p>
                           <p>
                             Durée restante :{' '}
-                            <span className="font-mono-num">
+                            <span className="font-mono-num text-white">
                               {metrics.daysRemaining} / {metrics.durationDays} jours
                             </span>
                           </p>
                           <p>
                             Cumulé :{' '}
-                            <span className="font-mono-num font-semibold text-[#B45309]">
+                            <span className="font-mono-num font-semibold text-[#FCD34D]">
                               {formatFCFA(metrics.totalEarnedSoFar)}
                             </span>
                           </p>
@@ -816,30 +816,30 @@ export default function App() {
 
         {activeTab === 'missions' && (
           <main className="space-y-4">
-            <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
+            <div className="rounded-2xl bg-[#101C16] border border-[#263A30] px-4 py-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setActiveTab('home')}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-[#14251C] cursor-pointer"
                 aria-label="Retour"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h1 className="text-base font-semibold font-display text-[#0D2621]">
+              <h1 className="text-base font-semibold font-display text-white">
                 Centre des missions
               </h1>
               <div className="w-11" />
             </div>
 
-            <section className="rounded-2xl bg-[#0D2621] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <section className="rounded-2xl bg-gradient-to-br from-[#101C16] via-[#14251C] to-[#0B2E22] border border-[#263A30] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5 max-w-lg">
-                <p className="text-xs font-medium text-[#F59E0B]">
+                <p className="text-xs font-medium text-[#10B981]">
                   Programme partenaires · Niveau 1
                 </p>
-                <h2 className="text-2xl font-semibold font-display">
+                <h2 className="text-2xl font-semibold font-display text-white">
                   Débloquez vos primes de parrainage
                 </h2>
-                <p className="text-xs sm:text-sm text-white/80">
+                <p className="text-xs sm:text-sm text-[#B5C5BC]">
                   Vous comptez actuellement{' '}
                   <strong className="font-mono-num text-white">
                     {level1InvestorsCount}
@@ -847,7 +847,7 @@ export default function App() {
                   partenaire(s) actif(s) de niveau 1.
                 </p>
               </div>
-              <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden bg-[#13382F] shrink-0">
+              <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden bg-[#101C16] border border-[#263A30] shrink-0">
                 <ResilientImage
                   src={BRAND_IMAGES.showroom}
                   alt="Showroom HELIOS VOLTA"
@@ -865,40 +865,40 @@ export default function App() {
                 return (
                   <article
                     key={mission.id}
-                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 space-y-4"
+                    className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 space-y-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#D6EBE0] text-[#047857] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#101C16] border border-[#263A30] text-[#10B981] flex items-center justify-center shrink-0">
                           <Award className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="text-base font-semibold text-[#0D2621]">
+                          <h3 className="text-base font-semibold text-white">
                             {mission.title}
                           </h3>
-                          <p className="text-xs text-[#52605B] mt-0.5">
+                          <p className="text-xs text-[#B5C5BC] mt-0.5">
                             {mission.description}
                           </p>
                         </div>
                       </div>
-                      <span className="font-mono-num text-sm font-semibold text-[#B45309] whitespace-nowrap">
+                      <span className="font-mono-num text-sm font-semibold text-[#FCD34D] whitespace-nowrap">
                         +{formatFCFA(mission.reward)}
                       </span>
                     </div>
 
                     <div className="space-y-2">
-                      <div className="h-2 w-full rounded-full bg-[#D6EBE0] overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#101C16] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#047857] transition-all duration-300"
+                          className="h-full rounded-full bg-gradient-to-r from-[#079B70] to-[#10B981] transition-all duration-300"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-mono-num text-[#52605B]">
+                        <span className="text-xs font-mono-num text-[#B5C5BC]">
                           {progress} / {mission.target} partenaires
                         </span>
                         {claimed ? (
-                          <span className="text-xs font-medium text-[#047857]">
+                          <span className="text-xs font-medium text-[#10B981]">
                             Réclamé ✓
                           </span>
                         ) : ready ? (
@@ -916,7 +916,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => setInviteOpen(true)}
-                            className="min-h-[38px] px-4 rounded-xl bg-[#D6EBE0] hover:bg-[#CEE6D9] text-xs font-medium text-[#182420] cursor-pointer"
+                            className="min-h-[38px] px-4 rounded-xl bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-xs font-medium text-white cursor-pointer transition-colors"
                           >
                             Inviter
                           </button>
@@ -950,22 +950,22 @@ export default function App() {
           <main className="space-y-4">
             {showTeamDetails ? (
               <section className="space-y-3">
-                <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
+                <div className="rounded-2xl bg-[#101C16] border border-[#263A30] px-4 py-3 flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setShowTeamDetails(false)}
-                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-[#14251C] cursor-pointer"
                     aria-label="Retour"
                   >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
-                  <h1 className="text-base font-semibold font-display text-[#0D2621]">
+                  <h1 className="text-base font-semibold font-display text-white">
                     Détails de l’équipe
                   </h1>
                   <div className="w-11" />
                 </div>
 
-                <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] grid grid-cols-3 overflow-hidden">
+                <div className="rounded-2xl bg-[#14251C] border border-[#263A30] grid grid-cols-3 overflow-hidden">
                   {([1, 2, 3] as const).map((lv) => {
                     const list = teamStats[lv];
                     const activeCount = list.filter(
@@ -979,8 +979,8 @@ export default function App() {
                         onClick={() => setTeamLevelTab(lv)}
                         className={`min-h-[58px] py-2.5 px-2 flex flex-col items-center justify-center border-b-2 transition-colors cursor-pointer ${
                           selected
-                            ? 'border-[#047857] text-[#0D2621]'
-                            : 'border-transparent text-[#52605B]'
+                            ? 'border-[#10B981] text-[#10B981] bg-[#101C16]/60'
+                            : 'border-transparent text-[#B5C5BC] hover:text-white'
                         }`}
                       >
                         <span className="font-mono-num text-sm font-semibold">
@@ -994,9 +994,9 @@ export default function App() {
                   })}
                 </div>
 
-                <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] divide-y divide-[#D2E8DC]">
+                <div className="rounded-2xl bg-[#14251C] border border-[#263A30] divide-y divide-[#263A30]">
                   {teamStats[teamLevelTab].length === 0 ? (
-                    <p className="py-10 text-center text-xs text-[#52605B]">
+                    <p className="py-10 text-center text-xs text-[#B5C5BC]">
                       Aucun membre enregistré à ce niveau.
                     </p>
                   ) : (
@@ -1006,19 +1006,19 @@ export default function App() {
                         className="px-4 py-3.5 flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-full bg-[#D6EBE0] text-[#047857] flex items-center justify-center font-mono-num text-xs font-semibold shrink-0">
+                          <div className="w-10 h-10 rounded-full bg-[#101C16] border border-[#263A30] text-[#10B981] flex items-center justify-center font-mono-num text-xs font-semibold shrink-0">
                             LV{teamLevelTab}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-mono-num font-medium text-[#182420] truncate">
+                            <p className="text-xs sm:text-sm font-mono-num font-medium text-white truncate">
                               {maskPhoneNumber(member.referredName)}
                             </p>
-                            <p className="text-[11px] text-[#52605B] truncate">
+                            <p className="text-[11px] text-[#B5C5BC] truncate">
                               {formatShortDate(member.createdAt)}
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono-num text-xs sm:text-sm font-semibold text-[#047857] shrink-0">
+                        <span className="font-mono-num text-xs sm:text-sm font-semibold text-[#10B981] shrink-0">
                           +{formatFCFA(member.commissionEarned)}
                         </span>
                       </div>
@@ -1028,14 +1028,14 @@ export default function App() {
               </section>
             ) : (
               <>
-                <section className="rounded-3xl bg-[#EBF6F0] border border-[#C3DFCF] overflow-hidden">
-                  <div className="relative h-52 sm:h-64 bg-[#0D2621]">
+                <section className="rounded-3xl bg-[#14251C] border border-[#263A30] overflow-hidden">
+                  <div className="relative h-52 sm:h-64 bg-[#101C16]">
                     <ResilientImage
                       src={BRAND_IMAGES.hero}
                       alt="Réseau d'équipe HELIOS VOLTA"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0D2621]/95 via-[#0D2621]/40 to-transparent flex items-end p-6">
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/95 via-[#080F0C]/45 to-transparent flex items-end p-6">
                       <h1 className="text-2xl sm:text-3xl font-semibold font-display text-white">
                         Développez votre équipe
                       </h1>
@@ -1044,23 +1044,23 @@ export default function App() {
 
                   <div className="p-5 sm:p-6 space-y-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#047857]">
+                      <span className="text-sm font-semibold text-[#10B981]">
                         Partagez en un clic
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowTeamDetails(true)}
-                        className="text-xs sm:text-sm font-medium text-[#B45309] underline cursor-pointer"
+                        className="text-xs sm:text-sm font-medium text-[#FCD34D] underline cursor-pointer"
                       >
                         Détails de l’équipe &gt;
                       </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="p-4 rounded-2xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
+                      <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-xs text-[#52605B]">Code d’invitation</p>
-                          <p className="font-mono-num text-base font-semibold text-[#0D2621] truncate">
+                          <p className="text-xs text-[#B5C5BC]">Code d’invitation</p>
+                          <p className="font-mono-num text-base font-semibold text-white truncate">
                             {inviteCode}
                           </p>
                         </div>
@@ -1077,10 +1077,10 @@ export default function App() {
                         </button>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-[#D6EBE0] border border-[#C3DFCF] flex items-center justify-between gap-3">
+                      <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-xs text-[#52605B]">Lien d’invitation</p>
-                          <p className="font-mono-num text-xs text-[#182420] truncate">
+                          <p className="text-xs text-[#B5C5BC]">Lien d’invitation</p>
+                          <p className="font-mono-num text-xs text-white truncate">
                             {inviteLink}
                           </p>
                         </div>
@@ -1104,28 +1104,28 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setShowTeamDetails(true)}
-                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] p-5 text-center cursor-pointer transition-colors"
+                    className="rounded-2xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] p-5 text-center cursor-pointer transition-colors"
                   >
-                    <p className="text-2xl font-mono-num font-semibold text-[#0D2621]">
+                    <p className="text-2xl font-mono-num font-semibold text-white">
                       {teamStats.totalUsers}
                     </p>
-                    <p className="text-xs text-[#52605B] mt-1">Total des membres &gt;</p>
+                    <p className="text-xs text-[#B5C5BC] mt-1">Total des membres &gt;</p>
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowTeamDetails(true)}
-                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] hover:border-[#047857] p-5 text-center cursor-pointer transition-colors"
+                    className="rounded-2xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] p-5 text-center cursor-pointer transition-colors"
                   >
-                    <p className="text-xl sm:text-2xl font-mono-num font-semibold text-[#047857]">
+                    <p className="text-xl sm:text-2xl font-mono-num font-semibold text-[#10B981]">
                       {formatFCFA(teamStats.totalRevenue)}
                     </p>
-                    <p className="text-xs text-[#52605B] mt-1">
+                    <p className="text-xs text-[#B5C5BC] mt-1">
                       Total des récompenses &gt;
                     </p>
                   </button>
                 </section>
 
-                <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] divide-y divide-[#D2E8DC]">
+                <section className="rounded-2xl bg-[#14251C] border border-[#263A30] divide-y divide-[#263A30] overflow-hidden">
                   {[
                     {
                       level: 1 as const,
@@ -1153,46 +1153,46 @@ export default function App() {
                         setTeamLevelTab(row.level);
                         setShowTeamDetails(true);
                       }}
-                      className="w-full px-3.5 sm:px-5 py-4 grid grid-cols-[44px_1fr_1fr_1.35fr] items-center text-center gap-2 hover:bg-[#CEE6D9] transition-colors cursor-pointer"
+                      className="w-full px-3.5 sm:px-5 py-4 grid grid-cols-[44px_1fr_1fr_1.35fr] items-center text-center gap-2 hover:bg-[#192D22] transition-colors cursor-pointer"
                     >
                       <div className="text-left">
-                        <span className="text-sm sm:text-lg font-semibold text-[#047857]">
+                        <span className="text-sm sm:text-lg font-semibold text-[#10B981]">
                           LV{row.level}
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-[#182420]">
+                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-white">
                           {row.rate}
                         </p>
-                        <p className="text-[11px] text-[#52605B]">Commission</p>
+                        <p className="text-[11px] text-[#B5C5BC]">Commission</p>
                       </div>
                       <div className="min-w-0">
-                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-[#182420]">
+                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-white">
                           {row.users}
                         </p>
-                        <p className="text-[11px] text-[#52605B]">Membres</p>
+                        <p className="text-[11px] text-[#B5C5BC]">Membres</p>
                       </div>
                       <div className="min-w-0 text-right sm:text-center">
-                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-[#0D2621] whitespace-nowrap">
+                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-[#10B981] whitespace-nowrap">
                           {formatFCFA(row.revenue)}
                         </p>
-                        <p className="text-[11px] text-[#52605B]">Récompense</p>
+                        <p className="text-[11px] text-[#B5C5BC]">Récompense</p>
                       </div>
                     </button>
                   ))}
                 </section>
 
-                <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 space-y-2 text-xs sm:text-sm text-[#52605B] leading-relaxed">
+                <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 space-y-2 text-xs sm:text-sm text-[#B5C5BC] leading-relaxed">
                   <p>
                     Lorsque vos partenaires invités activent une unité solaire, vous
                     recevez instantanément{' '}
-                    <strong className="text-[#0D2621]">{settings.referralRate} %</strong>{' '}
+                    <strong className="text-white">{settings.referralRate} %</strong>{' '}
                     au niveau 1.
                   </p>
                   <p>
-                    Vous percevez <strong className="text-[#0D2621]">2 %</strong> sur
+                    Vous percevez <strong className="text-white">2 %</strong> sur
                     l’activité du niveau 2 et{' '}
-                    <strong className="text-[#0D2621]">1 %</strong> au niveau 3,
+                    <strong className="text-white">1 %</strong> au niveau 3,
                     immédiatement retirables.
                   </p>
                 </section>
@@ -1253,10 +1253,10 @@ export default function App() {
         )}
       </div>
 
-      {/* Mobile Thumb-Zone Bottom Bar (<= 15% mobile height) */}
+      {/* Mobile Thumb-Zone Bottom Bar */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#EDF7F2]/95 backdrop-blur-md border-t border-[#C3DFCF] pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#101C16]/95 backdrop-blur-md border-t border-[#263A30] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="h-[60px] grid grid-cols-4 items-center px-2">
           {[
@@ -1281,8 +1281,8 @@ export default function App() {
                   if (tab.id === 'account') setAccountSubView('menu');
                   if (tab.id === 'team') setShowTeamDetails(false);
                 }}
-                className={`h-full flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                  active ? 'text-[#047857]' : 'text-[#687570]'
+                className={`h-full flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  active ? 'text-[#10B981]' : 'text-[#B5C5BC] hover:text-white'
                 }`}
               >
                 <Icon className="w-5 h-5" />
