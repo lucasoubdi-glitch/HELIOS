@@ -21,6 +21,7 @@ import type {
   UnitContract,
   UserProfile,
 } from '../types';
+import { classifyRevenueTransaction } from './historyUtils';
 import { supabase } from './supabase';
 
 export function isSchemaMissingError(err: { code?: string; message?: string } | null | undefined): boolean {
@@ -525,6 +526,54 @@ export async function fetchUserWorkspace(userUid: string): Promise<{
     referrals: (refRes.data || []).map((r) => mapReferralRow(r as Record<string, unknown>)),
     level1InvestorsCount: Number(missionData.level1_investors || 0),
   };
+}
+
+export async function fetchUserDeposits(userUid: string): Promise<TransactionRecord[]> {
+  if (!supabase || !userUid) return [];
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('user_id', userUid)
+    .eq('type', 'deposit')
+    .order('created_at', { ascending: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return (data || [])
+    .map((r) => mapTransactionRow(r as Record<string, unknown>))
+    .filter((tx) => tx.userId === userUid && tx.type === 'deposit');
+}
+
+export async function fetchUserWithdrawals(userUid: string): Promise<TransactionRecord[]> {
+  if (!supabase || !userUid) return [];
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('user_id', userUid)
+    .eq('type', 'withdrawal')
+    .order('created_at', { ascending: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return (data || [])
+    .map((r) => mapTransactionRow(r as Record<string, unknown>))
+    .filter((tx) => tx.userId === userUid && tx.type === 'withdrawal');
+}
+
+export async function fetchUserRevenues(userUid: string): Promise<TransactionRecord[]> {
+  if (!supabase || !userUid) return [];
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('user_id', userUid)
+    .in('type', ['checkin', 'credit', 'referral'])
+    .order('created_at', { ascending: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return (data || [])
+    .map((r) => mapTransactionRow(r as Record<string, unknown>))
+    .filter((tx) => tx.userId === userUid && classifyRevenueTransaction(tx) !== null);
 }
 
 export async function fetchAdminWorkspace(): Promise<{

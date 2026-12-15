@@ -9,7 +9,6 @@ import {
   CreditCard,
   Headphones,
   Home,
-  Package,
   Shield,
   SunMedium,
   User,
@@ -29,6 +28,7 @@ import {
   getUnitDailyIncome,
   maskPhoneNumber,
 } from './constants';
+import type { HistorySectionTab } from './lib/historyUtils';
 import type { AccountSubView, SolarUnit, TabId } from './types';
 import { useHeliosStore } from './store/useHeliosStore';
 import { AuthScreen } from './components/AuthScreen';
@@ -96,7 +96,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [accountSubView, setAccountSubView] = useState<AccountSubView>('menu');
-  const [historyFilter, setHistoryFilter] = useState('all');
+  const [historyFilter, setHistoryFilter] = useState<HistorySectionTab>('revenues');
 
   // Team detail state
   const [showTeamDetails, setShowTeamDetails] = useState(false);
@@ -323,7 +323,7 @@ export default function App() {
 
       {/* Clean 3-zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-[#EDF7F2]/95 backdrop-blur-md border-b border-[#C3DFCF]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
             onClick={() => {
@@ -507,18 +507,18 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setDepositOpen(true)}
-                      className="relative min-h-[228px] sm:min-h-[260px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                      className="relative min-h-[224px] sm:min-h-[260px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
                     >
                       <ResilientImage
                         src={BRAND_IMAGES.nomad}
                         alt="Solde HELIOS VOLTA"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/92 via-[#071D15]/45 to-transparent flex flex-col justify-end p-4">
-                        <p className="text-xl sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/95 via-[#071D15]/55 to-transparent flex flex-col justify-end p-3.5 sm:p-4">
+                        <p className="text-[17px] sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
                           {formatFCFA(userProfile.balance)}
                         </p>
-                        <p className="text-sm sm:text-base font-medium text-white/95 mt-1">
+                        <p className="text-xs sm:text-base font-medium text-white/95 mt-1">
                           Solde
                         </p>
                       </div>
@@ -529,15 +529,15 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setActiveTab('investments')}
-                        className="relative flex-1 min-h-[108px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                        className="relative flex-1 min-h-[106px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
                       >
                         <ResilientImage
                           src={BRAND_IMAGES.hybrid}
                           alt="Cumul des revenus HELIOS VOLTA"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/90 via-[#071D15]/50 to-black/20 flex flex-col justify-end p-3.5 sm:p-4">
-                          <p className="text-lg sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/94 via-[#071D15]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
+                          <p className="text-[15px] sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
                             {formatFCFA(userProfile.totalEarned)}
                           </p>
                           <p className="text-xs sm:text-sm font-medium text-white/95 mt-1">
@@ -549,15 +549,15 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setWithdrawOpen(true)}
-                        className="relative flex-1 min-h-[108px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
+                        className="relative flex-1 min-h-[106px] sm:min-h-[124px] rounded-xl overflow-hidden border border-[#1F372D] bg-[#0D2621] text-left group cursor-pointer"
                       >
                         <ResilientImage
                           src={BRAND_IMAGES.ultraLfp}
                           alt="Retraits HELIOS VOLTA"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/90 via-[#071D15]/50 to-black/20 flex flex-col justify-end p-3.5 sm:p-4">
-                          <p className="text-lg sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#04100C]/94 via-[#071D15]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
+                          <p className="text-[15px] sm:text-2xl font-mono-num font-bold text-white leading-tight break-words">
                             {formatFCFA(totalWithdrawn)}
                           </p>
                           <p className="text-xs sm:text-sm font-medium text-white/95 mt-1">
@@ -572,7 +572,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('missions')}
-                    className="relative w-full h-24 sm:h-28 rounded-xl overflow-hidden border border-[#1F372D] flex items-center justify-between gap-3 px-4 sm:px-6 text-left group cursor-pointer"
+                    className="relative w-full min-h-[92px] sm:h-28 rounded-xl overflow-hidden border border-[#1F372D] flex items-center justify-between gap-3 px-4 sm:px-6 py-3 text-left group cursor-pointer"
                   >
                     <ResilientImage
                       src={BRAND_IMAGES.showroom}
@@ -582,7 +582,7 @@ export default function App() {
                     <div className="absolute inset-0 bg-gradient-to-r from-[#047857]/92 via-[#065F46]/78 to-[#0B221A]/75" />
 
                     <div className="relative z-10 min-w-0">
-                      <p className="text-lg sm:text-xl font-semibold font-display text-white">
+                      <p className="text-base sm:text-xl font-semibold font-display text-white">
                         Notre mission
                       </p>
                       <p className="text-xs sm:text-sm text-white/90 mt-0.5">
@@ -590,7 +590,7 @@ export default function App() {
                       </p>
                     </div>
 
-                    <span className="relative z-10 px-6 py-2.5 rounded-xl bg-white text-[#047857] text-xs sm:text-sm font-bold tracking-wide shadow-md group-hover:scale-105 transition-transform shrink-0">
+                    <span className="relative z-10 px-5 py-2.5 rounded-xl bg-white text-[#047857] text-xs sm:text-sm font-bold tracking-wide whitespace-nowrap shadow-md group-hover:scale-105 transition-transform shrink-0">
                       ALLER
                     </span>
                   </button>
@@ -644,72 +644,70 @@ export default function App() {
                 return (
                   <article
                     key={unit.id}
-                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 flex items-stretch justify-between gap-4"
+                    className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-2xs"
                   >
-                    <div className="flex-1 min-w-0 flex flex-col justify-between space-y-3">
-                      <div>
-                        <h2 className="text-base sm:text-lg font-semibold font-display text-[#0D2621]">
-                          {unit.title}
-                        </h2>
-                        <p className="text-xs text-[#52605B] mt-0.5">
-                          {unit.category} · {unit.location}
-                        </p>
-                      </div>
-
-                      <div className="space-y-1.5 text-xs sm:text-sm">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#52605B]">Prix unitaire</span>
-                          <span className="font-mono-num font-semibold text-[#0D2621]">
-                            {formatFCFA(unit.minInvestment)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#52605B]">Durée du cycle</span>
-                          <span className="font-mono-num text-[#182420]">
-                            {duration} jours
-                            {own && own.activeCount > 0 ? ` (×${own.activeCount})` : ''}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#52605B]">Revenu quotidien</span>
-                          <span className="font-mono-num font-semibold text-[#047857]">
-                            +{formatFCFA(daily)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#52605B]">Revenu total</span>
-                          <span className="font-mono-num font-semibold text-[#B45309]">
-                            {formatFCFA(totalCycle)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="w-28 sm:w-36 shrink-0 flex flex-col justify-between gap-3">
-                      <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden bg-[#D6EBE0]">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#D6EBE0] shrink-0">
                         <ResilientImage
                           src={unit.imageUrl}
                           alt={unit.title}
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      {unit.status === 'active' ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedUnit(unit);
-                            setPurchaseOpen(true);
-                          }}
-                          className="min-h-[42px] w-full hv-primary-btn text-xs sm:text-sm font-semibold cursor-pointer"
-                        >
-                          Activer
-                        </button>
-                      ) : (
-                        <span className="min-h-[42px] flex items-center justify-center text-xs text-[#52605B]">
-                          Bientôt disponible
-                        </span>
-                      )}
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-base sm:text-lg font-semibold font-display text-[#0D2621] leading-snug">
+                          {unit.title}
+                        </h2>
+                        <p className="text-xs text-[#52605B] mt-1 leading-relaxed">
+                          {unit.category} · {unit.location}
+                        </p>
+                      </div>
                     </div>
+
+                    <div className="pt-3 border-t border-[#D2E8DC] space-y-2 text-xs sm:text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#52605B]">Prix unitaire</span>
+                        <span className="font-mono-num font-semibold text-[#0D2621] whitespace-nowrap">
+                          {formatFCFA(unit.minInvestment)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#52605B]">Durée du cycle</span>
+                        <span className="font-mono-num text-[#182420] whitespace-nowrap">
+                          {duration} jours
+                          {own && own.activeCount > 0 ? ` (×${own.activeCount})` : ''}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#52605B]">Revenu quotidien</span>
+                        <span className="font-mono-num font-semibold text-[#047857] whitespace-nowrap">
+                          +{formatFCFA(daily)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#52605B]">Revenu total</span>
+                        <span className="font-mono-num font-semibold text-[#B45309] whitespace-nowrap">
+                          {formatFCFA(totalCycle)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {unit.status === 'active' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedUnit(unit);
+                          setPurchaseOpen(true);
+                        }}
+                        className="min-h-[44px] w-full hv-primary-btn text-xs sm:text-sm font-semibold cursor-pointer"
+                      >
+                        Activer cette unité
+                      </button>
+                    ) : (
+                      <span className="min-h-[44px] flex items-center justify-center rounded-xl bg-[#D6EBE0] text-xs font-medium text-[#52605B]">
+                        Bientôt disponible
+                      </span>
+                    )}
                   </article>
                 );
               })}
@@ -1252,27 +1250,27 @@ export default function App() {
                         setTeamLevelTab(row.level);
                         setShowTeamDetails(true);
                       }}
-                      className="w-full px-5 py-4 grid grid-cols-12 items-center text-center gap-2 hover:bg-[#CEE6D9] transition-colors cursor-pointer"
+                      className="w-full px-3.5 sm:px-5 py-4 grid grid-cols-[44px_1fr_1fr_1.35fr] items-center text-center gap-2 hover:bg-[#CEE6D9] transition-colors cursor-pointer"
                     >
-                      <div className="col-span-2 text-left">
-                        <span className="text-base sm:text-lg font-semibold text-[#047857]">
+                      <div className="text-left">
+                        <span className="text-sm sm:text-lg font-semibold text-[#047857]">
                           LV{row.level}
                         </span>
                       </div>
-                      <div className="col-span-3">
-                        <p className="font-mono-num text-sm font-semibold text-[#182420]">
+                      <div className="min-w-0">
+                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-[#182420]">
                           {row.rate}
                         </p>
                         <p className="text-[11px] text-[#52605B]">Commission</p>
                       </div>
-                      <div className="col-span-3">
-                        <p className="font-mono-num text-sm font-semibold text-[#182420]">
+                      <div className="min-w-0">
+                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-[#182420]">
                           {row.users}
                         </p>
                         <p className="text-[11px] text-[#52605B]">Membres</p>
                       </div>
-                      <div className="col-span-4">
-                        <p className="font-mono-num text-sm font-semibold text-[#0D2621]">
+                      <div className="min-w-0 text-right sm:text-center">
+                        <p className="font-mono-num text-xs sm:text-sm font-semibold text-[#0D2621] whitespace-nowrap">
                           {formatFCFA(row.revenue)}
                         </p>
                         <p className="text-[11px] text-[#52605B]">Récompense</p>
@@ -1355,9 +1353,9 @@ export default function App() {
       {/* Mobile Thumb-Zone Bottom Bar (<= 15% mobile height) */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#EDF7F2]/95 backdrop-blur-md border-t border-[#C3DFCF]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#EDF7F2]/95 backdrop-blur-md border-t border-[#C3DFCF] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="h-16 grid grid-cols-4 items-center px-2">
+        <div className="h-[60px] grid grid-cols-4 items-center px-2">
           {[
             { id: 'home' as const, label: 'Accueil', icon: Home },
             { id: 'projects' as const, label: 'Catalogue', icon: SunMedium },
@@ -1399,6 +1397,7 @@ export default function App() {
         isOpen={depositOpen}
         onClose={() => setDepositOpen(false)}
         userProfile={userProfile}
+        transactions={transactions}
         settings={settings}
         onInitiateAutoDeposit={initiateAutoDeposit}
         onConfirmAutoDepositOtp={confirmAutoDepositOtp}
@@ -1411,17 +1410,13 @@ export default function App() {
         isOpen={withdrawOpen}
         onClose={() => setWithdrawOpen(false)}
         userProfile={userProfile}
+        transactions={transactions}
         withdrawalBlockReason={withdrawalBlockReason}
         settings={settings}
         onSubmitWithdraw={submitWithdrawal}
         onSaveWithdrawalAccount={updateWithdrawalAccount}
         onGoToProducts={() => setActiveTab('projects')}
         onGoToTeam={() => setActiveTab('team')}
-        onOpenHistory={() => {
-          setActiveTab('account');
-          setHistoryFilter('withdrawal');
-          setAccountSubView('history');
-        }}
       />
 
       <PurchaseUnitModal

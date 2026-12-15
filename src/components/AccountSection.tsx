@@ -23,10 +23,9 @@ import {
   BRAND_IMAGES,
   SUPPORT_CHANNELS,
   formatFCFA,
-  formatShortDate,
-  getTransactionTypeLabel,
   hasLinkedWithdrawalWallet,
 } from '../constants';
+import type { HistorySectionTab } from '../lib/historyUtils';
 import type {
   AccountSubView,
   PlatformSettings,
@@ -34,6 +33,7 @@ import type {
   UserProfile,
 } from '../types';
 import { LinkMobileAccountView } from './LinkMobileAccountView';
+import { OperationHistoryView } from './OperationHistoryView';
 import { ResilientImage } from './ResilientImage';
 
 interface AccountSectionProps {
@@ -42,8 +42,8 @@ interface AccountSectionProps {
   userProfile: UserProfile;
   activeUnitsCount: number;
   transactions: TransactionRecord[];
-  historyFilter: string;
-  onChangeHistoryFilter: (filter: string) => void;
+  historyFilter: HistorySectionTab;
+  onChangeHistoryFilter: (filter: HistorySectionTab) => void;
   isAdmin: boolean;
   settings: PlatformSettings;
   onLogout: () => void;
@@ -100,19 +100,6 @@ export function AccountSection({
     text: string;
   } | null>(null);
   const [redeemingGift, setRedeemingGift] = useState(false);
-
-  const filteredHistory = transactions.filter((tx) => {
-    if (historyFilter === 'all') return true;
-    if (historyFilter === 'credit') {
-      return (
-        tx.type === 'credit' ||
-        tx.type === 'referral' ||
-        tx.type === 'gift' ||
-        tx.type === 'checkin'
-      );
-    }
-    return tx.type === historyFilter;
-  });
 
   const handleSavePassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -188,7 +175,7 @@ export function AccountSection({
         label: 'Historique',
         icon: FileText,
         action: () => {
-          onChangeHistoryFilter('all');
+          onChangeHistoryFilter('revenues');
           onChangeSubView('history');
         },
       },
@@ -226,14 +213,14 @@ export function AccountSection({
     ];
 
     return (
-      <div className="rounded-3xl bg-[#0A1310] text-white p-4 sm:p-6 shadow-xl border border-[#192F26] space-y-4">
+      <div className="rounded-3xl bg-[#0A1310] text-white p-3.5 sm:p-6 shadow-xl border border-[#192F26] space-y-4">
         {/* En-tête utilisateur : emblème circulaire HELIOS + numéro + niveau + Quitter */}
         <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-white via-[#EAEFE9] to-[#CFD8D1] border-[3px] border-white/90 shadow-lg flex flex-col items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-white via-[#EAEFE9] to-[#CFD8D1] border-[3px] border-white/90 shadow-lg flex flex-col items-center justify-center shrink-0">
               <svg
-                width="24"
-                height="18"
+                width="22"
+                height="16"
                 viewBox="0 0 28 22"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -264,11 +251,11 @@ export function AccountSection({
             </div>
 
             <div className="min-w-0 space-y-1.5">
-              <p className="text-base sm:text-lg font-mono-num font-semibold text-white truncate">
+              <p className="text-sm sm:text-lg font-mono-num font-semibold text-white truncate">
                 {userProfile.phone}
               </p>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center px-4 py-0.5 rounded-lg bg-gradient-to-r from-[#047857] to-[#10B981] text-white text-xs font-semibold shadow-xs">
+                <span className="inline-flex items-center px-3.5 py-0.5 rounded-lg bg-gradient-to-r from-[#047857] to-[#10B981] text-white text-xs font-semibold shadow-xs">
                   Lv{levelNumber}
                 </span>
                 {isAdmin && (
@@ -283,26 +270,26 @@ export function AccountSection({
           <button
             type="button"
             onClick={onLogout}
-            className="min-w-[52px] min-h-[52px] px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="min-w-[48px] min-h-[48px] px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
-            <LogOut className="w-6 h-6 stroke-[2]" />
+            <LogOut className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
             <span className="text-[11px] font-medium">Quitter</span>
           </button>
         </div>
 
         {/* Carte solde émeraude flottante + barre d'actions rapide (Retrait / Historique / Pointage) */}
         <div className="pt-1">
-          <div className="mx-1.5 sm:mx-3 rounded-2xl bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981] px-5 py-4 shadow-lg relative z-10 flex items-center justify-between gap-3">
-            <div className="min-w-0">
+          <div className="mx-1 sm:mx-3 rounded-2xl bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981] px-4 sm:px-5 py-4 shadow-lg relative z-10 flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-medium text-white/85">Solde du compte</p>
-              <p className="text-2xl sm:text-3xl font-mono-num font-bold text-white mt-0.5 whitespace-nowrap">
+              <p className="text-xl sm:text-3xl font-mono-num font-bold text-white mt-0.5 leading-tight break-words">
                 {formatFCFA(userProfile.balance)}
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenDeposit}
-              className="min-h-[38px] px-4 rounded-xl border border-white/70 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white whitespace-nowrap transition-colors cursor-pointer shrink-0"
+              className="min-h-[40px] px-3.5 sm:px-4 rounded-xl border border-white/70 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white whitespace-nowrap transition-colors cursor-pointer shrink-0"
             >
               Dépôt &gt;
             </button>
@@ -321,7 +308,7 @@ export function AccountSection({
             <button
               type="button"
               onClick={() => {
-                onChangeHistoryFilter('all');
+                onChangeHistoryFilter('revenues');
                 onChangeSubView('history');
               }}
               className="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-white/5 transition-colors cursor-pointer"
@@ -352,8 +339,8 @@ export function AccountSection({
             alt="Mes unités solaires HELIOS VOLTA"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#06130E]/80 via-[#0B221A]/65 to-[#06130E]/80 flex flex-col items-center justify-center px-4">
-            <p className="text-lg sm:text-xl font-semibold font-display text-white">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#06130E]/82 via-[#0B221A]/68 to-[#06130E]/82 flex flex-col items-center justify-center px-4">
+            <p className="text-base sm:text-xl font-semibold font-display text-white">
               Mes unités solaires
               {activeUnitsCount > 0 ? ` (${activeUnitsCount})` : ''}
             </p>
@@ -364,10 +351,10 @@ export function AccountSection({
         </button>
 
         {/* Grille "Plus" 4 colonnes sur 2 lignes */}
-        <section className="rounded-2xl bg-[#13221C] border border-[#1F372D] p-4 sm:p-5 space-y-5">
-          <h3 className="text-sm sm:text-base font-semibold text-white">Plus</h3>
+        <section className="rounded-2xl bg-[#13221C] border border-[#1F372D] px-2.5 py-4 sm:p-5 space-y-4">
+          <h3 className="text-sm sm:text-base font-semibold text-white px-1">Plus</h3>
 
-          <div className="grid grid-cols-4 gap-x-2 gap-y-5">
+          <div className="grid grid-cols-4 gap-x-1 sm:gap-x-3 gap-y-4">
             {moreActions.map((item) => {
               const Icon = item.icon;
               return (
@@ -375,10 +362,10 @@ export function AccountSection({
                   key={item.label}
                   type="button"
                   onClick={item.action}
-                  className="flex flex-col items-center text-center gap-2 py-1 rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
+                  className="min-h-[68px] flex flex-col items-center justify-start text-center gap-2 py-1.5 px-0.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
                 >
-                  <Icon className="w-7 h-7 text-white stroke-[1.75]" />
-                  <span className="text-[11px] leading-tight text-white/90 font-medium px-0.5">
+                  <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-white stroke-[1.75] shrink-0" />
+                  <span className="text-[11px] leading-snug text-white/90 font-medium break-words">
                     {item.label}
                   </span>
                 </button>
@@ -463,74 +450,12 @@ export function AccountSection({
       </div>
 
       {subView === 'history' && (
-        <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 sm:p-5 space-y-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 p-1 bg-[#D6EBE0] rounded-xl overflow-x-auto">
-            {[
-              { id: 'all', label: 'Tout' },
-              { id: 'deposit', label: 'Dépôts' },
-              { id: 'withdrawal', label: 'Retraits' },
-              { id: 'investment', label: 'Achats' },
-              { id: 'credit', label: 'Revenus' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onChangeHistoryFilter(tab.id)}
-                className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  historyFilter === tab.id
-                    ? 'bg-[#EDF7F2] text-[#0D2621] shadow-2xs'
-                    : 'text-[#52605B] hover:text-[#182420]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {filteredHistory.length === 0 ? (
-            <div className="py-12 text-center text-xs sm:text-sm text-[#52605B]">
-              Aucune opération enregistrée dans cette catégorie.
-            </div>
-          ) : (
-            <div className="divide-y divide-[#D2E8DC]">
-              {filteredHistory.map((tx) => {
-                const isDebit = tx.type === 'withdrawal' || tx.type === 'investment';
-                const statusLabel =
-                  tx.status === 'pending'
-                    ? 'En attente'
-                    : tx.status === 'rejected'
-                    ? 'Rejeté'
-                    : 'Validé';
-                return (
-                  <div
-                    key={tx.id}
-                    className="py-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-xs sm:text-sm font-medium text-[#182420] truncate">
-                        {getTransactionTypeLabel(tx.type)} · {tx.method}
-                      </p>
-                      <p className="text-xs text-[#52605B] truncate">
-                        {tx.reference} · {formatShortDate(tx.createdAt)}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0 space-y-0.5">
-                      <p
-                        className={`font-mono-num text-xs sm:text-sm font-semibold ${
-                          isDebit ? 'text-[#B45309]' : 'text-[#047857]'
-                        }`}
-                      >
-                        {isDebit ? '-' : '+'}
-                        {formatFCFA(tx.amount)}
-                      </p>
-                      <p className="text-[11px] text-[#52605B]">{statusLabel}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        <OperationHistoryView
+          userProfile={userProfile}
+          transactions={transactions}
+          activeTab={historyFilter}
+          onChangeTab={onChangeHistoryFilter}
+        />
       )}
 
 

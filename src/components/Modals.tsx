@@ -21,15 +21,24 @@ import {
   PRESET_RECHARGE_AMOUNTS,
   SASPAY_DEPOSIT_COUNTRIES,
   formatFCFA,
+  formatShortDate,
   getUnitDailyIncome,
   hasLinkedWithdrawalWallet,
 } from '../constants';
+import { fetchUserDeposits, fetchUserWithdrawals } from '../lib/heliosApi';
+import {
+  formatOperationDate,
+  formatOperationTime,
+  getDepositStatusDisplay,
+  getWithdrawalStatusDisplay,
+} from '../lib/historyUtils';
 import type {
   PlatformSettings,
   SasPayDepositInitResult,
   SasPayDepositVerifyResult,
   SasPayRateInfo,
   SolarUnit,
+  TransactionRecord,
   UserProfile,
 } from '../types';
 import { LinkMobileAccountView } from './LinkMobileAccountView';
@@ -39,6 +48,7 @@ interface RechargeModalProps {
   isOpen: boolean;
   onClose: () => void;
   userProfile: UserProfile | null;
+  transactions?: TransactionRecord[];
   settings: PlatformSettings;
   onInitiateAutoDeposit: (payload: {
     amount: number;
@@ -77,6 +87,7 @@ export function RechargeModal({
   isOpen,
   onClose,
   userProfile,
+  transactions,
   settings,
   onInitiateAutoDeposit,
   onRetryAutoDeposit,
@@ -88,6 +99,10 @@ export function RechargeModal({
   );
 
   const [amount, setAmount] = useState('5000');
+  const [showHistory, setShowHistory] = useState(false);
+  const [depositHistory, setDepositHistory] = useState<TransactionRecord[] | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   const [pendingPayment, setPendingPayment] = useState<SasPayDepositInitResult | null>(
     null
@@ -102,8 +117,42 @@ export function RechargeModal({
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState<string>('');
 
+  const fallbackDeposits = useMemo(
+    () =>
+      (transactions || []).filter(
+        (tx) =>
+          Boolean(userProfile?.uid) &&
+          tx.type === 'deposit' &&
+          tx.userId === userProfile?.uid
+      ),
+    [transactions, userProfile?.uid]
+  );
+
+  const loadDepositHistory = async (uid: string) => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const rows = await fetchUserDeposits(uid);
+      setDepositHistory(rows);
+    } catch (err) {
+      setHistoryError(
+        err instanceof Error ? err.message : 'Impossible de charger l’historique des dépôts.'
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setDepositHistory(null);
+    setHistoryError(null);
+  }, [userProfile?.uid]);
+
   useEffect(() => {
     if (!isOpen) return;
+    setShowHistory(false);
+    setDepositHistory(null);
+    setHistoryError(null);
     setPendingPayment(null);
     setPaymentStatus('PENDING');
     setLoading(false);
@@ -115,6 +164,11 @@ export function RechargeModal({
         : `sp_${Date.now()}_${Math.random().toString(36).slice(2)}`
     );
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !showHistory || !userProfile?.uid) return;
+    void loadDepositHistory(userProfile.uid);
+  }, [isOpen, showHistory, userProfile?.uid, transactions]);
 
   // Réinitialiser l'état de chargement et vérifier le statut si l'utilisateur revient en arrière depuis la page de paiement
   useEffect(() => {
@@ -317,6 +371,13 @@ export function RechargeModal({
     </div>
   );
 
+  const visibleDeposits = (depositHistory ?? fallbackDeposits).filter(
+    (tx) =>
+      Boolean(userProfile?.uid) &&
+      tx.type === 'deposit' &&
+      tx.userId === userProfile?.uid
+  );
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/55 backdrop-blur-xs overflow-y-auto p-0 sm:p-4"
@@ -330,7 +391,9 @@ export function RechargeModal({
           <button
             type="button"
             onClick={() => {
-              if (pendingPayment) {
+              if (showHistory) {
+                setShowHistory(false);
+              } else if (pendingPayment) {
                 setPendingPayment(null);
                 setError(null);
                 setInfoMsg(null);
@@ -343,25 +406,104 @@ export function RechargeModal({
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h3 className="text-base font-semibold font-display text-[#0D2621]">Recharger</h3>
-          <div className="w-11" />
+          <h3 className="text-base font-semibold font-display text-[#0D2621]">
+            {showHistory ? 'Historique des dépôts' : 'Recharger'}
+          </h3>
+          {showHistory ? (
+            <div className="w-11" />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowHistory(true)}
+              aria-label="Historique des dépôts"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
+            >
+              <FileText className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
-        <div className="relative h-32 sm:h-36 w-full bg-[#0D2621]">
-          <ResilientImage
-            src={BRAND_IMAGES.nomad}
-            alt="Station solaire HELIOS VOLTA"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0D2621]/90 via-[#0D2621]/55 to-black/25 flex flex-col justify-center px-5 text-white">
-            <p className="text-xs font-medium text-[#F59E0B]">Solde du compte</p>
-            <p className="text-2xl font-mono-num font-semibold mt-0.5">
-              {formatFCFA(userProfile?.balance || 0)}
-            </p>
+        {showHistory ? (
+          <div className="p-4 sm:p-6 space-y-3 max-h-[82vh] overflow-y-auto">
+            {historyError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                <span>{historyError}</span>
+              </div>
+            )}
+
+            {historyLoading && visibleDeposits.length === 0 ? (
+              <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] py-12 px-4 text-center text-xs sm:text-sm text-[#52605B]">
+                Chargement de l’historique des dépôts...
+              </div>
+            ) : visibleDeposits.length === 0 ? (
+              <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] py-12 px-4 text-center text-xs sm:text-sm text-[#52605B]">
+                Aucun dépôt enregistré pour le moment.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {visibleDeposits.map((tx) => {
+                  const statusInfo = getDepositStatusDisplay(tx);
+                  const statusClass =
+                    statusInfo.key === 'confirmed'
+                      ? 'bg-[#D6EBE0] text-[#047857] border-[#047857]/30'
+                      : statusInfo.key === 'failed'
+                      ? 'bg-red-50 text-red-700 border-red-200'
+                      : 'bg-amber-50 text-[#B45309] border-amber-200';
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-mono-num text-base font-semibold text-[#0D2621]">
+                            {formatFCFA(tx.amount)}
+                          </p>
+                          <p className="text-xs text-[#52605B] mt-0.5 truncate">
+                            {tx.method || 'Mobile Money'}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold shrink-0 ${statusClass}`}
+                        >
+                          {statusInfo.label}
+                        </span>
+                      </div>
+
+                      <div className="pt-2 border-t border-[#D2E8DC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#52605B]">
+                        <span className="font-mono-num truncate">
+                          Réf : {tx.reference || tx.id}
+                        </span>
+                        <span className="font-mono-num shrink-0">
+                          {formatOperationDate(tx.createdAt)} ·{' '}
+                          {formatOperationTime(tx.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="relative h-32 sm:h-36 w-full bg-[#0D2621]">
+              <ResilientImage
+                src={BRAND_IMAGES.nomad}
+                alt="Station solaire HELIOS VOLTA"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0D2621]/90 via-[#0D2621]/55 to-black/25 flex flex-col justify-center px-5 text-white">
+                <p className="text-xs font-medium text-[#F59E0B]">Solde du compte</p>
+                <p className="text-2xl font-mono-num font-semibold mt-0.5">
+                  {formatFCFA(userProfile?.balance || 0)}
+                </p>
+              </div>
+            </div>
 
-        {pendingPayment ? (
+            {pendingPayment ? (
           <div className="p-4 sm:p-6 space-y-4">
             <div className="p-4 rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] space-y-2">
               <div className="flex items-center justify-between">
@@ -543,6 +685,8 @@ export function RechargeModal({
             {rechargeInstructionsBlock}
           </form>
         )}
+          </>
+        )}
       </div>
     </div>
   );
@@ -552,6 +696,7 @@ interface WithdrawModalProps {
   isOpen: boolean;
   onClose: () => void;
   userProfile: UserProfile | null;
+  transactions?: TransactionRecord[];
   withdrawalBlockReason: string | null;
   settings: PlatformSettings;
   onSubmitWithdraw: (amount: number, method: string, phoneOrAccount: string) => Promise<void>;
@@ -563,37 +708,89 @@ interface WithdrawModalProps {
   }) => Promise<void>;
   onGoToProducts: () => void;
   onGoToTeam: () => void;
-  onOpenHistory?: () => void;
 }
 
 export function WithdrawModal({
   isOpen,
   onClose,
   userProfile,
+  transactions,
   withdrawalBlockReason,
   settings,
   onSubmitWithdraw,
   onSaveWithdrawalAccount,
   onGoToProducts,
   onGoToTeam,
-  onOpenHistory,
 }: WithdrawModalProps) {
   const defaultCountry =
     AUTHORIZED_COUNTRIES.find((c) => c.country === userProfile?.withdrawalCountry) ||
     AUTHORIZED_COUNTRIES[0];
 
-  const [view, setView] = useState<'withdraw' | 'wallet_list' | 'link_account'>('withdraw');
+  const [view, setView] = useState<'withdraw' | 'wallet_list' | 'link_account' | 'history'>(
+    'withdraw'
+  );
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [withdrawalHistory, setWithdrawalHistory] = useState<TransactionRecord[] | null>(
+    null
+  );
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  const fallbackWithdrawals = useMemo(
+    () =>
+      (transactions || []).filter(
+        (tx) =>
+          Boolean(userProfile?.uid) &&
+          tx.type === 'withdrawal' &&
+          tx.userId === userProfile?.uid
+      ),
+    [transactions, userProfile?.uid]
+  );
+
+  const loadWithdrawalHistory = async (uid: string) => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const rows = await fetchUserWithdrawals(uid);
+      setWithdrawalHistory(rows);
+    } catch (err) {
+      setHistoryError(
+        err instanceof Error ? err.message : 'Impossible de charger l’historique des retraits.'
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setWithdrawalHistory(null);
+    setHistoryError(null);
+  }, [userProfile?.uid]);
+
   useEffect(() => {
     if (!isOpen) return;
     setView('withdraw');
+    setWithdrawalHistory(null);
     setError(null);
+    setHistoryError(null);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || view !== 'history' || !userProfile?.uid) return;
+    void loadWithdrawalHistory(userProfile.uid);
+  }, [isOpen, view, userProfile?.uid, transactions]);
+
   if (!isOpen) return null;
+
+  const visibleWithdrawals = (withdrawalHistory ?? fallbackWithdrawals).filter(
+    (tx) =>
+      Boolean(userProfile?.uid) &&
+      tx.type === 'withdrawal' &&
+      tx.userId === userProfile?.uid
+  );
 
   const hasLinkedAccount = hasLinkedWithdrawalWallet(userProfile);
   const linkedAccount = hasLinkedAccount ? userProfile?.withdrawalAccount?.trim() || '' : '';
@@ -709,6 +906,108 @@ export function WithdrawModal({
               </div>
             </div>
           </div>
+        ) : view === 'history' ? (
+          <div className="min-h-[420px] flex flex-col">
+            <div className="bg-[#101D18] border-b border-[#1D322A] px-4 py-3 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setView('withdraw')}
+                className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                aria-label="Retour"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h3 className="text-base sm:text-lg font-semibold font-display text-white">
+                Historique des retraits
+              </h3>
+              <div className="w-11" />
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-3 max-h-[78vh] overflow-y-auto">
+              {historyError && (
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+                  <span>{historyError}</span>
+                </div>
+              )}
+
+              {historyLoading && visibleWithdrawals.length === 0 ? (
+                <div className="rounded-xl bg-[#162721] border border-[#1F372D] py-12 px-4 text-center text-xs sm:text-sm text-white/60">
+                  Chargement de l’historique des retraits...
+                </div>
+              ) : visibleWithdrawals.length === 0 ? (
+                <div className="rounded-xl bg-[#162721] border border-[#1F372D] py-12 px-4 text-center text-xs sm:text-sm text-white/60">
+                  Aucune demande de retrait enregistrée pour le moment.
+                </div>
+              ) : (
+                visibleWithdrawals.map((tx) => {
+                  const netAmount =
+                    tx.netAmount != null && tx.netAmount > 0 && tx.netAmount <= tx.amount
+                      ? Math.round(tx.netAmount)
+                      : Math.round(tx.amount * 0.85);
+                  const feeAmount = Math.max(0, Math.round(tx.amount - netAmount));
+                  const statusInfo = getWithdrawalStatusDisplay(tx);
+                  const statusClass =
+                    statusInfo.key === 'paid'
+                      ? 'bg-[#10B981]/15 text-[#34D399] border-[#10B981]/35'
+                      : statusInfo.key === 'approved'
+                      ? 'bg-sky-500/15 text-sky-300 border-sky-400/35'
+                      : statusInfo.key === 'rejected'
+                      ? 'bg-red-500/15 text-red-300 border-red-400/35'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-400/35';
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="rounded-xl bg-[#13221C] border border-[#1F372D] p-4 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-sm font-semibold text-white truncate">
+                            {tx.method || 'Portefeuille Mobile Money'}
+                          </p>
+                          <p className="text-xs font-mono-num text-white/65 truncate">
+                            {tx.phoneOrAccount} · {tx.reference || tx.id}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold shrink-0 ${statusClass}`}
+                        >
+                          {statusInfo.label}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-white/10 text-xs">
+                        <div>
+                          <span className="block text-[11px] text-white/55">Montant retiré</span>
+                          <span className="font-mono-num font-semibold text-white">
+                            {formatFCFA(tx.amount)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[11px] text-white/55">Frais (15 %)</span>
+                          <span className="font-mono-num font-medium text-amber-300">
+                            {formatFCFA(feeAmount)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[11px] text-white/55">Net reçu</span>
+                          <span className="font-mono-num font-semibold text-[#34D399]">
+                            {formatFCFA(netAmount)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-[11px] font-mono-num text-white/55">
+                        {formatOperationDate(tx.createdAt)} ·{' '}
+                        {formatOperationTime(tx.createdAt)}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
         ) : (
           <>
             {/* Barre supérieure Retrait */}
@@ -726,14 +1025,7 @@ export function WithdrawModal({
               </h3>
               <button
                 type="button"
-                onClick={() => {
-                  if (onOpenHistory) {
-                    onClose();
-                    onOpenHistory();
-                  } else {
-                    setView('wallet_list');
-                  }
-                }}
+                onClick={() => setView('history')}
                 aria-label="Historique des retraits"
                 className="min-w-[44px] min-h-[44px] rounded-xl hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
               >
