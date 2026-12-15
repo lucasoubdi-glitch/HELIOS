@@ -958,15 +958,42 @@ SET search_path = public
 AS $$
 DECLARE
   v_me public.profiles%ROWTYPE;
-  v_today text := to_char(now(), 'YYYY-MM-DD');
-  v_reward integer := 30;
+  v_today text := to_char(now() AT TIME ZONE 'Africa/Ouagadougou', 'YYYY-MM-DD');
+  v_reward integer := 50;
+  v_tx_id text;
+  v_inserted integer := 0;
 BEGIN
   SELECT * INTO v_me FROM public.profiles WHERE auth_uid = auth.uid() FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Profil introuvable.';
   END IF;
 
-  IF v_me.last_checkin_date = v_today THEN
+  v_tx_id := 'tx_checkin_' || v_me.uid || '_' || v_today;
+
+  IF v_me.last_checkin_date = v_today OR EXISTS (
+    SELECT 1 FROM public.transactions WHERE id = v_tx_id
+  ) THEN
+    RAISE EXCEPTION 'Pointage déjà validé aujourd’hui. Revenez demain à 00h00.';
+  END IF;
+
+  INSERT INTO public.transactions (
+    id, user_id, user_name, type, amount, method, phone_or_account, reference, status
+  )
+  VALUES (
+    v_tx_id,
+    v_me.uid,
+    v_me.display_name,
+    'checkin',
+    v_reward,
+    'Pointage quotidien',
+    v_me.phone,
+    'Validation du ' || v_today,
+    'completed'
+  )
+  ON CONFLICT (id) DO NOTHING;
+
+  GET DIAGNOSTICS v_inserted = ROW_COUNT;
+  IF v_inserted = 0 THEN
     RAISE EXCEPTION 'Pointage déjà validé aujourd’hui. Revenez demain à 00h00.';
   END IF;
 
@@ -980,23 +1007,7 @@ BEGIN
       updated_at = now()
   WHERE uid = v_me.uid;
 
-  INSERT INTO public.transactions (
-    id, user_id, user_name, type, amount, method, phone_or_account, reference, status
-  )
-  VALUES (
-    'tx_checkin_' || v_me.uid || '_' || v_today,
-    v_me.uid,
-    v_me.display_name,
-    'checkin',
-    v_reward,
-    'Pointage quotidien',
-    v_me.phone,
-    'Validation du ' || v_today,
-    'completed'
-  )
-  ON CONFLICT (id) DO NOTHING;
-
-  RETURN jsonb_build_object('reward', v_reward, 'today', v_today);
+  RETURN jsonb_build_object('reward', v_reward, 'today', v_today, 'timezone', 'Africa/Ouagadougou');
 END;
 $$;
 

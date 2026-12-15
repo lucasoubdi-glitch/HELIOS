@@ -292,17 +292,23 @@ export function useHeliosStore() {
     notify('Vous êtes déconnecté.');
   }, [notify]);
 
-  const performDailyCheckin = useCallback(async () => {
-    if (!userProfile) return;
-    const today = getTodayKey();
-    if (userProfile.lastCheckinDate === today) {
-      notify('Pointage déjà validé aujourd’hui. Revenez demain à 00h00.');
-      return;
-    }
-    const reward = await rpcClaimDailyCheckin();
-    await hydrateAuthenticatedSession();
-    notify(`Pointage validé : +${formatFCFA(reward)} crédités.`);
-  }, [userProfile, hydrateAuthenticatedSession, notify]);
+  const performDailyCheckin = useCallback(
+    async (serverTodayKey?: string): Promise<number> => {
+      if (!userProfile) {
+        throw new Error('Veuillez vous connecter.');
+      }
+      const effectiveToday = serverTodayKey || getTodayKey();
+      if (userProfile.lastCheckinDate === effectiveToday) {
+        notify('Pointage déjà validé aujourd’hui. Revenez demain à 00h00.');
+        return 0;
+      }
+      const result = await rpcClaimDailyCheckin();
+      await hydrateAuthenticatedSession();
+      notify(`Pointage validé : +${formatFCFA(result.reward)} crédités.`);
+      return result.reward;
+    },
+    [userProfile, hydrateAuthenticatedSession, notify]
+  );
 
   const claimMissionReward = useCallback(
     async (missionId: string) => {

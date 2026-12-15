@@ -14,6 +14,8 @@ export { formatCurrency, formatFCFA };
 
 export const BRAND_NAME = 'HELIOS VOLTA';
 export const BRAND_CODE_PREFIX = 'HV';
+export const APP_TIMEZONE = 'Africa/Ouagadougou';
+export const DAILY_CHECKIN_REWARD = 50;
 
 export const BRAND_IMAGES = {
   brandHero: '/src/assets/images/helios_3d_hero_grid_1797289644669.jpg',
@@ -497,18 +499,32 @@ export function formatCountdownToMidnight(msRemaining: number): string {
   return `${h}:${m}:${s}`;
 }
 
-export function getTodayKey(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+export function getTodayKey(nowMs = Date.now()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(nowMs));
+  const y = parts.find((p) => p.type === 'year')?.value || '1970';
+  const m = parts.find((p) => p.type === 'month')?.value || '01';
+  const d = parts.find((p) => p.type === 'day')?.value || '01';
   return `${y}-${m}-${d}`;
 }
 
-export function getMsUntilMidnight(): number {
-  const now = new Date();
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
-  return Math.max(0, next.getTime() - now.getTime());
+export function getMsUntilMidnight(nowMs = Date.now()): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: APP_TIMEZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(nowMs));
+  const h = Number(parts.find((p) => p.type === 'hour')?.value || 0) % 24;
+  const m = Number(parts.find((p) => p.type === 'minute')?.value || 0);
+  const s = Number(parts.find((p) => p.type === 'second')?.value || 0);
+  const elapsedTodayMs = (h * 3600 + m * 60 + s) * 1000 + (nowMs % 1000);
+  return Math.max(0, 86_400_000 - elapsedTodayMs);
 }
 
 export function maskPhoneNumber(raw: string): string {

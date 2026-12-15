@@ -18,6 +18,7 @@ import {
 import {
   AUTHORIZED_COUNTRIES,
   BRAND_IMAGES,
+  DAILY_CHECKIN_REWARD,
   PRESET_RECHARGE_AMOUNTS,
   SASPAY_DEPOSIT_COUNTRIES,
   formatFCFA,
@@ -1416,7 +1417,7 @@ export function QuickHelpModal({
           </p>
           <p>
             <strong className="text-[#0D2621]">3. Pointage &amp; Parrainage :</strong>{' '}
-            validez votre pointage quotidien (+{formatFCFA(30)}/jour) et invitez vos partenaires
+            validez votre pointage quotidien (+{formatFCFA(DAILY_CHECKIN_REWARD)}/jour) et invitez vos partenaires
             pour recevoir 30 %, 2 % et 1 % sur 3 niveaux.
           </p>
         </div>

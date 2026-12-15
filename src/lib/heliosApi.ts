@@ -1,6 +1,7 @@
 import {
   ADMIN_CANONICAL_PHONE,
   AUTHORIZED_COUNTRIES,
+  DAILY_CHECKIN_REWARD,
   DEFAULT_SETTINGS,
   OFFICIAL_SOLAR_UNITS,
   getUnitDailyIncome,
@@ -576,6 +577,22 @@ export async function fetchUserRevenues(userUid: string): Promise<TransactionRec
     .filter((tx) => tx.userId === userUid && classifyRevenueTransaction(tx) !== null);
 }
 
+export async function fetchUserCheckins(userUid: string): Promise<TransactionRecord[]> {
+  if (!supabase || !userUid) return [];
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('user_id', userUid)
+    .eq('type', 'checkin')
+    .order('created_at', { ascending: false });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return (data || [])
+    .map((r) => mapTransactionRow(r as Record<string, unknown>))
+    .filter((tx) => tx.userId === userUid && tx.type === 'checkin');
+}
+
 export async function fetchAdminWorkspace(): Promise<{
   users: UserProfile[];
   transactions: TransactionRecord[];
@@ -621,12 +638,72 @@ export async function fetchAdminWorkspace(): Promise<{
   };
 }
 
-export async function rpcClaimDailyCheckin(): Promise<number> {
+export interface ServerCheckinStatus {
+  timezone: string;
+  serverDateKey: string;
+  serverNowMs: number;
+  msUntilMidnight: number;
+  rewardAmount: number;
+  alreadyCheckedInToday: boolean | null;
+  checkinCount: number | null;
+  checkinTotal: number | null;
+}
+
+export async function fetchCheckinStatus(): Promise<ServerCheckinStatus> {
+  return callBackendApi<ServerCheckinStatus>('/api/checkin/status', {
+    authRequired: false,
+  });
+}
+
+export async function rpcClaimDailyCheckin(): Promise<{
+  reward: number;
+  serverDateKey?: string;
+  msUntilMidnight?: number;
+}> {
   if (!supabase) throw new Error('Supabase non configuré.');
+
+  const token = await getAccessToken();
+  try {
+    const res = await fetch('/api/checkin', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({}),
+    });
+
+    const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (res.ok) {
+      return {
+        reward: Math.round(Number(payload.reward || DAILY_CHECKIN_REWARD)),
+        serverDateKey:
+          typeof payload.serverDateKey === 'string' ? payload.serverDateKey : undefined,
+        msUntilMidnight:
+          typeof payload.msUntilMidnight === 'number' ? payload.msUntilMidnight : undefined,
+      };
+    }
+
+    if (res.status !== 404) {
+      throw new Error(
+        String(payload.error || payload.message || `Erreur serveur (${res.status}).`)
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && !(err instanceof TypeError)) {
+      throw err;
+    }
+  }
+
+  // Fallback RPC serveur Supabase (également protégé côté PostgreSQL)
   const { data, error } = await supabase.rpc('claim_daily_checkin');
   if (error) throw new Error(error.message);
   const res = (data || {}) as Record<string, unknown>;
-  return Number(res.reward || 30);
+  return {
+    reward: Math.round(Number(res.reward || DAILY_CHECKIN_REWARD)),
+    serverDateKey: typeof res.today === 'string' ? res.today : undefined,
+  };
 }
 
 export async function rpcClaimReferralMission(missionId: string): Promise<number> {

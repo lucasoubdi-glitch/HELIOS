@@ -25,6 +25,46 @@ const SUPABASE_PUBLISHABLE_KEY = (process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '
 const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const ADMIN_PHONE = '+226 77409899';
 const ADMIN_EMAIL = '22677409899@heliosvolta.africa';
+const APP_TIMEZONE = 'Africa/Ouagadougou';
+const DAILY_CHECKIN_REWARD = 50;
+
+function getServerTodayKey(nowMs = Date.now()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(nowMs));
+  const y = parts.find((p) => p.type === 'year')?.value || '1970';
+  const m = parts.find((p) => p.type === 'month')?.value || '01';
+  const d = parts.find((p) => p.type === 'day')?.value || '01';
+  return `${y}-${m}-${d}`;
+}
+
+function getServerMsUntilMidnight(nowMs = Date.now()): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: APP_TIMEZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(nowMs));
+  const h = Number(parts.find((p) => p.type === 'hour')?.value || 0) % 24;
+  const m = Number(parts.find((p) => p.type === 'minute')?.value || 0);
+  const s = Number(parts.find((p) => p.type === 'second')?.value || 0);
+  const elapsedTodayMs = (h * 3600 + m * 60 + s) * 1000 + (nowMs % 1000);
+  return Math.max(0, 86_400_000 - elapsedTodayMs);
+}
+
+function getSupabaseUserClient(accessToken: string): SupabaseClient {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    throw new SasPayApiError(503, 'supabase_not_configured', 'Configuration Supabase manquante.');
+  }
+  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+}
 
 interface CallerContext {
   authUid: string;
@@ -58,7 +98,12 @@ function getSupabaseAuthClient(): SupabaseClient {
   });
 }
 
-async function authenticateCaller(req: Request): Promise<CallerContext> {
+interface AuthenticatedCallerResult {
+  caller: CallerContext;
+  accessToken: string;
+}
+
+async function authenticateCallerWithToken(req: Request): Promise<AuthenticatedCallerResult> {
   const authHeader = String(req.headers.authorization || '');
   const match = /^Bearer\s+(.+)$/i.exec(authHeader);
   if (!match) {
@@ -72,17 +117,12 @@ async function authenticateCaller(req: Request): Promise<CallerContext> {
   }
 
   const user = data.user;
-  const reader = SUPABASE_SERVICE_ROLE_KEY ? getSupabaseAdmin() : authClient;
-  const profileQuery = SUPABASE_SERVICE_ROLE_KEY
-    ? await reader.from('profiles').select('*').eq('auth_uid', user.id).maybeSingle()
-    : await createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-        auth: { persistSession: false, autoRefreshToken: false },
-        global: { headers: { Authorization: `Bearer ${token}` } },
-      })
-        .from('profiles')
-        .select('*')
-        .eq('auth_uid', user.id)
-        .maybeSingle();
+  const reader = SUPABASE_SERVICE_ROLE_KEY ? getSupabaseAdmin() : getSupabaseUserClient(token);
+  const profileQuery = await reader
+    .from('profiles')
+    .select('*')
+    .eq('auth_uid', user.id)
+    .maybeSingle();
 
   const row = (profileQuery.data || {}) as Record<string, unknown>;
   const phone = String(row.phone || user.user_metadata?.phone || '');
@@ -96,14 +136,22 @@ async function authenticateCaller(req: Request): Promise<CallerContext> {
   }
 
   return {
-    authUid: user.id,
-    email: String(user.email || ''),
-    profileUid: String(row.uid),
-    displayName: String(row.display_name || phone || row.uid),
-    phone,
-    country: String(row.withdrawal_country || 'Burkina Faso'),
-    isAdmin,
+    accessToken: token,
+    caller: {
+      authUid: user.id,
+      email: String(user.email || ''),
+      profileUid: String(row.uid),
+      displayName: String(row.display_name || phone || row.uid),
+      phone,
+      country: String(row.withdrawal_country || 'Burkina Faso'),
+      isAdmin,
+    },
   };
+}
+
+async function authenticateCaller(req: Request): Promise<CallerContext> {
+  const { caller } = await authenticateCallerWithToken(req);
+  return caller;
 }
 
 function getRequestOrigin(req: Request): string {
@@ -892,6 +940,184 @@ export function createApiApp(): Express {
         chargedAmount: parseDecimalAmount(verified.debited_amount ?? verified.charged),
         netAmount: parseDecimalAmount(verified.net_amount ?? verified.requested_amount),
         settleResult: settled.settleResult,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Statut serveur du pointage quotidien (heure & fuseau serveur Africa/Ouagadougou)
+  app.get('/api/checkin/status', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const serverNowMs = Date.now();
+      const serverDateKey = getServerTodayKey(serverNowMs);
+      const msUntilMidnight = getServerMsUntilMidnight(serverNowMs);
+
+      let alreadyCheckedInToday: boolean | null = null;
+      let checkinCount: number | null = null;
+      let checkinTotal: number | null = null;
+
+      if (req.headers.authorization) {
+        const authRes = await authenticateCallerWithToken(req).catch(() => null);
+        if (authRes) {
+          const { caller, accessToken } = authRes;
+          const dbClient = SUPABASE_SERVICE_ROLE_KEY
+            ? getSupabaseAdmin()
+            : getSupabaseUserClient(accessToken);
+
+          const [profileRes, txRes] = await Promise.all([
+            dbClient
+              .from('profiles')
+              .select('last_checkin_date, checkin_days, checkin_total')
+              .eq('uid', caller.profileUid)
+              .maybeSingle(),
+            dbClient
+              .from('transactions')
+              .select('id, amount, status, created_at')
+              .eq('user_id', caller.profileUid)
+              .eq('type', 'checkin')
+              .order('created_at', { ascending: false }),
+          ]);
+
+          const profileData = (profileRes.data || {}) as Record<string, unknown>;
+          const checkinRows = Array.isArray(txRes.data)
+            ? (txRes.data as Array<Record<string, unknown>>).filter(
+                (r) => String(r.status || 'completed') !== 'rejected'
+              )
+            : [];
+
+          const expectedTodayTxId = `tx_checkin_${caller.profileUid}_${serverDateKey}`;
+          const hasTodayTx = checkinRows.some(
+            (r) =>
+              String(r.id || '') === expectedTodayTxId ||
+              getServerTodayKey(new Date(String(r.created_at || '')).getTime()) === serverDateKey
+          );
+
+          alreadyCheckedInToday =
+            String(profileData.last_checkin_date || '') === serverDateKey || hasTodayTx;
+          checkinCount = checkinRows.length;
+          checkinTotal = checkinRows.reduce(
+            (sum, r) => sum + Math.round(Number(r.amount || 0)),
+            0
+          );
+        }
+      }
+
+      res.json({
+        timezone: APP_TIMEZONE,
+        serverDateKey,
+        serverNowMs,
+        msUntilMidnight,
+        rewardAmount: DAILY_CHECKIN_REWARD,
+        alreadyCheckedInToday,
+        checkinCount,
+        checkinTotal,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Validation sécurisée et atomique du pointage quotidien (50 FCFA max 1 fois/jour)
+  app.post('/api/checkin', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { caller, accessToken } = await authenticateCallerWithToken(req);
+      const serverNowMs = Date.now();
+      const serverDateKey = getServerTodayKey(serverNowMs);
+      const msUntilMidnight = getServerMsUntilMidnight(serverNowMs);
+
+      const userClient = getSupabaseUserClient(accessToken);
+      const readClient = SUPABASE_SERVICE_ROLE_KEY ? getSupabaseAdmin() : userClient;
+      const expectedTodayTxId = `tx_checkin_${caller.profileUid}_${serverDateKey}`;
+
+      const [profileRes, existingTxRes] = await Promise.all([
+        readClient
+          .from('profiles')
+          .select('last_checkin_date')
+          .eq('uid', caller.profileUid)
+          .maybeSingle(),
+        readClient
+          .from('transactions')
+          .select('id')
+          .eq('id', expectedTodayTxId)
+          .maybeSingle(),
+      ]);
+
+      const lastCheckinDate = String(profileRes.data?.last_checkin_date || '');
+      if (lastCheckinDate === serverDateKey || existingTxRes.data?.id) {
+        res.status(409).json({
+          error: 'Pointage déjà validé aujourd’hui. Revenez demain à 00h00.',
+          code: 'already_checked_in',
+          alreadyCheckedInToday: true,
+          timezone: APP_TIMEZONE,
+          serverDateKey,
+          serverNowMs,
+          msUntilMidnight,
+        });
+        return;
+      }
+
+      let rpcData: unknown = null;
+      let rpcError: { code?: string; message: string } | null = null;
+
+      if (SUPABASE_SERVICE_ROLE_KEY) {
+        const adminClient = getSupabaseAdmin();
+        const adminAttempt = await adminClient.rpc('claim_daily_checkin_for_user', {
+          p_user_uid: caller.profileUid,
+        });
+        const errMsg = String(adminAttempt.error?.message || '');
+        const errCode = String(adminAttempt.error?.code || '');
+        const missingFn =
+          errCode === 'PGRST202' ||
+          errCode === '42883' ||
+          errMsg.includes('Could not find the function') ||
+          errMsg.includes('does not exist');
+
+        if (!missingFn) {
+          rpcData = adminAttempt.data;
+          rpcError = adminAttempt.error;
+        } else {
+          const userAttempt = await userClient.rpc('claim_daily_checkin');
+          rpcData = userAttempt.data;
+          rpcError = userAttempt.error;
+        }
+      } else {
+        const userAttempt = await userClient.rpc('claim_daily_checkin');
+        rpcData = userAttempt.data;
+        rpcError = userAttempt.error;
+      }
+
+      if (rpcError) {
+        const msg = String(rpcError.message || '');
+        const isDuplicate =
+          /déjà|already|00h00|validé aujourd/i.test(msg) ||
+          String(rpcError.code || '') === '23505';
+        if (isDuplicate) {
+          res.status(409).json({
+            error: 'Pointage déjà validé aujourd’hui. Revenez demain à 00h00.',
+            code: 'already_checked_in',
+            alreadyCheckedInToday: true,
+            timezone: APP_TIMEZONE,
+            serverDateKey,
+            serverNowMs,
+            msUntilMidnight,
+          });
+          return;
+        }
+        throw new SasPayApiError(400, 'checkin_failed', msg);
+      }
+
+      const payload = (rpcData || {}) as Record<string, unknown>;
+      const creditedReward = Math.round(Number(payload.reward || DAILY_CHECKIN_REWARD));
+      const confirmedDate = String(payload.today || serverDateKey);
+
+      res.json({
+        reward: creditedReward,
+        today: confirmedDate,
+        timezone: APP_TIMEZONE,
+        serverDateKey: confirmedDate,
+        serverNowMs: Date.now(),
+        msUntilMidnight: getServerMsUntilMidnight(Date.now()),
       });
     } catch (err) {
       next(err);

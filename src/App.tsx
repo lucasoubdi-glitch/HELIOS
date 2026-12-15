@@ -19,11 +19,8 @@ import {
   BRAND_IMAGES,
   MISSIONS_CATALOG,
   computeContractMetrics,
-  formatCountdownToMidnight,
   formatFCFA,
   formatShortDate,
-  getMsUntilMidnight,
-  getTodayKey,
   getTransactionTypeLabel,
   getUnitDailyIncome,
   maskPhoneNumber,
@@ -43,6 +40,7 @@ import {
 } from './components/Modals';
 import { AccountSection } from './components/AccountSection';
 import { AdminConsole } from './components/AdminConsole';
+import { DailyCheckinView } from './components/DailyCheckinView';
 
 export default function App() {
   const initialInviteCode = useMemo(() => {
@@ -110,17 +108,8 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  // Check-in live countdown
-  const [msUntilMidnight, setMsUntilMidnight] = useState(getMsUntilMidnight());
-  const [checkingIn, setCheckingIn] = useState(false);
+  // Mission claim loading state
   const [claimingMissionId, setClaimingMissionId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setMsUntilMidnight(getMsUntilMidnight());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!userProfile) return;
@@ -254,18 +243,6 @@ export default function App() {
     }).length;
     return Math.max(serverLevel1InvestorsCount, localCount);
   }, [teamStats, allUsers, serverLevel1InvestorsCount]);
-
-  const checkedInToday = userProfile?.lastCheckinDate === getTodayKey();
-
-  const handleCheckin = async () => {
-    if (checkingIn || checkedInToday) return;
-    setCheckingIn(true);
-    try {
-      await performDailyCheckin();
-    } finally {
-      setCheckingIn(false);
-    }
-  };
 
   const handleClaimMission = async (missionId: string) => {
     if (claimingMissionId) return;
@@ -954,93 +931,19 @@ export default function App() {
         )}
 
         {activeTab === 'checkin' && (
-          <main className="space-y-4">
-            <div className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] px-4 py-3 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setActiveTab('home')}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#182420] hover:bg-[#CEE6D9] cursor-pointer"
-                aria-label="Retour"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <h1 className="text-base font-semibold font-display text-[#0D2621]">
-                Pointage quotidien
-              </h1>
-              <div className="w-11" />
-            </div>
-
-            <section className="relative h-52 sm:h-60 rounded-3xl overflow-hidden bg-[#0D2621]">
-              <ResilientImage
-                src={BRAND_IMAGES.showroom}
-                alt="Bonus de pointage HELIOS VOLTA"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0D2621]/95 via-[#0D2621]/60 to-transparent flex flex-col items-center justify-end pb-7 px-4 text-center text-white">
-                <p className="text-xs text-white/80">Bonus de pointage cumulé</p>
-                <p className="text-3xl sm:text-4xl font-mono-num font-semibold text-[#F59E0B] mt-1">
-                  {formatFCFA(userProfile.checkinTotal || 0)}
-                </p>
-              </div>
-            </section>
-
-            <section className="rounded-2xl bg-[#EBF6F0] border border-[#C3DFCF] p-5 sm:p-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#D2E8DC]">
-                <div>
-                  <p className="text-xs text-[#52605B]">Récompense quotidienne</p>
-                  <p className="text-2xl font-mono-num font-semibold text-[#047857] mt-0.5">
-                    +{formatFCFA(30)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#52605B]">Jours validés</p>
-                  <p className="text-2xl font-mono-num font-semibold text-[#0D2621] mt-0.5">
-                    {userProfile.checkinDays || 0} jours
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCheckin}
-                  disabled={checkingIn || checkedInToday}
-                  className={`min-h-[48px] px-6 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
-                    checkedInToday
-                      ? 'bg-[#D6EBE0] text-[#52605B] cursor-not-allowed'
-                      : 'hv-primary-btn cursor-pointer'
-                  }`}
-                >
-                  {checkingIn
-                    ? 'Validation...'
-                    : checkedInToday
-                    ? `Prochain à 00h00 (${formatCountdownToMidnight(msUntilMidnight)})`
-                    : `Pointer (+${formatFCFA(30)})`}
-                </button>
-              </div>
-
-              <div className="space-y-1.5 text-xs sm:text-sm text-[#52605B]">
-                <p>1. Récompense de présence quotidienne : {formatFCFA(30)}.</p>
-                <p>2. Le compteur se réinitialise chaque jour à 00h00 (minuit).</p>
-                <p>3. Une seule validation est autorisée par journée.</p>
-              </div>
-            </section>
-
-            <section className="rounded-2xl bg-[#0D2621] text-white p-5 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm sm:text-base font-semibold font-display">
-                  Découvrez nos unités solaires
-                </p>
-                <p className="text-xs text-white/75 mt-0.5">
-                  Multipliez vos revenus quotidiens automatiques sur 90 jours.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab('projects')}
-                className="min-h-[42px] px-4 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#0D2621] text-xs font-semibold shrink-0 cursor-pointer"
-              >
-                Catalogue
-              </button>
-            </section>
-          </main>
+          <DailyCheckinView
+            userProfile={userProfile}
+            transactions={transactions}
+            onBack={() => setActiveTab('home')}
+            onPerformCheckin={performDailyCheckin}
+            onRefreshWorkspace={refreshWorkspace}
+            onOpenRevenueHistory={() => {
+              setHistoryFilter('revenues');
+              setAccountSubView('history');
+              setActiveTab('account');
+            }}
+            onNotify={notify}
+          />
         )}
 
         {activeTab === 'team' && (

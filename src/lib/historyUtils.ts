@@ -1,3 +1,4 @@
+import { APP_TIMEZONE } from '../constants';
 import type { TransactionRecord } from '../types';
 
 export type HistorySectionTab = 'revenues' | 'withdrawals' | 'deposits';
@@ -253,6 +254,7 @@ export function formatOperationDate(iso?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('fr-FR', {
+    timeZone: APP_TIMEZONE,
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -264,6 +266,7 @@ export function formatOperationTime(iso?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleTimeString('fr-FR', {
+    timeZone: APP_TIMEZONE,
     hour: '2-digit',
     minute: '2-digit',
   });
