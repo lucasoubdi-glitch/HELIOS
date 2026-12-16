@@ -58,6 +58,7 @@ interface AdminConsoleProps {
   notificationsSchemaMissing?: boolean;
   settings: PlatformSettings;
   onSaveUnit: (unit: SolarUnit, isNew: boolean) => Promise<void>;
+  onToggleUnitAvailability: (unit: SolarUnit, isAvailable: boolean) => Promise<void>;
   onDeleteUnit: (unitId: string) => Promise<void>;
   onResetCatalog: () => Promise<void>;
   onProcessTransaction: (
@@ -98,6 +99,7 @@ export function AdminConsole({
   notificationsSchemaMissing = false,
   settings,
   onSaveUnit,
+  onToggleUnitAvailability,
   onDeleteUnit,
   onResetCatalog,
   onProcessTransaction,
@@ -126,6 +128,7 @@ export function AdminConsole({
   const [editingUnit, setEditingUnit] = useState<SolarUnit | null>(null);
   const [isNewUnit, setIsNewUnit] = useState(false);
   const [deletingUnit, setDeletingUnit] = useState<SolarUnit | null>(null);
+  const [togglingUnitId, setTogglingUnitId] = useState<string | null>(null);
   const [unitActionError, setUnitActionError] = useState<string | null>(null);
 
   // Balance adjustment modal
@@ -234,6 +237,27 @@ export function AdminConsole({
       );
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleToggleAvailability = async (unit: SolarUnit, isAvailable: boolean) => {
+    const currentlyAvailable = unit.status === 'active';
+    if (currentlyAvailable === isAvailable || togglingUnitId) return;
+    setTogglingUnitId(unit.id);
+    setUnitActionError(null);
+    try {
+      await onToggleUnitAvailability(unit, isAvailable);
+      showFeedback(
+        `« ${unit.title} » définie comme ${isAvailable ? 'Disponible' : 'Indisponible'}.`
+      );
+    } catch (err) {
+      showFeedback(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de mettre à jour la disponibilité.'
+      );
+    } finally {
+      setTogglingUnitId(null);
     }
   };
 
@@ -628,56 +652,109 @@ export function AdminConsole({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {units.map((unit) => (
-                <div
-                  key={unit.id}
-                  className="p-4 rounded-xl border border-[#263A30] bg-[#101C16] flex items-center gap-3.5"
-                >
-                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
-                    <ResilientImage
-                      src={unit.imageUrl}
-                      alt={unit.title}
-                      className="w-full h-full object-cover"
-                    />
+              {units.map((unit) => {
+                const isAvailable = unit.status === 'active';
+                const isToggling = togglingUnitId === unit.id;
+                return (
+                  <div
+                    key={unit.id}
+                    className={`p-4 rounded-xl border bg-[#101C16] space-y-3 ${
+                      isAvailable ? 'border-[#263A30]' : 'border-red-500/30'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
+                        <ResilientImage
+                          src={unit.imageUrl}
+                          alt={unit.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-semibold text-white truncate">
+                            {unit.title}
+                          </h4>
+                          {isAvailable ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#079B70]/20 border border-[#10B981]/40 text-[#34D399] text-[10px] font-semibold shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                              Disponible
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300 text-[10px] font-semibold shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                              Indisponible
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#B5C5BC] font-mono-num mt-0.5">
+                          {formatFCFA(unit.minInvestment)} · +{formatFCFA(getUnitDailyIncome(unit))}
+                          /j · {unit.durationDays}j
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUnitActionError(null);
+                            setIsNewUnit(false);
+                            setEditingUnit(unit);
+                          }}
+                          className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] hover:border-[#10B981] cursor-pointer"
+                          aria-label={`Modifier ${unit.title}`}
+                          title="Modifier"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUnitActionError(null);
+                            setDeletingUnit(unit);
+                          }}
+                          className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-red-400 hover:border-red-400/70 hover:bg-red-500/10 cursor-pointer"
+                          aria-label={`Supprimer ${unit.title}`}
+                          title="Supprimer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="pt-2.5 border-t border-[#263A30] flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#B5C5BC]">
+                        Disponibilité :
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#14251C] border border-[#263A30]">
+                        <button
+                          type="button"
+                          disabled={isToggling}
+                          onClick={() => void handleToggleAvailability(unit, true)}
+                          className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                            isAvailable
+                              ? 'bg-[#079B70] text-white shadow-xs'
+                              : 'text-[#B5C5BC] hover:text-white'
+                          }`}
+                        >
+                          Disponible
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isToggling}
+                          onClick={() => void handleToggleAvailability(unit, false)}
+                          className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                            !isAvailable
+                              ? 'bg-red-600 text-white shadow-xs'
+                              : 'text-[#B5C5BC] hover:text-white'
+                          }`}
+                        >
+                          Indisponible
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-semibold text-white truncate">
-                      {unit.title}
-                    </h4>
-                    <p className="text-xs text-[#B5C5BC] font-mono-num">
-                      {formatFCFA(unit.minInvestment)} · +{formatFCFA(getUnitDailyIncome(unit))}
-                      /j · {unit.durationDays}j
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUnitActionError(null);
-                        setIsNewUnit(false);
-                        setEditingUnit(unit);
-                      }}
-                      className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] hover:border-[#10B981] cursor-pointer"
-                      aria-label={`Modifier ${unit.title}`}
-                      title="Modifier"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUnitActionError(null);
-                        setDeletingUnit(unit);
-                      }}
-                      className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-red-400 hover:border-red-400/70 hover:bg-red-500/10 cursor-pointer"
-                      aria-label={`Supprimer ${unit.title}`}
-                      title="Supprimer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -1191,6 +1268,40 @@ export function AdminConsole({
                   className="w-full h-10 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
                   required
                 />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#B5C5BC] mb-1.5">
+                Statut de disponibilité
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingUnit({ ...editingUnit, status: 'active' })
+                  }
+                  className={`min-h-[40px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    editingUnit.status === 'active'
+                      ? 'bg-[#079B70]/25 border-[#10B981] text-[#34D399]'
+                      : 'bg-[#101C16] border-[#263A30] text-[#B5C5BC] hover:text-white'
+                  }`}
+                >
+                  Disponible
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingUnit({ ...editingUnit, status: 'coming_soon' })
+                  }
+                  className={`min-h-[40px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    editingUnit.status !== 'active'
+                      ? 'bg-red-500/20 border-red-400 text-red-300'
+                      : 'bg-[#101C16] border-[#263A30] text-[#B5C5BC] hover:text-white'
+                  }`}
+                >
+                  Indisponible
+                </button>
               </div>
             </div>
 

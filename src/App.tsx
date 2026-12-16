@@ -72,6 +72,7 @@ export default function App() {
     withdrawalBlockReason,
     toast,
     notify,
+    refreshCatalog,
     refreshWorkspace,
     submitPhoneAuth,
     logout,
@@ -89,6 +90,7 @@ export default function App() {
     changePassword,
     redeemGiftCode,
     adminSaveUnit,
+    adminToggleUnitAvailability,
     adminDeleteUnit,
     adminResetCatalog,
     adminProcessTransaction,
@@ -168,11 +170,17 @@ export default function App() {
     };
   }, [userProfile, notify, refreshWorkspace, verifyAutoDeposit]);
 
+  useEffect(() => {
+    if (activeTab === 'projects') {
+      void refreshCatalog();
+    }
+  }, [activeTab, refreshCatalog]);
+
   const activeCatalog = useMemo(() => {
     return [...units]
-      .filter((u) => u.visibility === 'public' && (u.status === 'active' || isAdmin))
+      .filter((u) => u.visibility === 'public')
       .sort((a, b) => a.minInvestment - b.minInvestment);
-  }, [units, isAdmin]);
+  }, [units]);
 
   const enrichedContracts = useMemo(() => {
     const now = Date.now();
@@ -620,23 +628,41 @@ export default function App() {
                 const duration = unit.durationDays || 90;
                 const totalCycle = daily * duration;
                 const own = ownershipByUnit[unit.id];
+                const isAvailable = unit.status === 'active';
                 return (
                   <article
                     key={unit.id}
-                    className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-md"
+                    className={`rounded-2xl bg-[#14251C] border p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-md transition-colors ${
+                      isAvailable ? 'border-[#263A30]' : 'border-red-500/25'
+                    }`}
                   >
-                    <div className="flex items-center gap-3.5">
+                    <div className="flex items-start gap-3.5">
                       <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-[#101C16] border border-[#263A30] shrink-0">
                         <ResilientImage
                           src={unit.imageUrl}
                           alt={unit.title}
-                          className="w-full h-full object-cover"
+                          className={`w-full h-full object-cover ${
+                            isAvailable ? '' : 'opacity-75 grayscale-[20%]'
+                          }`}
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-base sm:text-lg font-semibold font-display text-white leading-snug">
-                          {unit.title}
-                        </h2>
+                        <div className="flex items-start justify-between gap-2">
+                          <h2 className="text-base sm:text-lg font-semibold font-display text-white leading-snug">
+                            {unit.title}
+                          </h2>
+                          {isAvailable ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#079B70]/20 border border-[#10B981]/45 text-[#34D399] text-[11px] font-semibold shrink-0 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                              Disponible
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/15 border border-red-400/45 text-red-300 text-[11px] font-semibold shrink-0 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                              Indisponible
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-[#B5C5BC] mt-1 leading-relaxed">
                           {unit.category} · {unit.location}
                         </p>
@@ -671,7 +697,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    {unit.status === 'active' ? (
+                    {isAvailable ? (
                       <button
                         type="button"
                         onClick={() => {
@@ -683,9 +709,14 @@ export default function App() {
                         Activer cette unité
                       </button>
                     ) : (
-                      <span className="min-h-[44px] flex items-center justify-center rounded-xl bg-[#101C16] border border-[#263A30] text-xs font-medium text-[#B5C5BC]">
-                        Bientôt disponible
-                      </span>
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        className="min-h-[44px] w-full rounded-xl bg-[#101C16] border border-red-400/25 text-red-300/75 text-xs sm:text-sm font-semibold cursor-not-allowed opacity-70"
+                      >
+                        Indisponible
+                      </button>
                     )}
                   </article>
                 );
@@ -1243,6 +1274,7 @@ export default function App() {
               notificationsSchemaMissing={notificationsSchemaMissing}
               settings={settings}
               onSaveUnit={adminSaveUnit}
+              onToggleUnitAvailability={adminToggleUnitAvailability}
               onDeleteUnit={adminDeleteUnit}
               onResetCatalog={adminResetCatalog}
               onProcessTransaction={adminProcessTransaction}

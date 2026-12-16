@@ -747,6 +747,10 @@ BEGIN
     RAISE EXCEPTION 'Unité solaire introuvable.';
   END IF;
 
+  IF v_unit.status <> 'active' THEN
+    RAISE EXCEPTION 'Cette unité solaire est actuellement indisponible.';
+  END IF;
+
   SELECT * INTO v_settings FROM public.settings WHERE id = 'global';
   IF COALESCE(v_settings.allow_multiple_same_vip, true) = false THEN
     IF EXISTS (

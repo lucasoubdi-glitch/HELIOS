@@ -1215,10 +1215,15 @@ export function PurchaseUnitModal({
   const totalCycleReturn = totalDaily * durationDays;
   const insufficient = totalCost > balance;
   const blockedDuplicate = !allowMultipleSameVip && activeOwnedCountForSelected > 0;
+  const isUnavailable = selected.status !== 'active';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (isUnavailable) {
+      setError('Cette unité solaire est actuellement indisponible.');
+      return;
+    }
     if (blockedDuplicate) {
       setError(`Vous possédez déjà un contrat ${selected.title} actif.`);
       return;
@@ -1325,43 +1330,49 @@ export function PurchaseUnitModal({
               </div>
             )}
 
-            {insufficient && (
-              <p className="text-[11px] font-medium text-[#FCD34D]">
-                Solde insuffisant : il manque {formatFCFA(totalCost - balance)}.
-              </p>
-            )}
+              {isUnavailable && (
+                <p className="text-[11px] font-medium text-red-300">
+                  Cette unité solaire est actuellement indisponible.
+                </p>
+              )}
 
-            {/* Side-by-side Annuler / Confirmer Buttons */}
-            <div className="grid grid-cols-2 gap-2.5 pt-0.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[44px] rounded-full bg-[#101C16] hover:bg-[#192D22] border border-[#263A30] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
-              >
-                Annuler
-              </button>
+              {insufficient && !isUnavailable && (
+                <p className="text-[11px] font-medium text-[#FCD34D]">
+                  Solde insuffisant : il manque {formatFCFA(totalCost - balance)}.
+                </p>
+              )}
 
-              {insufficient ? (
+              {/* Side-by-side Annuler / Confirmer Buttons */}
+              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenDeposit();
-                  }}
-                  className="min-h-[44px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#080F0C] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer"
+                  onClick={onClose}
+                  className="min-h-[44px] rounded-full bg-[#101C16] hover:bg-[#192D22] border border-[#263A30] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                 >
-                  Recharger
+                  Annuler
                 </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={loading || blockedDuplicate}
-                  className="min-h-[44px] rounded-full bg-gradient-to-r from-[#079B70] to-[#10B981] hover:opacity-95 text-white text-xs sm:text-sm font-semibold shadow-md transition-all cursor-pointer disabled:opacity-55"
-                >
-                  {loading ? 'Activation...' : 'Confirmer'}
-                </button>
-              )}
-            </div>
+
+                {insufficient && !isUnavailable ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenDeposit();
+                    }}
+                    className="min-h-[44px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#080F0C] text-xs sm:text-sm font-semibold shadow-md transition-colors cursor-pointer"
+                  >
+                    Recharger
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={loading || blockedDuplicate || isUnavailable}
+                    className="min-h-[44px] rounded-full bg-gradient-to-r from-[#079B70] to-[#10B981] hover:opacity-95 text-white text-xs sm:text-sm font-semibold shadow-md transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+                  >
+                    {loading ? 'Activation...' : isUnavailable ? 'Indisponible' : 'Confirmer'}
+                  </button>
+                )}
+              </div>
           </div>
         </form>
       </div>

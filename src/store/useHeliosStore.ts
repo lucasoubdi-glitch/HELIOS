@@ -13,6 +13,7 @@ import {
   apiAdminResetCatalog,
   apiAdminSaveNotification,
   apiAdminSaveSettings,
+  apiAdminUpdateUnitAvailability,
   apiAdminUpsertUnit,
   apiChangePassword,
   apiUpdateWithdrawalAccount,
@@ -349,6 +350,19 @@ export function useHeliosStore() {
     }
   }, []);
 
+  const refreshCatalog = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+    try {
+      const catalogRes = await fetchPublicCatalogAndSettings();
+      if (!catalogRes.schemaMissing) {
+        setUnits(catalogRes.units);
+        setSettings(catalogRes.settings);
+      }
+    } catch {
+      // Ignorer les erreurs réseau ponctuelles en arrière-plan
+    }
+  }, []);
+
   const refreshWorkspace = useCallback(async () => {
     try {
       await hydrateAuthenticatedSession();
@@ -403,6 +417,44 @@ export function useHeliosStore() {
       sub.subscription.unsubscribe();
     };
   }, [hydrateAuthenticatedSession]);
+
+  // Synchronisation automatique du catalogue (Supabase Realtime + retour sur l'onglet)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    let lastSyncAt = 0;
+    const syncSafely = () => {
+      const now = Date.now();
+      if (now - lastSyncAt < 2500) return;
+      lastSyncAt = now;
+      void refreshCatalog();
+    };
+
+    const channel = supabase
+      .channel('public-projects-availability-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'projects' },
+        () => {
+          void refreshCatalog();
+        }
+      )
+      .subscribe();
+
+    const onFocus = () => syncSafely();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncSafely();
+    };
+
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      void supabase?.removeChannel(channel);
+    };
+  }, [refreshCatalog]);
 
   const rotateLoginSessionId = useCallback(() => {
     const fresh = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -619,6 +671,9 @@ export function useHeliosStore() {
       if (!userProfile) {
         throw new Error('Veuillez vous connecter pour activer cette unité.');
       }
+      if (unit.status !== 'active') {
+        throw new Error('Cette unité solaire est actuellement indisponible.');
+      }
       await rpcPurchaseSolarUnit(unit.id, quantity);
       await hydrateAuthenticatedSession();
       const qty = Math.max(1, Math.min(20, Math.round(quantity)));
@@ -666,6 +721,18 @@ export function useHeliosStore() {
   const adminSaveUnit = useCallback(
     async (unit: SolarUnit, _isNew: boolean) => {
       await apiAdminUpsertUnit(unit);
+      await hydrateAuthenticatedSession();
+    },
+    [hydrateAuthenticatedSession]
+  );
+
+  const adminToggleUnitAvailability = useCallback(
+    async (unit: SolarUnit, isAvailable: boolean) => {
+      const nextStatus: SolarUnit['status'] = isAvailable ? 'active' : 'coming_soon';
+      await apiAdminUpdateUnitAvailability(unit, isAvailable);
+      setUnits((prev) =>
+        prev.map((u) => (u.id === unit.id ? { ...u, status: nextStatus } : u))
+      );
       await hydrateAuthenticatedSession();
     },
     [hydrateAuthenticatedSession]
@@ -803,6 +870,7 @@ export function useHeliosStore() {
     withdrawalBlockReason,
     toast,
     notify,
+    refreshCatalog,
     refreshWorkspace,
     submitPhoneAuth,
     logout,
@@ -821,6 +889,7 @@ export function useHeliosStore() {
     changePassword,
     redeemGiftCode,
     adminSaveUnit,
+    adminToggleUnitAvailability,
     adminDeleteUnit,
     adminResetCatalog,
     adminProcessTransaction,

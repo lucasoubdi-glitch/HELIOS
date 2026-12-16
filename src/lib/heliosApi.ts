@@ -115,7 +115,10 @@ export function mapUnitRow(row: Record<string, unknown>): SolarUnit {
     targetAmount: Math.round(Number(row.target_amount || 20000000)),
     raisedAmount: Math.round(Number(row.raised_amount || 0)),
     investorsCount: Math.round(Number(row.investors_count || 0)),
-    status: row.status === 'coming_soon' ? 'coming_soon' : 'active',
+    status:
+      row.status === 'coming_soon' || row.status === 'unavailable' || row.status === 'indisponible'
+        ? 'coming_soon'
+        : 'active',
     visibility: row.visibility === 'hidden' ? 'hidden' : 'public',
     createdAt: row.created_at ? String(row.created_at) : undefined,
     updatedAt: row.updated_at ? String(row.updated_at) : undefined,
@@ -749,6 +752,16 @@ export async function rpcRequestWithdrawal(
 
 export async function rpcPurchaseSolarUnit(unitId: string, quantity: number): Promise<void> {
   if (!supabase) throw new Error('Supabase non configuré.');
+  const { data: unitRow } = await supabase
+    .from('projects')
+    .select('status')
+    .eq('id', unitId)
+    .maybeSingle();
+
+  if (unitRow && unitRow.status !== 'active') {
+    throw new Error('Cette unité solaire est actuellement indisponible.');
+  }
+
   const { error } = await supabase.rpc('purchase_vip_product', {
     p_project_id: unitId,
     p_quantity: Math.max(1, Math.min(20, Math.round(quantity))),
@@ -824,6 +837,27 @@ export async function apiAdminUpsertUnit(unit: SolarUnit): Promise<void> {
     updated_at: nowIso,
   });
   if (error) throw new Error(error.message);
+}
+
+export async function apiAdminUpdateUnitAvailability(
+  unit: SolarUnit,
+  isAvailable: boolean
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const nextStatus: SolarUnit['status'] = isAvailable ? 'active' : 'coming_soon';
+  const nowIso = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from('projects')
+    .update({ status: nextStatus, updated_at: nowIso })
+    .eq('id', unit.id)
+    .select('id');
+
+  if (error) throw new Error(error.message);
+
+  if (!data || data.length === 0) {
+    await apiAdminUpsertUnit({ ...unit, status: nextStatus });
+  }
 }
 
 export async function apiAdminResetCatalog(): Promise<void> {
