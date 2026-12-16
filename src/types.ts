@@ -164,6 +164,9 @@ export interface PlatformSettings {
 
 export interface MissionItem {
   id: string;
+  badge: string;
+  kind: 'referral' | 'product';
+  projectId?: string;
   title: string;
   description: string;
   target: number;

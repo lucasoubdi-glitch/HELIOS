@@ -21,6 +21,7 @@ import {
   DAILY_CHECKIN_REWARD,
   PRESET_RECHARGE_AMOUNTS,
   SASPAY_DEPOSIT_COUNTRIES,
+  WITHDRAWAL_FEE_RATE,
   formatFCFA,
   formatShortDate,
   getUnitDailyIncome,
@@ -799,7 +800,7 @@ export function WithdrawModal({
   const linkedHolder = hasLinkedAccount ? userProfile?.withdrawalHolder?.trim() || '' : '';
 
   const numericAmount = Math.max(0, Number(amount) || 0);
-  const netReceived = Math.round(numericAmount * 0.85);
+  const netReceived = Math.round(numericAmount * (1 - WITHDRAWAL_FEE_RATE));
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -945,7 +946,7 @@ export function WithdrawModal({
                   const netAmount =
                     tx.netAmount != null && tx.netAmount > 0 && tx.netAmount <= tx.amount
                       ? Math.round(tx.netAmount)
-                      : Math.round(tx.amount * 0.85);
+                      : Math.round(tx.amount * (1 - WITHDRAWAL_FEE_RATE));
                   const feeAmount = Math.max(0, Math.round(tx.amount - netAmount));
                   const statusInfo = getWithdrawalStatusDisplay(tx);
                   const statusClass =
@@ -986,7 +987,9 @@ export function WithdrawModal({
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[11px] text-[#B5C5BC]">Frais (15 %)</span>
+                          <span className="block text-[11px] text-[#B5C5BC]">
+                            Frais ({Math.round(WITHDRAWAL_FEE_RATE * 100)} %)
+                          </span>
                           <span className="font-mono-num font-medium text-[#FCD34D]">
                             {formatFCFA(feeAmount)}
                           </span>
@@ -1134,7 +1137,9 @@ export function WithdrawModal({
                   <span className="font-mono-num">
                     Montant reçu : {formatFCFA(netReceived)}
                   </span>
-                  <span className="font-mono-num">Taux de frais : 15%</span>
+                  <span className="font-mono-num">
+                    Taux de frais : {Math.round(WITHDRAWAL_FEE_RATE * 100)}%
+                  </span>
                 </div>
               </div>
 
@@ -1156,7 +1161,8 @@ export function WithdrawModal({
                   {formatFCFA(settings.minWithdrawal)}.
                 </p>
                 <p>
-                  2. Des frais de retrait correspondant à 15 % du montant retiré
+                  2. Des frais de retrait correspondant à{' '}
+                  {Math.round(WITHDRAWAL_FEE_RATE * 100)} % du montant retiré
                   s’appliquent.
                 </p>
                 <p>

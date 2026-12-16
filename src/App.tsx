@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  Award,
   Bell,
   CalendarCheck,
   CheckCircle2,
@@ -25,7 +24,10 @@ import {
   getUnitDailyIncome,
   maskPhoneNumber,
 } from './constants';
-import type { HistorySectionTab } from './lib/historyUtils';
+import {
+  classifyRevenueTransaction,
+  type HistorySectionTab,
+} from './lib/historyUtils';
 import type { AccountSubView, SolarUnit, TabId } from './types';
 import { useHeliosStore } from './store/useHeliosStore';
 import { AuthScreen } from './components/AuthScreen';
@@ -260,11 +262,29 @@ export default function App() {
     return Math.max(serverLevel1InvestorsCount, localCount);
   }, [teamStats, allUsers, serverLevel1InvestorsCount]);
 
+  const missionSummary = useMemo(() => {
+    const claimedSet = new Set(userProfile?.claimedMissions || []);
+    const claimedCount = MISSIONS_CATALOG.filter((m) => claimedSet.has(m.id)).length;
+    const fromCatalog = MISSIONS_CATALOG.filter((m) => claimedSet.has(m.id)).reduce(
+      (s, m) => s + m.reward,
+      0
+    );
+    const fromTx = transactions
+      .filter((t) => classifyRevenueTransaction(t) === 'mission' && t.status !== 'rejected')
+      .reduce((s, t) => s + Math.round(t.amount || 0), 0);
+    return {
+      claimedCount,
+      totalRewards: Math.max(fromCatalog, fromTx),
+    };
+  }, [userProfile, transactions]);
+
   const handleClaimMission = async (missionId: string) => {
     if (claimingMissionId) return;
     setClaimingMissionId(missionId);
     try {
       await claimMissionReward(missionId);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Validation de la mission impossible.');
     } finally {
       setClaimingMissionId(null);
     }
@@ -864,97 +884,123 @@ export default function App() {
               <div className="w-11" />
             </div>
 
-            <section className="rounded-2xl bg-gradient-to-br from-[#101C16] via-[#14251C] to-[#0B2E22] border border-[#263A30] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1.5 max-w-lg">
-                <p className="text-xs font-medium text-[#10B981]">
-                  Programme partenaires · Niveau 1
-                </p>
-                <h2 className="text-2xl font-semibold font-display text-white">
-                  Débloquez vos primes de parrainage
-                </h2>
-                <p className="text-xs sm:text-sm text-[#B5C5BC]">
-                  Vous comptez actuellement{' '}
-                  <strong className="font-mono-num text-white">
-                    {level1InvestorsCount}
-                  </strong>{' '}
-                  partenaire(s) actif(s) de niveau 1.
-                </p>
-              </div>
-              <div className="w-full sm:w-44 h-28 rounded-xl overflow-hidden bg-[#101C16] border border-[#263A30] shrink-0">
-                <ResilientImage
-                  src={BRAND_IMAGES.showroom}
-                  alt="Showroom HELIOS VOLTA"
-                  className="w-full h-full object-cover"
-                />
+            {/* Bannière Ma progression */}
+            <section className="relative rounded-2xl overflow-hidden border border-[#263A30] bg-[#101C16] shadow-md">
+              <ResilientImage
+                src={BRAND_IMAGES.hero}
+                alt="Progression des missions HELIOS VOLTA"
+                className="absolute inset-0 w-full h-full object-cover opacity-55"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#080F0C]/50 via-[#079B70]/75 to-[#080F0C]/92" />
+
+              <div className="relative z-10 p-5 sm:p-6 space-y-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-1 h-4 rounded-full bg-[#10B981] shrink-0" />
+                  <h2 className="text-base sm:text-lg font-semibold font-display text-white">
+                    Ma progression
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-2 divide-x divide-white/20 text-center">
+                  <div className="px-2">
+                    <p className="text-2xl sm:text-3xl font-mono-num font-bold text-white leading-tight">
+                      {missionSummary.claimedCount}
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#E2F3EB] mt-1">
+                      Nombre total
+                    </p>
+                  </div>
+                  <div className="px-2">
+                    <p className="text-2xl sm:text-3xl font-mono-num font-bold text-white leading-tight">
+                      {formatFCFA(missionSummary.totalRewards)}
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#E2F3EB] mt-1">
+                      Récompenses cumulées
+                    </p>
+                  </div>
+                </div>
               </div>
             </section>
 
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Liste des missions (Lv1-Lv3 & Produits Helios 2 à Helios 8) */}
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {MISSIONS_CATALOG.map((mission) => {
-                const progress = Math.min(mission.target, level1InvestorsCount);
-                const pct = Math.min(100, Math.round((progress / mission.target) * 100));
+                const rawActual =
+                  mission.kind === 'product'
+                    ? contracts.filter(
+                        (c) =>
+                          c.projectId === mission.projectId &&
+                          !c.id.startsWith('hv_gift_')
+                      ).length
+                    : level1InvestorsCount;
+                const actual = Math.min(mission.target, rawActual);
                 const claimed = userProfile.claimedMissions.includes(mission.id);
-                const ready = progress >= mission.target && !claimed;
+                const ready = actual >= mission.target && !claimed;
+
                 return (
                   <article
                     key={mission.id}
-                    className="rounded-2xl bg-[#14251C] border border-[#263A30] p-5 space-y-4"
+                    className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-4 shadow-sm"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#101C16] border border-[#263A30] text-[#10B981] flex items-center justify-center shrink-0">
-                          <Award className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-semibold text-white">
-                            {mission.title}
-                          </h3>
-                          <p className="text-xs text-[#B5C5BC] mt-0.5">
-                            {mission.description}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="font-mono-num text-sm font-semibold text-[#FCD34D] whitespace-nowrap">
-                        +{formatFCFA(mission.reward)}
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-1 h-5 rounded-full bg-[#10B981] shrink-0 mt-0.5" />
+                      <span className="w-16 shrink-0 text-sm sm:text-base font-bold text-white">
+                        {mission.badge}
                       </span>
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <p className="text-xs sm:text-sm text-[#B5C5BC] leading-snug">
+                          {mission.description}
+                        </p>
+                        <p className="text-base sm:text-lg font-mono-num font-bold text-[#10B981]">
+                          {formatFCFA(mission.reward)}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <div className="h-2 w-full rounded-full bg-[#101C16] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#079B70] to-[#10B981] transition-all duration-300"
-                          style={{ width: `${pct}%` }}
-                        />
+                    <div className="grid grid-cols-3 text-center pt-1">
+                      <div>
+                        <p className="text-base sm:text-lg font-mono-num font-bold text-white">
+                          {actual}
+                        </p>
+                        <p className="text-xs text-[#B5C5BC] mt-0.5">Actuel</p>
                       </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-mono-num text-[#B5C5BC]">
-                          {progress} / {mission.target} partenaires
+                      <div>
+                        <p className="text-base sm:text-lg font-mono-num font-bold text-white">
+                          {mission.target}
+                        </p>
+                        <p className="text-xs text-[#B5C5BC] mt-0.5">Objectif</p>
+                      </div>
+                      <div>
+                        <p className="text-base sm:text-lg font-mono-num font-bold text-white">
+                          {actual}/{mission.target}
+                        </p>
+                        <p className="text-xs text-[#B5C5BC] mt-0.5">Progression</p>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      {claimed ? (
+                        <span className="min-h-[38px] px-7 rounded-full bg-[#079B70]/20 border border-[#10B981]/40 text-[#34D399] text-xs sm:text-sm font-semibold inline-flex items-center justify-center">
+                          Réclamé ✓
                         </span>
-                        {claimed ? (
-                          <span className="text-xs font-medium text-[#10B981]">
-                            Réclamé ✓
-                          </span>
-                        ) : ready ? (
-                          <button
-                            type="button"
-                            disabled={claimingMissionId === mission.id}
-                            onClick={() => handleClaimMission(mission.id)}
-                            className="min-h-[38px] px-4 hv-primary-btn text-xs font-semibold cursor-pointer"
-                          >
-                            {claimingMissionId === mission.id
-                              ? 'Validation...'
-                              : 'Réclamer'}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setInviteOpen(true)}
-                            className="min-h-[38px] px-4 rounded-xl bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-xs font-medium text-white cursor-pointer transition-colors"
-                          >
-                            Inviter
-                          </button>
-                        )}
-                      </div>
+                      ) : ready ? (
+                        <button
+                          type="button"
+                          disabled={claimingMissionId === mission.id}
+                          onClick={() => handleClaimMission(mission.id)}
+                          className="min-h-[38px] px-7 rounded-full bg-gradient-to-r from-[#079B70] to-[#10B981] hover:opacity-95 text-white text-xs sm:text-sm font-semibold cursor-pointer shadow-sm disabled:opacity-60"
+                        >
+                          {claimingMissionId === mission.id ? 'Validation...' : 'Réclamer'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-[38px] px-8 rounded-full bg-[#101C16] border border-[#263A30] text-[#B5C5BC]/70 text-xs sm:text-sm font-medium cursor-not-allowed"
+                        >
+                          En cours
+                        </button>
+                      )}
                     </div>
                   </article>
                 );

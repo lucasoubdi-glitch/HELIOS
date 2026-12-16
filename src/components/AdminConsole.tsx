@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  Check,
   CheckCircle2,
+  Copy,
+  CreditCard,
   Edit3,
+  Eye,
   Gift,
+  Layers,
   Plus,
+  Receipt,
   RefreshCw,
   Search,
   Settings,
   Shield,
   Trash2,
+  User,
   Users,
   Wallet,
   X,
@@ -16,12 +23,19 @@ import {
 import {
   BRAND_IMAGES,
   OFFICIAL_SOLAR_UNITS,
+  WITHDRAWAL_FEE_RATE,
   computeContractMetrics,
   formatFCFA,
   formatShortDate,
   getTransactionTypeLabel,
   getUnitDailyIncome,
 } from '../constants';
+import {
+  formatOperationDate,
+  formatOperationTime,
+  getDepositStatusDisplay,
+  getWithdrawalStatusDisplay,
+} from '../lib/historyUtils';
 import type {
   GiftCode,
   PlatformNotification,
@@ -151,6 +165,16 @@ export function AdminConsole({
   // Settings form
   const [settingsDraft, setSettingsDraft] = useState<PlatformSettings>(settings);
 
+  // User account full details modal
+  const [detailUserUid, setDetailUserUid] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<'profile' | 'units' | 'transactions' | 'team'>(
+    'profile'
+  );
+  const [detailTxFilter, setDetailTxFilter] = useState<
+    'all' | 'deposit' | 'withdrawal' | 'other'
+  >('all');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
   useEffect(() => {
     setSettingsDraft(settings);
   }, [settings]);
@@ -179,7 +203,17 @@ export function AdminConsole({
     const q = userSearch.trim().toLowerCase();
     if (!q) return users;
     return users.filter((u) =>
-      [u.displayName, u.phone, u.referralCode, u.withdrawalCountry, u.withdrawalHolder]
+      [
+        u.uid,
+        u.displayName,
+        u.phone,
+        u.email,
+        u.referralCode,
+        u.referredBy,
+        u.withdrawalCountry,
+        u.withdrawalAccount,
+        u.withdrawalHolder,
+      ]
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(q))
     );
@@ -203,6 +237,123 @@ export function AdminConsole({
     () => contracts.filter((c) => !computeContractMetrics(c).isExpired).length,
     [contracts]
   );
+
+  const detailUser = useMemo(
+    () => (detailUserUid ? users.find((u) => u.uid === detailUserUid) ?? null : null),
+    [users, detailUserUid]
+  );
+
+  const detailSponsor = useMemo(() => {
+    if (!detailUser?.referredBy) return null;
+    const code = detailUser.referredBy.trim().toUpperCase();
+    return users.find((u) => u.referralCode.trim().toUpperCase() === code) ?? null;
+  }, [detailUser, users]);
+
+  const detailContracts = useMemo(() => {
+    if (!detailUser) return [];
+    return contracts
+      .filter((c) => c.userId === detailUser.uid)
+      .sort((a, b) => b.purchasedAtMs - a.purchasedAtMs);
+  }, [contracts, detailUser]);
+
+  const detailTransactions = useMemo(() => {
+    if (!detailUser) return [];
+    return transactions
+      .filter((t) => t.userId === detailUser.uid)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  }, [transactions, detailUser]);
+
+  const filteredDetailTransactions = useMemo(() => {
+    return detailTransactions.filter((tx) => {
+      if (detailTxFilter === 'deposit') return tx.type === 'deposit';
+      if (detailTxFilter === 'withdrawal') return tx.type === 'withdrawal';
+      if (detailTxFilter === 'other') {
+        return tx.type !== 'deposit' && tx.type !== 'withdrawal';
+      }
+      return true;
+    });
+  }, [detailTransactions, detailTxFilter]);
+
+  const detailReferrals = useMemo(() => {
+    if (!detailUser) return [];
+    return referrals
+      .filter((r) => r.referrerUid === detailUser.uid)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  }, [referrals, detailUser]);
+
+  const detailStats = useMemo(() => {
+    const validatedDeposits = detailTransactions.filter(
+      (t) =>
+        t.type === 'deposit' &&
+        (t.status === 'approved' || t.status === 'completed')
+    );
+    const totalDeposited = validatedDeposits.reduce((s, t) => s + t.amount, 0);
+
+    const activeWithdrawals = detailTransactions.filter(
+      (t) => t.type === 'withdrawal' && t.status !== 'rejected'
+    );
+    const totalWithdrawnGross = activeWithdrawals.reduce(
+      (s, t) => s + t.amount,
+      0
+    );
+    const totalWithdrawnNet = activeWithdrawals.reduce((s, t) => {
+      const net =
+        t.netAmount != null && t.netAmount > 0 && t.netAmount <= t.amount
+          ? Math.round(t.netAmount)
+          : Math.round(t.amount * (1 - WITHDRAWAL_FEE_RATE));
+      return s + net;
+    }, 0);
+
+    const activeUnitsCount = detailContracts.filter(
+      (c) => !computeContractMetrics(c).isExpired
+    ).length;
+    const totalDailyIncome = detailContracts
+      .filter((c) => !computeContractMetrics(c).isExpired)
+      .reduce((s, c) => s + computeContractMetrics(c).dailyIncome, 0);
+
+    const lv1 = detailReferrals.filter((r) => r.level === 1);
+    const lv2 = detailReferrals.filter((r) => r.level === 2);
+    const lv3 = detailReferrals.filter((r) => r.level === 3);
+
+    return {
+      totalDeposited,
+      depositsCount: validatedDeposits.length,
+      totalWithdrawnGross,
+      totalWithdrawnNet,
+      withdrawalsCount: activeWithdrawals.length,
+      activeUnitsCount,
+      totalDailyIncome,
+      lv1Count: lv1.length,
+      lv2Count: lv2.length,
+      lv3Count: lv3.length,
+      lv1Comm: lv1.reduce((s, r) => s + r.commissionEarned, 0),
+      lv2Comm: lv2.reduce((s, r) => s + r.commissionEarned, 0),
+      lv3Comm: lv3.reduce((s, r) => s + r.commissionEarned, 0),
+    };
+  }, [detailTransactions, detailContracts, detailReferrals]);
+
+  const handleOpenUserDetails = (u: UserProfile) => {
+    setDetailUserUid(u.uid);
+    setDetailTab('profile');
+    setDetailTxFilter('all');
+  };
+
+  const handleCopyText = async (key: string, value: string) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1800);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
 
   const handleSaveUnit = async (e: FormEvent) => {
     e.preventDefault();
@@ -549,7 +700,20 @@ export function AdminConsole({
                     </p>
                     <p className="text-xs text-[#B5C5BC]">
                       {tx.method} · {tx.phoneOrAccount} · {formatShortDate(tx.createdAt)}
-                      {tx.netAmount !== null && tx.netAmount !== undefined
+                      {tx.type === 'withdrawal'
+                        ? (() => {
+                            const netVal =
+                              tx.netAmount != null &&
+                              tx.netAmount > 0 &&
+                              tx.netAmount <= tx.amount
+                                ? Math.round(tx.netAmount)
+                                : Math.round(tx.amount * (1 - WITHDRAWAL_FEE_RATE));
+                            const feeVal = Math.max(0, Math.round(tx.amount) - netVal);
+                            return ` · Net à verser : ${formatFCFA(netVal)} · Frais ${Math.round(
+                              WITHDRAWAL_FEE_RATE * 100
+                            )} % : ${formatFCFA(feeVal)}`;
+                          })()
+                        : tx.netAmount !== null && tx.netAmount !== undefined
                         ? ` · Net : ${formatFCFA(Math.round(tx.netAmount))}`
                         : ''}
                     </p>
@@ -802,7 +966,7 @@ export function AdminConsole({
                     <p className="text-sm font-mono-num font-semibold text-white">
                       {u.phone}{' '}
                       <span className="text-xs font-sans font-normal text-[#B5C5BC]">
-                        · {u.withdrawalCountry} · {u.referralCode}
+                        · {u.displayName || 'Membre'} · {u.withdrawalCountry} · {u.referralCode}
                         {u.referredBy ? ` · Parrain : ${u.referredBy}` : ''}
                         {u.role === 'admin' ? ' · Admin' : ''}
                       </span>
@@ -814,6 +978,14 @@ export function AdminConsole({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenUserDetails(u)}
+                      className="min-h-[36px] px-3 rounded-lg bg-[#101C16] border border-[#10B981]/50 hover:bg-[#079B70]/20 text-[#34D399] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Détails</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1620,6 +1792,678 @@ export function AdminConsole({
               Attribuer l’unité
             </button>
           </form>
+        </div>
+      )}
+
+      {/* User Account Full Details Modal */}
+      {detailUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-3 sm:p-4"
+          onClick={() => setDetailUserUid(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-[#14251C] text-white rounded-3xl shadow-2xl border border-[#263A30] overflow-hidden"
+          >
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 bg-[#101C16] border-b border-[#263A30] flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] shrink-0">
+                  <User className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base sm:text-lg font-semibold font-display text-white">
+                      {detailUser.displayName || 'Membre HELIOS VOLTA'}
+                    </h3>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                        detailUser.role === 'admin'
+                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FCD34D]'
+                          : 'bg-[#079B70]/20 border-[#10B981]/35 text-[#34D399]'
+                      }`}
+                    >
+                      {detailUser.role === 'admin' ? 'Administrateur' : 'Membre'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#14251C] border border-[#263A30] text-[#B5C5BC]">
+                      {detailUser.withdrawalCountry || 'Pays non défini'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#B5C5BC] font-mono-num">
+                    <span>{detailUser.phone}</span>
+                    <span>· Code : {detailUser.referralCode}</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyText('uid', detailUser.uid)}
+                      className="inline-flex items-center gap-1 text-[11px] text-[#B5C5BC] hover:text-white cursor-pointer"
+                      title="Copier l'UID"
+                    >
+                      <span>UID : {detailUser.uid}</span>
+                      {copiedKey === 'uid' ? (
+                        <Check className="w-3 h-3 text-[#10B981]" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBalanceTarget(detailUser);
+                    setBalanceMode('credit');
+                    setBalanceAmount('5000');
+                    setBalanceReason('Crédit ajouté par administration');
+                  }}
+                  className="min-h-[36px] px-3 rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Wallet className="w-3.5 h-3.5 text-[#10B981]" />
+                  <span>Solde</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenGiftModal(detailUser)}
+                  className="min-h-[36px] px-3 rounded-xl bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Gift className="w-3.5 h-3.5 text-[#FCD34D]" />
+                  <span>Offrir unité</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailUserUid(null)}
+                  className="w-9 h-9 rounded-full bg-[#14251C] border border-[#263A30] text-[#B5C5BC] hover:text-white flex items-center justify-center cursor-pointer"
+                  aria-label="Fermer les détails"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+              {/* Financial Summary KPIs */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                  <span className="block text-[11px] text-[#B5C5BC]">Solde disponible</span>
+                  <strong className="text-sm font-mono-num text-[#10B981]">
+                    {formatFCFA(detailUser.balance)}
+                  </strong>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                  <span className="block text-[11px] text-[#B5C5BC]">Total investi</span>
+                  <strong className="text-sm font-mono-num text-white">
+                    {formatFCFA(detailUser.totalInvested)}
+                  </strong>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                  <span className="block text-[11px] text-[#B5C5BC]">Gains totaux</span>
+                  <strong className="text-sm font-mono-num text-[#FCD34D]">
+                    {formatFCFA(detailUser.totalEarned)}
+                  </strong>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                  <span className="block text-[11px] text-[#B5C5BC]">
+                    Dépôts validés ({detailStats.depositsCount})
+                  </span>
+                  <strong className="text-sm font-mono-num text-[#34D399]">
+                    {formatFCFA(detailStats.totalDeposited)}
+                  </strong>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                  <span className="block text-[11px] text-[#B5C5BC]">
+                    Retraits ({detailStats.withdrawalsCount})
+                  </span>
+                  <strong className="text-sm font-mono-num text-white">
+                    {formatFCFA(detailStats.totalWithdrawnGross)}
+                  </strong>
+                  <span className="block text-[10px] text-[#B5C5BC] font-mono-num">
+                    Net : {formatFCFA(detailStats.totalWithdrawnNet)}
+                  </span>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                  <span className="block text-[11px] text-[#B5C5BC]">
+                    Parrainage / Pointage
+                  </span>
+                  <strong className="text-sm font-mono-num text-[#FCD34D]">
+                    {formatFCFA(detailUser.referralBonus)}
+                  </strong>
+                  <span className="block text-[10px] text-[#B5C5BC] font-mono-num">
+                    Check-in : {formatFCFA(detailUser.checkinTotal)} ({detailUser.checkinDays}j)
+                  </span>
+                </div>
+              </div>
+
+              {/* Detail Tabs */}
+              <div className="flex items-center gap-1.5 p-1 bg-[#101C16] border border-[#263A30] rounded-2xl overflow-x-auto">
+                {[
+                  { id: 'profile' as const, label: 'Profil & Retrait', icon: CreditCard },
+                  {
+                    id: 'units' as const,
+                    label: `Unités (${detailContracts.length})`,
+                    icon: Layers,
+                  },
+                  {
+                    id: 'transactions' as const,
+                    label: `Transactions (${detailTransactions.length})`,
+                    icon: Receipt,
+                  },
+                  {
+                    id: 'team' as const,
+                    label: `Équipe (${detailReferrals.length})`,
+                    icon: Users,
+                  },
+                ].map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setDetailTab(t.id)}
+                      className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        detailTab === t.id
+                          ? 'bg-[#079B70] text-white'
+                          : 'text-[#B5C5BC] hover:text-white hover:bg-[#14251C]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* TAB 1: Profile & Withdrawal Wallet */}
+              {detailTab === 'profile' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Identité du compte */}
+                    <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] space-y-2.5">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-[#10B981]">
+                        Informations du compte
+                      </h4>
+                      <dl className="space-y-2 text-xs">
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Nom affiché</dt>
+                          <dd className="text-white font-medium text-right">
+                            {detailUser.displayName || '—'}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Téléphone</dt>
+                          <dd className="text-white font-mono-num text-right">
+                            {detailUser.phone}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Identifiant email interne</dt>
+                          <dd className="text-white font-mono-num text-right break-all">
+                            {detailUser.email || '—'}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Inscrit le</dt>
+                          <dd className="text-white font-mono-num text-right">
+                            {formatOperationDate(detailUser.createdAt)} ·{' '}
+                            {formatOperationTime(detailUser.createdAt)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Dernière mise à jour</dt>
+                          <dd className="text-white font-mono-num text-right">
+                            {formatOperationDate(detailUser.updatedAt)} ·{' '}
+                            {formatOperationTime(detailUser.updatedAt)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Dernier pointage</dt>
+                          <dd className="text-white font-mono-num text-right">
+                            {detailUser.lastCheckinDate || 'Aucun pointage'}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+
+                    {/* Portefeuille de retrait */}
+                    <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] space-y-2.5">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-[#FCD34D]">
+                        Compte de retrait enregistré
+                      </h4>
+                      <dl className="space-y-2 text-xs">
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Pays</dt>
+                          <dd className="text-white font-medium text-right">
+                            {detailUser.withdrawalCountry || '—'}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Méthode Mobile Money</dt>
+                          <dd className="text-white font-medium text-right">
+                            {detailUser.withdrawalMethod || 'Non configurée'}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between items-center gap-2">
+                          <dt className="text-[#B5C5BC]">Numéro / Compte retrait</dt>
+                          <dd className="text-white font-mono-num text-right flex items-center gap-1.5">
+                            <span>{detailUser.withdrawalAccount || 'Non renseigné'}</span>
+                            {detailUser.withdrawalAccount && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleCopyText(
+                                    'wallet',
+                                    detailUser.withdrawalAccount
+                                  )
+                                }
+                                className="text-[#10B981] hover:text-white cursor-pointer"
+                                title="Copier le numéro de retrait"
+                              >
+                                {copiedKey === 'wallet' ? (
+                                  <Check className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Nom du titulaire</dt>
+                          <dd className="text-white font-medium text-right">
+                            {detailUser.withdrawalHolder || 'Non renseigné'}
+                          </dd>
+                        </div>
+                        <div className="pt-2 border-t border-[#263A30] flex justify-between gap-2">
+                          <dt className="text-[#B5C5BC]">Rendement journalier actif</dt>
+                          <dd className="text-[#10B981] font-mono-num font-semibold text-right">
+                            +{formatFCFA(detailStats.totalDailyIncome)}/j ({detailStats.activeUnitsCount} active(s))
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </div>
+
+                  {/* Parrainage & Bonus */}
+                  <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-[#10B981]">
+                      Affiliation, missions & codes cadeaux
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="space-y-1.5">
+                        <p className="text-[#B5C5BC]">
+                          Code de parrainage personnel :{' '}
+                          <strong className="text-white font-mono-num">
+                            {detailUser.referralCode}
+                          </strong>
+                        </p>
+                        <p className="text-[#B5C5BC]">
+                          Parrainé par :{' '}
+                          {detailUser.referredBy ? (
+                            detailSponsor ? (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenUserDetails(detailSponsor)}
+                                className="text-[#10B981] hover:underline font-mono-num font-semibold cursor-pointer"
+                              >
+                                {detailSponsor.phone} ({detailUser.referredBy})
+                              </button>
+                            ) : (
+                              <strong className="text-white font-mono-num">
+                                {detailUser.referredBy}
+                              </strong>
+                            )
+                          ) : (
+                            <span className="text-white">Inscription directe</span>
+                          )}
+                        </p>
+                        <p className="text-[#B5C5BC]">
+                          Filleuls directs comptés :{' '}
+                          <strong className="text-white font-mono-num">
+                            {detailUser.referralCount}
+                          </strong>{' '}
+                          (LV1 : {detailStats.lv1Count} · LV2 : {detailStats.lv2Count} · LV3 :{' '}
+                          {detailStats.lv3Count})
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div>
+                          <span className="block text-[#B5C5BC] mb-1">
+                            Missions réclamées ({detailUser.claimedMissions.length}) :
+                          </span>
+                          {detailUser.claimedMissions.length === 0 ? (
+                            <span className="text-white/60">Aucune mission réclamée</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {detailUser.claimedMissions.map((m) => (
+                                <span
+                                  key={m}
+                                  className="px-2 py-0.5 rounded-lg bg-[#14251C] border border-[#263A30] text-[11px] font-mono-num text-[#34D399]"
+                                >
+                                  {m}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <span className="block text-[#B5C5BC] mb-1">
+                            Codes cadeaux utilisés ({detailUser.redeemedGiftCodes.length}) :
+                          </span>
+                          {detailUser.redeemedGiftCodes.length === 0 ? (
+                            <span className="text-white/60">Aucun code utilisé</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {detailUser.redeemedGiftCodes.map((code) => (
+                                <span
+                                  key={code}
+                                  className="px-2 py-0.5 rounded-lg bg-[#14251C] border border-[#263A30] text-[11px] font-mono-num text-[#FCD34D]"
+                                >
+                                  {code}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: User Solar Units / Contracts */}
+              {detailTab === 'units' && (
+                <div className="space-y-2.5">
+                  {detailContracts.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-[#B5C5BC] rounded-2xl bg-[#101C16] border border-[#263A30]">
+                      Cet utilisateur n’a encore aucune unité solaire.
+                    </p>
+                  ) : (
+                    detailContracts.map((c) => {
+                      const metrics = computeContractMetrics(c);
+                      const isGifted = c.id.startsWith('hv_gift_');
+                      return (
+                        <div
+                          key={c.id}
+                          className="p-3.5 rounded-2xl bg-[#101C16] border border-[#263A30] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-white">
+                                {c.projectTitle}
+                              </span>
+                              {isGifted && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#FCD34D]">
+                                  Offerte par admin
+                                </span>
+                              )}
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                  metrics.isExpired
+                                    ? 'bg-[#14251C] border-[#263A30] text-[#B5C5BC]'
+                                    : 'bg-[#079B70]/20 border-[#10B981]/35 text-[#34D399]'
+                                }`}
+                              >
+                                {metrics.displayStatus}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#B5C5BC] font-mono-num">
+                              Capital : {formatFCFA(c.amount)} · Gain : +
+                              {formatFCFA(metrics.dailyIncome)}/j · Versé :{' '}
+                              {formatFCFA(metrics.totalEarnedSoFar)}
+                            </p>
+                            <p className="text-[11px] text-[#B5C5BC]/80 font-mono-num">
+                              Activée le {formatOperationDate(c.createdAt)} à{' '}
+                              {formatOperationTime(c.createdAt)} · {metrics.daysRemaining}/
+                              {metrics.durationDays}j restants
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {/* TAB 3: User Full Transaction History */}
+              {detailTab === 'transactions' && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { id: 'all' as const, label: `Toutes (${detailTransactions.length})` },
+                      {
+                        id: 'deposit' as const,
+                        label: `Dépôts (${
+                          detailTransactions.filter((t) => t.type === 'deposit').length
+                        })`,
+                      },
+                      {
+                        id: 'withdrawal' as const,
+                        label: `Retraits (${
+                          detailTransactions.filter((t) => t.type === 'withdrawal').length
+                        })`,
+                      },
+                      {
+                        id: 'other' as const,
+                        label: `Gains & autres (${
+                          detailTransactions.filter(
+                            (t) => t.type !== 'deposit' && t.type !== 'withdrawal'
+                          ).length
+                        })`,
+                      },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setDetailTxFilter(f.id)}
+                        className={`min-h-[34px] px-3 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
+                          detailTxFilter === f.id
+                            ? 'bg-[#079B70] border-[#10B981] text-white'
+                            : 'bg-[#101C16] border-[#263A30] text-[#B5C5BC] hover:text-white'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {filteredDetailTransactions.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-[#B5C5BC] rounded-2xl bg-[#101C16] border border-[#263A30]">
+                      Aucune transaction dans cette catégorie.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {filteredDetailTransactions.map((tx) => {
+                        const isWithdrawal = tx.type === 'withdrawal';
+                        const isDeposit = tx.type === 'deposit';
+                        const netAmount = isWithdrawal
+                          ? tx.netAmount != null &&
+                            tx.netAmount > 0 &&
+                            tx.netAmount <= tx.amount
+                            ? Math.round(tx.netAmount)
+                            : Math.round(tx.amount * (1 - WITHDRAWAL_FEE_RATE))
+                          : null;
+                        const feeAmount =
+                          isWithdrawal && netAmount !== null
+                            ? Math.max(0, Math.round(tx.amount) - netAmount)
+                            : null;
+
+                        const statusLabel = isWithdrawal
+                          ? getWithdrawalStatusDisplay(tx).label
+                          : isDeposit
+                          ? getDepositStatusDisplay(tx).label
+                          : tx.status === 'rejected'
+                          ? 'Rejeté'
+                          : tx.status === 'pending'
+                          ? 'En attente'
+                          : 'Validé';
+
+                        return (
+                          <div
+                            key={tx.id}
+                            className="p-3.5 rounded-2xl bg-[#101C16] border border-[#263A30] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs sm:text-sm font-semibold text-white">
+                                  {getTransactionTypeLabel(tx.type)}
+                                </span>
+                                <span className="text-xs sm:text-sm font-mono-num font-bold text-[#10B981]">
+                                  {formatFCFA(tx.amount)}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                    tx.status === 'rejected'
+                                      ? 'bg-red-500/15 border-red-400/40 text-red-300'
+                                      : tx.status === 'pending'
+                                      ? 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FCD34D]'
+                                      : 'bg-[#079B70]/20 border-[#10B981]/35 text-[#34D399]'
+                                  }`}
+                                >
+                                  {statusLabel}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#B5C5BC]">
+                                {tx.method} · {tx.phoneOrAccount || '—'} · Réf :{' '}
+                                <span className="font-mono-num text-white/90">
+                                  {tx.reference || tx.id}
+                                </span>
+                              </p>
+                              <p className="text-[11px] text-[#B5C5BC]/80 font-mono-num">
+                                {formatOperationDate(tx.createdAt)} à{' '}
+                                {formatOperationTime(tx.createdAt)}
+                                {isWithdrawal && netAmount !== null && feeAmount !== null
+                                  ? ` · Net à verser : ${formatFCFA(netAmount)} · Frais ${Math.round(
+                                      WITHDRAWAL_FEE_RATE * 100
+                                    )} % : ${formatFCFA(feeAmount)}`
+                                  : ''}
+                              </p>
+                            </div>
+
+                            {tx.status === 'pending' && (
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                {tx.type === 'deposit' &&
+                                  tx.provider === 'saspay' &&
+                                  tx.providerTxId &&
+                                  onVerifyDepositViaSasPay && (
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => handleVerifySasPayTx(tx)}
+                                      className="min-h-[34px] px-3 rounded-lg border border-[#10B981] text-[#10B981] hover:bg-[#079B70]/20 text-xs font-medium cursor-pointer"
+                                    >
+                                      Vérifier
+                                    </button>
+                                  )}
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => handleProcessTx(tx, 'approved')}
+                                  className="min-h-[34px] px-3 rounded-lg bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium cursor-pointer"
+                                >
+                                  Approuver
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => handleProcessTx(tx, 'rejected')}
+                                  className="min-h-[34px] px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium cursor-pointer"
+                                >
+                                  Rejeter
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 4: User Referral Team */}
+              {detailTab === 'team' && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                      <span className="block text-[11px] text-[#B5C5BC]">Niveau 1</span>
+                      <strong className="text-sm font-mono-num text-white">
+                        {detailStats.lv1Count} membre(s)
+                      </strong>
+                      <span className="block text-[11px] font-mono-num text-[#10B981]">
+                        +{formatFCFA(detailStats.lv1Comm)}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                      <span className="block text-[11px] text-[#B5C5BC]">Niveau 2</span>
+                      <strong className="text-sm font-mono-num text-white">
+                        {detailStats.lv2Count} membre(s)
+                      </strong>
+                      <span className="block text-[11px] font-mono-num text-[#10B981]">
+                        +{formatFCFA(detailStats.lv2Comm)}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30]">
+                      <span className="block text-[11px] text-[#B5C5BC]">Niveau 3</span>
+                      <strong className="text-sm font-mono-num text-white">
+                        {detailStats.lv3Count} membre(s)
+                      </strong>
+                      <span className="block text-[11px] font-mono-num text-[#10B981]">
+                        +{formatFCFA(detailStats.lv3Comm)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {detailReferrals.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-[#B5C5BC] rounded-2xl bg-[#101C16] border border-[#263A30]">
+                      Aucun filleul enregistré pour cet utilisateur.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {detailReferrals.map((r) => {
+                        const childProfile = users.find((u) => u.uid === r.referredUid);
+                        return (
+                          <div
+                            key={r.id}
+                            className="p-3 rounded-2xl bg-[#101C16] border border-[#263A30] flex items-center justify-between gap-3 text-xs"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded-lg bg-[#14251C] border border-[#263A30] font-mono-num text-[10px] text-[#34D399]">
+                                  LV{r.level}
+                                </span>
+                                {childProfile ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenUserDetails(childProfile)}
+                                    className="font-semibold text-white hover:text-[#10B981] hover:underline cursor-pointer truncate"
+                                  >
+                                    {childProfile.phone} ({childProfile.displayName || r.referredName})
+                                  </button>
+                                ) : (
+                                  <span className="font-semibold text-white truncate">
+                                    {r.referredName}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#B5C5BC] font-mono-num">
+                                UID : {r.referredUid} · {formatOperationDate(r.createdAt)}
+                              </p>
+                            </div>
+                            <span className="font-mono-num font-semibold text-[#10B981] shrink-0">
+                              +{formatFCFA(r.commissionEarned)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

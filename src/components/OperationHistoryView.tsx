@@ -14,7 +14,7 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react';
-import { formatFCFA } from '../constants';
+import { WITHDRAWAL_FEE_RATE, formatFCFA } from '../constants';
 import {
   fetchUserDeposits,
   fetchUserRevenues,
@@ -727,7 +727,7 @@ export function OperationHistoryView({
                 const netAmount =
                   tx.netAmount != null && tx.netAmount > 0 && tx.netAmount <= tx.amount
                     ? Math.round(tx.netAmount)
-                    : Math.round(tx.amount * 0.85);
+                    : Math.round(tx.amount * (1 - WITHDRAWAL_FEE_RATE));
                 const feeAmount = Math.max(0, Math.round(tx.amount - netAmount));
                 const dateStr = formatOperationDate(tx.createdAt);
                 const timeStr = formatOperationTime(tx.createdAt);
@@ -763,8 +763,8 @@ export function OperationHistoryView({
                             {formatFCFA(tx.amount)}
                           </p>
                           <p className="text-[11px] font-mono-num text-[#B5C5BC]">
-                            Net à recevoir : {formatFCFA(netAmount)} · Frais 15 % :{' '}
-                            {formatFCFA(feeAmount)}
+                            Net à recevoir : {formatFCFA(netAmount)} · Frais{' '}
+                            {Math.round(WITHDRAWAL_FEE_RATE * 100)} % : {formatFCFA(feeAmount)}
                           </p>
                         </div>
                       </div>
