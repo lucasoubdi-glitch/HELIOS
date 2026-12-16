@@ -89,6 +89,7 @@ export default function App() {
     changePassword,
     redeemGiftCode,
     adminSaveUnit,
+    adminDeleteUnit,
     adminResetCatalog,
     adminProcessTransaction,
     adminAdjustBalance,
@@ -1242,6 +1243,7 @@ export default function App() {
               notificationsSchemaMissing={notificationsSchemaMissing}
               settings={settings}
               onSaveUnit={adminSaveUnit}
+              onDeleteUnit={adminDeleteUnit}
               onResetCatalog={adminResetCatalog}
               onProcessTransaction={adminProcessTransaction}
               onVerifyDepositViaSasPay={verifyAutoDeposit}

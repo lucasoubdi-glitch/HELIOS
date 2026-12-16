@@ -194,17 +194,17 @@ export const SUPPORT_CHANNELS = [
   {
     id: 'telegram_support',
     label: 'Assistance Telegram',
-    href: 'https://t.me/+Xea73bzqWsRjYTM0',
+    href: 'https://t.me/ManagerProfe',
   },
   {
     id: 'telegram_channel',
     label: 'Chaîne officielle HELIOS VOLTA',
-    href: 'https://t.me/+o6rVaewJsjIwOGU0',
+    href: 'https://t.me/HELLIOSVOLTRA',
   },
   {
     id: 'telegram_group',
     label: 'Communauté partenaires',
-    href: 'https://t.me/+Xea73bzqWsRjYTM0',
+    href: 'https://t.me/HELLIOSVOLTRA',
   },
 ];
 

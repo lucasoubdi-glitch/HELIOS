@@ -9,6 +9,7 @@ import {
 } from '../constants';
 import {
   apiAdminDeleteNotification,
+  apiAdminDeleteUnit,
   apiAdminResetCatalog,
   apiAdminSaveNotification,
   apiAdminSaveSettings,
@@ -670,6 +671,15 @@ export function useHeliosStore() {
     [hydrateAuthenticatedSession]
   );
 
+  const adminDeleteUnit = useCallback(
+    async (unitId: string) => {
+      await apiAdminDeleteUnit(unitId);
+      setUnits((prev) => prev.filter((u) => u.id !== unitId));
+      await hydrateAuthenticatedSession();
+    },
+    [hydrateAuthenticatedSession]
+  );
+
   const adminResetCatalog = useCallback(async () => {
     await apiAdminResetCatalog();
     await hydrateAuthenticatedSession();
@@ -811,6 +821,7 @@ export function useHeliosStore() {
     changePassword,
     redeemGiftCode,
     adminSaveUnit,
+    adminDeleteUnit,
     adminResetCatalog,
     adminProcessTransaction,
     adminAdjustBalance,

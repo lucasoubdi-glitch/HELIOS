@@ -242,10 +242,9 @@ export async function fetchPublicCatalogAndSettings(): Promise<{
   }
 
   return {
-    units:
-      projRes.data && projRes.data.length > 0
-        ? projRes.data.map((r) => mapUnitRow(r as Record<string, unknown>))
-        : OFFICIAL_SOLAR_UNITS,
+    units: projRes.data
+      ? projRes.data.map((r) => mapUnitRow(r as Record<string, unknown>))
+      : OFFICIAL_SOLAR_UNITS,
     settings: setRes.data
       ? mapSettingsRow(setRes.data as Record<string, unknown>)
       : DEFAULT_SETTINGS,
@@ -633,10 +632,9 @@ export async function fetchAdminWorkspace(): Promise<{
     transactions: (txRes.data || []).map((r) => mapTransactionRow(r as Record<string, unknown>)),
     contracts: (invRes.data || []).map((r) => mapContractRow(r as Record<string, unknown>)),
     referrals: (refRes.data || []).map((r) => mapReferralRow(r as Record<string, unknown>)),
-    units:
-      projRes.data && projRes.data.length > 0
-        ? projRes.data.map((r) => mapUnitRow(r as Record<string, unknown>))
-        : OFFICIAL_SOLAR_UNITS,
+    units: projRes.data
+      ? projRes.data.map((r) => mapUnitRow(r as Record<string, unknown>))
+      : OFFICIAL_SOLAR_UNITS,
     giftCodes: (giftRes.data || []).map((r) => mapGiftCodeRow(r as Record<string, unknown>)),
   };
 }
@@ -851,6 +849,31 @@ export async function apiAdminResetCatalog(): Promise<void> {
   }));
   const { error } = await supabase.from('projects').upsert(rows);
   if (error) throw new Error(error.message);
+}
+
+export async function apiAdminDeleteUnit(unitId: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const cleanId = cleanText(unitId, 1, 120);
+  if (!cleanId) throw new Error('Identifiant du produit manquant.');
+
+  const { data, error } = await supabase
+    .from('projects')
+    .delete()
+    .eq('id', cleanId)
+    .select('id');
+
+  if (error) throw new Error(error.message);
+
+  if (!data || data.length === 0) {
+    const { data: stillExists } = await supabase
+      .from('projects')
+      .select('id')
+      .eq('id', cleanId)
+      .maybeSingle();
+    if (stillExists) {
+      throw new Error('Suppression refusée : droits administrateur requis.');
+    }
+  }
 }
 
 export async function rpcAdminProcessTransaction(

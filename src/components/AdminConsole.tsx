@@ -8,6 +8,7 @@ import {
   Search,
   Settings,
   Shield,
+  Trash2,
   Users,
   Wallet,
   X,
@@ -57,6 +58,7 @@ interface AdminConsoleProps {
   notificationsSchemaMissing?: boolean;
   settings: PlatformSettings;
   onSaveUnit: (unit: SolarUnit, isNew: boolean) => Promise<void>;
+  onDeleteUnit: (unitId: string) => Promise<void>;
   onResetCatalog: () => Promise<void>;
   onProcessTransaction: (
     tx: TransactionRecord,
@@ -96,6 +98,7 @@ export function AdminConsole({
   notificationsSchemaMissing = false,
   settings,
   onSaveUnit,
+  onDeleteUnit,
   onResetCatalog,
   onProcessTransaction,
   onVerifyDepositViaSasPay,
@@ -119,9 +122,11 @@ export function AdminConsole({
   const [saspayStatus, setSaspayStatus] = useState<SasPayConfigStatus | null>(null);
   const [checkingSasPay, setCheckingSasPay] = useState(false);
 
-  // Unit editor
+  // Unit editor & deletion
   const [editingUnit, setEditingUnit] = useState<SolarUnit | null>(null);
   const [isNewUnit, setIsNewUnit] = useState(false);
+  const [deletingUnit, setDeletingUnit] = useState<SolarUnit | null>(null);
+  const [unitActionError, setUnitActionError] = useState<string | null>(null);
 
   // Balance adjustment modal
   const [balanceTarget, setBalanceTarget] = useState<UserProfile | null>(null);
@@ -163,10 +168,8 @@ export function AdminConsole({
   };
 
   const mergedCatalog = useMemo(() => {
-    const map = new Map<string, SolarUnit>();
-    OFFICIAL_SOLAR_UNITS.forEach((u) => map.set(u.id, u));
-    units.forEach((u) => map.set(u.id, u));
-    return Array.from(map.values()).sort((a, b) => a.minInvestment - b.minInvestment);
+    const source = units.length > 0 ? units : OFFICIAL_SOLAR_UNITS;
+    return [...source].sort((a, b) => a.minInvestment - b.minInvestment);
   }, [units]);
 
   const filteredUsers = useMemo(() => {
@@ -202,10 +205,33 @@ export function AdminConsole({
     e.preventDefault();
     if (!editingUnit) return;
     setBusy(true);
+    setUnitActionError(null);
     try {
       await onSaveUnit(editingUnit, isNewUnit);
       setEditingUnit(null);
       showFeedback(isNewUnit ? 'Nouvelle unité enregistrée.' : 'Unité mise à jour.');
+    } catch (err) {
+      setUnitActionError(
+        err instanceof Error ? err.message : "Impossible d'enregistrer ce produit."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmDeleteUnit = async () => {
+    if (!deletingUnit) return;
+    const targetTitle = deletingUnit.title;
+    setBusy(true);
+    setUnitActionError(null);
+    try {
+      await onDeleteUnit(deletingUnit.id);
+      setDeletingUnit(null);
+      showFeedback(`Produit « ${targetTitle} » supprimé.`);
+    } catch (err) {
+      setUnitActionError(
+        err instanceof Error ? err.message : 'Impossible de supprimer ce produit.'
+      );
     } finally {
       setBusy(false);
     }
@@ -591,42 +617,69 @@ export function AdminConsole({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {units.map((unit) => (
-              <div
-                key={unit.id}
-                className="p-4 rounded-xl border border-[#263A30] bg-[#101C16] flex items-center gap-3.5"
-              >
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
-                  <ResilientImage
-                    src={unit.imageUrl}
-                    alt={unit.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-semibold text-white truncate">
-                    {unit.title}
-                  </h4>
-                  <p className="text-xs text-[#B5C5BC] font-mono-num">
-                    {formatFCFA(unit.minInvestment)} · +{formatFCFA(getUnitDailyIncome(unit))}
-                    /j · {unit.durationDays}j
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsNewUnit(false);
-                    setEditingUnit(unit);
-                  }}
-                  className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] hover:border-[#10B981] cursor-pointer"
-                  aria-label={`Modifier ${unit.title}`}
+          {units.length === 0 ? (
+            <div className="py-10 text-center space-y-2 rounded-xl border border-dashed border-[#263A30] bg-[#101C16]">
+              <p className="text-xs text-[#B5C5BC]">
+                Aucun produit dans le catalogue pour le moment.
+              </p>
+              <p className="text-[11px] text-[#B5C5BC]/75">
+                Cliquez sur « Nouvelle unité » pour en créer un ou « Réinitialiser » pour restaurer le catalogue officiel.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {units.map((unit) => (
+                <div
+                  key={unit.id}
+                  className="p-4 rounded-xl border border-[#263A30] bg-[#101C16] flex items-center gap-3.5"
                 >
-                  <Edit3 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
+                    <ResilientImage
+                      src={unit.imageUrl}
+                      alt={unit.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-semibold text-white truncate">
+                      {unit.title}
+                    </h4>
+                    <p className="text-xs text-[#B5C5BC] font-mono-num">
+                      {formatFCFA(unit.minInvestment)} · +{formatFCFA(getUnitDailyIncome(unit))}
+                      /j · {unit.durationDays}j
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUnitActionError(null);
+                        setIsNewUnit(false);
+                        setEditingUnit(unit);
+                      }}
+                      className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] hover:border-[#10B981] cursor-pointer"
+                      aria-label={`Modifier ${unit.title}`}
+                      title="Modifier"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUnitActionError(null);
+                        setDeletingUnit(unit);
+                      }}
+                      className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-red-400 hover:border-red-400/70 hover:bg-red-500/10 cursor-pointer"
+                      aria-label={`Supprimer ${unit.title}`}
+                      title="Supprimer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
@@ -1141,7 +1194,29 @@ export function AdminConsole({
               </div>
             </div>
 
+            {unitActionError && (
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs">
+                {unitActionError}
+              </div>
+            )}
+
             <div className="flex justify-end gap-2 pt-2">
+              {!isNewUnit && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const target = editingUnit;
+                    setEditingUnit(null);
+                    setUnitActionError(null);
+                    setDeletingUnit(target);
+                  }}
+                  className="mr-auto min-h-[40px] px-3.5 rounded-xl bg-red-500/15 border border-red-400/40 hover:bg-red-500/25 text-red-300 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Supprimer</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setEditingUnit(null)}
@@ -1158,6 +1233,89 @@ export function AdminConsole({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Delete Unit Confirmation Modal */}
+      {deletingUnit && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+          onClick={() => !busy && setDeletingUnit(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#14251C] text-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#263A30]"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-400/35 flex items-center justify-center text-red-300 shrink-0">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <h3 className="text-base font-semibold font-display text-white">
+                  Supprimer ce produit ?
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDeletingUnit(null)}
+                className="w-9 h-9 rounded-full hover:bg-[#101C16] text-[#B5C5BC] hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#101C16] border border-[#263A30] flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
+                <ResilientImage
+                  src={deletingUnit.imageUrl}
+                  alt={deletingUnit.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white truncate">
+                  {deletingUnit.title}
+                </p>
+                <p className="text-xs text-[#B5C5BC] font-mono-num">
+                  {formatFCFA(deletingUnit.minInvestment)} · +
+                  {formatFCFA(getUnitDailyIncome(deletingUnit))}/j
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-[#B5C5BC] leading-relaxed">
+              Ce produit sera retiré du catalogue pour les nouveaux achats.{' '}
+              {contracts.filter((c) => c.projectId === deletingUnit.id).length > 0
+                ? 'Les contrats déjà activés par les membres restent conservés sans interruption.'
+                : 'Cette action est immédiate.'}
+            </p>
+
+            {unitActionError && (
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs">
+                {unitActionError}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDeletingUnit(null)}
+                className="min-h-[40px] px-4 rounded-xl bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleConfirmDeleteUnit()}
+                className="min-h-[40px] px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {busy ? 'Suppression...' : 'Supprimer'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
