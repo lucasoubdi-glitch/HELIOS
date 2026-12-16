@@ -90,3 +90,7 @@ DROP POLICY IF EXISTS notification_dismissals_own ON public.notification_dismiss
 CREATE POLICY notification_dismissals_own ON public.notification_dismissals
   FOR ALL USING (user_id = public.my_profile_uid() OR public.is_admin())
   WITH CHECK (user_id = public.my_profile_uid() OR public.is_admin());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.platform_notifications TO authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.notification_dismissals TO authenticated, service_role;
+

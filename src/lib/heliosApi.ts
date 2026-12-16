@@ -1161,21 +1161,6 @@ export async function fetchActiveNotificationsForUser(userUid: string): Promise<
     return { notifications: [], dismissedIds: [] };
   }
 
-  try {
-    const res = await callBackendApi<{
-      notifications: PlatformNotification[];
-      dismissedIds: string[];
-    }>('/api/notifications/active');
-    return {
-      notifications: (res.notifications || []).map((n) =>
-        mapNotificationRow(n as unknown as Record<string, unknown>)
-      ),
-      dismissedIds: Array.isArray(res.dismissedIds) ? res.dismissedIds : [],
-    };
-  } catch {
-    // Fallback direct Supabase si l'API backend est indisponible
-  }
-
   const [notifRes, dismissRes] = await Promise.all([
     supabase
       .from('platform_notifications')
@@ -1188,25 +1173,43 @@ export async function fetchActiveNotificationsForUser(userUid: string): Promise<
       .eq('user_id', userUid),
   ]);
 
-  if (isSchemaMissingError(notifRes.error)) {
+  if (!notifRes.error) {
+    const notifications = (notifRes.data || [])
+      .map((r) => mapNotificationRow(r as Record<string, unknown>))
+      .filter(
+        (n) =>
+          n.isActive &&
+          (n.targetMode === 'all' || n.targetUserUids.includes(userUid))
+      )
+      .map((n) => ({ ...n, targetUserUids: [] }));
+
     return {
-      notifications: [DEFAULT_PLATFORM_NOTIFICATION],
-      dismissedIds: [],
+      notifications,
+      dismissedIds: (dismissRes.data || []).map((d) => String(d.notification_id || '')),
     };
   }
 
-  const notifications = (notifRes.data || [])
-    .map((r) => mapNotificationRow(r as Record<string, unknown>))
-    .filter(
-      (n) =>
-        n.isActive &&
-        (n.targetMode === 'all' || n.targetUserUids.includes(userUid))
-    )
-    .map((n) => ({ ...n, targetUserUids: [] }));
+  // Fallback backend API si la table Supabase n'est pas encore créée
+  try {
+    const res = await callBackendApi<{
+      notifications?: PlatformNotification[];
+      dismissedIds?: string[];
+    }>('/api/notifications/active');
+    if (Array.isArray(res.notifications)) {
+      return {
+        notifications: res.notifications.map((n) =>
+          mapNotificationRow(n as unknown as Record<string, unknown>)
+        ),
+        dismissedIds: Array.isArray(res.dismissedIds) ? res.dismissedIds : [],
+      };
+    }
+  } catch {
+    // Fallback notification officielle par défaut ci-dessous
+  }
 
   return {
-    notifications,
-    dismissedIds: (dismissRes.data || []).map((d) => String(d.notification_id || '')),
+    notifications: [DEFAULT_PLATFORM_NOTIFICATION],
+    dismissedIds: [],
   };
 }
 
@@ -1221,29 +1224,27 @@ export async function dismissNotificationForUser(
     return;
   }
 
+  const dismissalId = `dismiss_${userUid}_${notification.id}`;
+  const { error } = await supabase.from('notification_dismissals').upsert(
+    {
+      id: dismissalId,
+      notification_id: notification.id,
+      user_id: userUid,
+      dismissed_at: new Date().toISOString(),
+    },
+    { onConflict: 'notification_id,user_id' }
+  );
+
+  if (!error) return;
+
   try {
     await callBackendApi('/api/notifications/dismiss', {
       method: 'POST',
       body: { notificationId: notification.id },
     });
-    return;
   } catch {
-    // Fallback direct Supabase
+    // Déjà mémorisé localement
   }
-
-  const dismissalId = `dismiss_${userUid}_${notification.id}`;
-  await supabase
-    .from('notification_dismissals')
-    .upsert(
-      {
-        id: dismissalId,
-        notification_id: notification.id,
-        user_id: userUid,
-        dismissed_at: new Date().toISOString(),
-      },
-      { onConflict: 'notification_id,user_id' }
-    )
-    .then(undefined, () => undefined);
 }
 
 export async function fetchAdminNotifications(): Promise<{
@@ -1254,36 +1255,39 @@ export async function fetchAdminNotifications(): Promise<{
     return { notifications: [DEFAULT_PLATFORM_NOTIFICATION], schemaMissing: false };
   }
 
-  try {
-    const res = await callBackendApi<{
-      notifications: PlatformNotification[];
-      schemaMissing?: boolean;
-    }>('/api/notifications/admin');
-    return {
-      notifications: (res.notifications || []).map((n) =>
-        mapNotificationRow(n as unknown as Record<string, unknown>)
-      ),
-      schemaMissing: Boolean(res.schemaMissing),
-    };
-  } catch {
-    // Fallback direct Supabase
-  }
-
   const { data, error } = await supabase
     .from('platform_notifications')
     .select('*')
     .order('published_at', { ascending: false });
 
+  if (!error) {
+    return {
+      notifications: (data || []).map((r) => mapNotificationRow(r as Record<string, unknown>)),
+      schemaMissing: false,
+    };
+  }
+
   if (isSchemaMissingError(error)) {
+    try {
+      const res = await callBackendApi<{
+        notifications?: PlatformNotification[];
+        schemaMissing?: boolean;
+      }>('/api/notifications/admin');
+      if (Array.isArray(res.notifications)) {
+        return {
+          notifications: res.notifications.map((n) =>
+            mapNotificationRow(n as unknown as Record<string, unknown>)
+          ),
+          schemaMissing: Boolean(res.schemaMissing),
+        };
+      }
+    } catch {
+      // Fallback ci-dessous
+    }
     return { notifications: [DEFAULT_PLATFORM_NOTIFICATION], schemaMissing: true };
   }
-  if (error) {
-    throw new Error(error.message);
-  }
-  return {
-    notifications: (data || []).map((r) => mapNotificationRow(r as Record<string, unknown>)),
-    schemaMissing: false,
-  };
+
+  throw new Error(error.message);
 }
 
 export async function apiAdminSaveNotification(
@@ -1305,6 +1309,7 @@ export async function apiAdminSaveNotification(
     throw new Error('Le contenu de la notification ne peut pas être vide.');
   }
 
+  const nowIso = new Date().toISOString();
   const payload = {
     id: isNew ? `notif_${Date.now()}` : notification.id || `notif_${Date.now()}`,
     headerTitle: cleanText(notification.headerTitle, 1, 80) || 'Notification',
@@ -1321,29 +1326,10 @@ export async function apiAdminSaveNotification(
       notification.displayFrequency === 'every_login'
         ? ('every_login' as const)
         : ('once' as const),
-    publishedAt: isNew ? new Date().toISOString() : notification.publishedAt || new Date().toISOString(),
+    publishedAt: isNew ? nowIso : notification.publishedAt || nowIso,
     isNew,
   };
 
-  try {
-    const res = await callBackendApi<{
-      notification: PlatformNotification;
-      schemaMissing?: boolean;
-    }>('/api/notifications/admin', {
-      method: 'POST',
-      body: payload,
-    });
-    return {
-      notification: mapNotificationRow(res.notification as unknown as Record<string, unknown>),
-      schemaMissing: Boolean(res.schemaMissing),
-    };
-  } catch (err) {
-    if (err instanceof Error && !err.message.includes('404')) {
-      throw err;
-    }
-  }
-
-  const nowIso = new Date().toISOString();
   const { error } = await supabase.from('platform_notifications').upsert({
     id: payload.id,
     header_title: payload.headerTitle,
@@ -1360,22 +1346,41 @@ export async function apiAdminSaveNotification(
     updated_at: nowIso,
   });
 
-  if (error) {
-    throw new Error(error.message);
+  if (!error) {
+    return {
+      notification: {
+        ...payload,
+        updatedAt: nowIso,
+      },
+      schemaMissing: false,
+    };
   }
 
-  return {
-    notification: {
-      ...payload,
-      updatedAt: nowIso,
-    },
-    schemaMissing: false,
-  };
+  if (isSchemaMissingError(error)) {
+    const res = await callBackendApi<{
+      notification?: PlatformNotification;
+      schemaMissing?: boolean;
+    }>('/api/notifications/admin', {
+      method: 'POST',
+      body: payload,
+    });
+    if (res.notification) {
+      return {
+        notification: mapNotificationRow(res.notification as unknown as Record<string, unknown>),
+        schemaMissing: Boolean(res.schemaMissing),
+      };
+    }
+  }
+
+  throw new Error(error.message);
 }
 
 export async function apiAdminDeleteNotification(id: string): Promise<void> {
   if (!supabase) throw new Error('Supabase non configuré.');
-  try {
+  const { error } = await supabase.from('platform_notifications').delete().eq('id', id);
+  if (!error) return;
+
+  if (isSchemaMissingError(error)) {
     const token = await getAccessToken();
     const res = await fetch(`/api/notifications/admin/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -1386,15 +1391,9 @@ export async function apiAdminDeleteNotification(id: string): Promise<void> {
     });
     if (res.ok) return;
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (res.status !== 404) {
-      throw new Error(String(data.error || 'Suppression impossible.'));
-    }
-  } catch (err) {
-    if (err instanceof Error && !(err instanceof TypeError)) {
-      throw err;
-    }
+    throw new Error(String(data.error || 'Suppression impossible.'));
   }
 
-  const { error } = await supabase.from('platform_notifications').delete().eq('id', id);
-  if (error) throw new Error(error.message);
+  throw new Error(error.message);
 }
+
