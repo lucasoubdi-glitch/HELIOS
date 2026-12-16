@@ -401,12 +401,16 @@ export function AdminConsole({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-            <div className="bg-[#101C16] border border-[#263A30] px-3.5 py-2 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setActiveTab('units')}
+              className="bg-[#101C16] border border-[#263A30] hover:border-[#10B981] px-3.5 py-2 rounded-xl text-left cursor-pointer transition-colors"
+            >
               <span className="block text-[#B5C5BC]">Unités</span>
               <strong className="text-base font-mono-num text-[#10B981]">
                 {units.length}
               </strong>
-            </div>
+            </button>
             <div className="bg-[#101C16] border border-[#263A30] px-3.5 py-2 rounded-xl">
               <span className="block text-[#B5C5BC]">Contrats actifs</span>
               <strong className="text-base font-mono-num text-[#10B981]">
@@ -662,8 +666,8 @@ export function AdminConsole({
                       isAvailable ? 'border-[#263A30]' : 'border-red-500/30'
                     }`}
                   >
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
+                    <div className="flex items-start gap-3">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-[#14251C] shrink-0">
                         <ResilientImage
                           src={unit.imageUrl}
                           alt={unit.title}
@@ -671,26 +675,26 @@ export function AdminConsole({
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-semibold text-white truncate">
-                            {unit.title}
-                          </h4>
+                        <h4 className="text-sm font-semibold text-white leading-snug">
+                          {unit.title}
+                        </h4>
+                        <p className="text-xs text-[#B5C5BC] font-mono-num mt-0.5">
+                          {formatFCFA(unit.minInvestment)} · +{formatFCFA(getUnitDailyIncome(unit))}
+                          /j · {unit.durationDays}j
+                        </p>
+                        <div className="mt-1.5">
                           {isAvailable ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#079B70]/20 border border-[#10B981]/40 text-[#34D399] text-[10px] font-semibold shrink-0">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#079B70]/20 border border-[#10B981]/40 text-[#34D399] text-[10px] font-semibold">
                               <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
                               Disponible
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300 text-[10px] font-semibold shrink-0">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300 text-[10px] font-semibold">
                               <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                               Indisponible
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-[#B5C5BC] font-mono-num mt-0.5">
-                          {formatFCFA(unit.minInvestment)} · +{formatFCFA(getUnitDailyIncome(unit))}
-                          /j · {unit.durationDays}j
-                        </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
@@ -700,7 +704,7 @@ export function AdminConsole({
                             setIsNewUnit(false);
                             setEditingUnit(unit);
                           }}
-                          className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] hover:border-[#10B981] cursor-pointer"
+                          className="min-w-[38px] min-h-[38px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-[#10B981] hover:border-[#10B981] cursor-pointer"
                           aria-label={`Modifier ${unit.title}`}
                           title="Modifier"
                         >
@@ -712,7 +716,7 @@ export function AdminConsole({
                             setUnitActionError(null);
                             setDeletingUnit(unit);
                           }}
-                          className="min-w-[40px] min-h-[40px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-red-400 hover:border-red-400/70 hover:bg-red-500/10 cursor-pointer"
+                          className="min-w-[38px] min-h-[38px] rounded-xl bg-[#14251C] border border-[#263A30] flex items-center justify-center text-red-400 hover:border-red-400/70 hover:bg-red-500/10 cursor-pointer"
                           aria-label={`Supprimer ${unit.title}`}
                           title="Supprimer"
                         >
@@ -721,16 +725,16 @@ export function AdminConsole({
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[#263A30] flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[#B5C5BC]">
-                        Disponibilité :
+                    <div className="pt-2.5 border-t border-[#263A30] space-y-1.5">
+                      <span className="block text-[11px] font-medium text-[#B5C5BC]">
+                        Statut dans le catalogue :
                       </span>
                       <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#14251C] border border-[#263A30]">
                         <button
                           type="button"
                           disabled={isToggling}
                           onClick={() => void handleToggleAvailability(unit, true)}
-                          className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                          className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
                             isAvailable
                               ? 'bg-[#079B70] text-white shadow-xs'
                               : 'text-[#B5C5BC] hover:text-white'
@@ -742,7 +746,7 @@ export function AdminConsole({
                           type="button"
                           disabled={isToggling}
                           onClick={() => void handleToggleAvailability(unit, false)}
-                          className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                          className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
                             !isAvailable
                               ? 'bg-red-600 text-white shadow-xs'
                               : 'text-[#B5C5BC] hover:text-white'
