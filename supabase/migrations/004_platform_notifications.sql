@@ -6,7 +6,7 @@
 CREATE TABLE IF NOT EXISTS public.platform_notifications (
   id text PRIMARY KEY,
   header_title text NOT NULL DEFAULT 'Notification',
-  welcome_title text NOT NULL DEFAULT 'Bienvenue sur HELIOS VOLTA !',
+  welcome_title text NOT NULL DEFAULT 'Bienvenue sur HELIOS !',
   content text NOT NULL,
   telegram_url text NOT NULL DEFAULT 'https://t.me/HELLIOSVOLTRA',
   telegram_button_text text NOT NULL DEFAULT 'Rejoindre le groupe Telegram',
@@ -51,8 +51,8 @@ INSERT INTO public.platform_notifications (
 VALUES (
   'notif_helios_welcome_v1',
   'Notification',
-  'Bienvenue sur HELIOS VOLTA !',
-  E'Bienvenue dans votre espace HELIOS VOLTA.\n\nDécouvrez nos unités solaires et profitez des fonctionnalités disponibles sur notre plateforme.\n\n- Activation et gestion des unités solaires.\n- Consultation des revenus et historiques.\n- Pointage quotidien.\n- Programme de parrainage et commissions selon les conditions applicables.\n- Dépôts et demandes de retrait.',
+  'Bienvenue sur HELIOS !',
+  E'Bienvenue dans votre espace HELIOS.\n\nDécouvrez nos unités solaires et profitez des fonctionnalités disponibles sur notre plateforme.\n\n- Activation et gestion des unités solaires.\n- Consultation des revenus et historiques.\n- Pointage quotidien.\n- Programme de parrainage et commissions selon les conditions applicables.\n- Dépôts et demandes de retrait.',
   'https://t.me/HELLIOSVOLTRA',
   'Rejoindre le groupe Telegram',
   'OK',

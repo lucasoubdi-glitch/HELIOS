@@ -416,7 +416,7 @@ export function AdminConsole({
     setBusy(true);
     try {
       await onResetCatalog();
-      showFeedback('Catalogue officiel HELIOS VOLTA synchronisé.');
+      showFeedback('Catalogue officiel HELIOS synchronisé.');
     } finally {
       setBusy(false);
     }
@@ -543,7 +543,7 @@ export function AdminConsole({
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-semibold font-display text-white">
-                Administration HELIOS VOLTA
+                Administration HELIOS
               </h2>
               <p className="text-xs text-[#B5C5BC]">
                 Gestion des unités solaires, transactions, utilisateurs et paramètres
@@ -1814,7 +1814,7 @@ export function AdminConsole({
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base sm:text-lg font-semibold font-display text-white">
-                      {detailUser.displayName || 'Membre HELIOS VOLTA'}
+                      {detailUser.displayName || 'Membre HELIOS'}
                     </h3>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${

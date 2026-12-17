@@ -30,7 +30,7 @@ BEGIN
 
   SELECT * INTO v_settings FROM public.settings WHERE id = 'global';
 
-  IF v_me.role <> 'admin' AND v_me.phone <> '+226 77409899' THEN
+  IF NOT public.is_admin() THEN
     SELECT EXISTS (
       SELECT 1 FROM public.investments WHERE user_id = v_me.uid AND id NOT LIKE 'hv_gift_%'
     ) OR EXISTS (

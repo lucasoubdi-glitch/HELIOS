@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS public.settings (
   support_phone text NOT NULL DEFAULT '+226 70 00 88 99',
   support_email text NOT NULL DEFAULT 'support@heliosvolta.africa',
   admin_phone text NOT NULL DEFAULT '+226 77409899',
-  announcement text NOT NULL DEFAULT 'Programme Gamme Solaire HELIOS VOLTA : 5 unités autonomes dès FCFA 4,000 avec rendement quotidien automatique pendant 90 jours.',
+  announcement text NOT NULL DEFAULT 'Programme Gamme Solaire HELIOS : 5 unités autonomes dès FCFA 4,000 avec rendement quotidien automatique pendant 90 jours.',
   allow_multiple_same_vip boolean NOT NULL DEFAULT true,
   visibility text NOT NULL DEFAULT 'public',
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -156,7 +156,7 @@ VALUES (
   '+226 70 00 88 99',
   'support@heliosvolta.africa',
   '+226 77409899',
-  'Programme Gamme Solaire HELIOS VOLTA : 5 unités autonomes dès FCFA 4,000 avec rendement quotidien automatique pendant 90 jours.',
+  'Programme Gamme Solaire HELIOS : 5 unités autonomes dès FCFA 4,000 avec rendement quotidien automatique pendant 90 jours.',
   true,
   'public'
 )
@@ -199,15 +199,43 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT COALESCE(
-    (auth.jwt() ->> 'email') = '22677409899@heliosvolta.africa'
-    OR EXISTS (
+    lower(COALESCE(auth.jwt() ->> 'email', '')) = '22677409899@heliosvolta.africa'
+    AND EXISTS (
       SELECT 1 FROM public.profiles
       WHERE auth_uid = auth.uid()
-        AND (role = 'admin' OR phone = '+226 77409899')
+        AND phone = '+226 77409899'
+        AND lower(email) = '22677409899@heliosvolta.africa'
+        AND role = 'admin'
     ),
     false
   );
 $$;
+
+-- Verrouille le rôle administrateur au seul compte Burkina Faso (+226 77409899)
+CREATE OR REPLACE FUNCTION public.enforce_single_admin_role()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF lower(COALESCE(NEW.email, '')) = '22677409899@heliosvolta.africa'
+     AND NEW.phone = '+226 77409899' THEN
+    IF NEW.role IS DISTINCT FROM 'admin' AND TG_OP = 'INSERT' THEN
+      NEW.role := 'admin';
+    END IF;
+  ELSE
+    NEW.role := 'user';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_single_admin_role ON public.profiles;
+CREATE TRIGGER trg_enforce_single_admin_role
+  BEFORE INSERT OR UPDATE ON public.profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_single_admin_role();
 
 -- Empêche un utilisateur non-admin de modifier son solde ou son rôle via l'API REST
 CREATE OR REPLACE FUNCTION public.guard_profile_sensitive_columns()
@@ -390,7 +418,11 @@ BEGIN
     ELSE 'Orange Money Burkina'
   END;
 
-  v_is_admin := (v_email = '22677409899@heliosvolta.africa' OR v_phone = '+226 77409899');
+  v_is_admin := (
+    lower(v_email) = '22677409899@heliosvolta.africa'
+    AND v_phone = '+226 77409899'
+    AND v_country = 'Burkina Faso'
+  );
   v_ref_code := CASE
     WHEN v_is_admin THEN 'HV-215980'
     WHEN length(v_digits) >= 6 THEN 'HV-' || right(v_digits, 6)
@@ -428,7 +460,7 @@ BEGIN
     500,
     'Bonus de bienvenue',
     v_ref_code,
-    'Inscription HELIOS VOLTA',
+    'Inscription HELIOS',
     'completed'
   )
   ON CONFLICT (id) DO NOTHING;
@@ -476,7 +508,11 @@ BEGIN
     ELSE 'Orange Money Burkina'
   END;
 
-  v_is_admin := (v_email = '22677409899@heliosvolta.africa' OR v_phone = '+226 77409899');
+  v_is_admin := (
+    lower(v_email) = '22677409899@heliosvolta.africa'
+    AND v_phone = '+226 77409899'
+    AND v_country = 'Burkina Faso'
+  );
   v_ref_code := COALESCE(
     NULLIF(trim(COALESCE(NEW.raw_user_meta_data ->> 'referral_code', '')), ''),
     CASE
@@ -517,7 +553,7 @@ BEGIN
     500,
     'Bonus de bienvenue',
     v_ref_code,
-    'Inscription HELIOS VOLTA',
+    'Inscription HELIOS',
     'completed'
   )
   ON CONFLICT (id) DO NOTHING;
@@ -653,7 +689,7 @@ BEGIN
 
   SELECT * INTO v_settings FROM public.settings WHERE id = 'global';
 
-  IF v_me.role <> 'admin' AND v_me.phone <> '+226 77409899' THEN
+  IF NOT public.is_admin() THEN
     SELECT EXISTS (
       SELECT 1 FROM public.investments WHERE user_id = v_me.uid AND id NOT LIKE 'hv_gift_%'
     ) OR EXISTS (
@@ -815,7 +851,7 @@ BEGIN
     v_me.display_name,
     'investment',
     v_total_cost,
-    'Solde HELIOS VOLTA',
+    'Solde HELIOS',
     v_unit.id,
     'Activation ' || CASE WHEN v_qty > 1 THEN v_qty::text || '× ' ELSE '' END || v_unit.title,
     'completed'

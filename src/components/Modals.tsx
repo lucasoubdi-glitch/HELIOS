@@ -366,7 +366,7 @@ export function RechargeModal({
           puis confirmez l’opération avec votre code secret.
         </li>
         <li>
-          Dès la validation opérateur, votre solde HELIOS VOLTA est crédité
+          Dès la validation opérateur, votre solde HELIOS est crédité
           automatiquement.
         </li>
       </ol>
@@ -494,7 +494,7 @@ export function RechargeModal({
             <div className="relative h-32 sm:h-36 w-full bg-[#101C16]">
               <ResilientImage
                 src={BRAND_IMAGES.nomad}
-                alt="Station solaire HELIOS VOLTA"
+                alt="Station solaire HELIOS"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-[#080F0C]/90 via-[#101C16]/65 to-[#080F0C]/35 flex flex-col justify-center px-5 text-white">
@@ -1263,7 +1263,7 @@ export function PurchaseUnitModal({
           <div className="px-4 pt-3.5 pb-4 text-center bg-gradient-to-b from-[#14251C] to-[#101C16]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] font-semibold tracking-[0.16em] text-[#10B981]">
-                HELIOS VOLTA · UNITÉ SOLAIRE
+                HELIOS · UNITÉ SOLAIRE
               </span>
               <button
                 type="button"
@@ -1408,7 +1408,7 @@ export function QuickHelpModal({
           <div className="flex items-center gap-2.5">
             <HelpCircle className="w-5 h-5 text-[#10B981]" />
             <h3 className="text-base font-semibold font-display text-white">
-              Guide HELIOS VOLTA
+              Guide HELIOS
             </h3>
           </div>
           <button

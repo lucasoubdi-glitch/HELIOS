@@ -13,7 +13,7 @@ import { formatCurrency, formatFCFA } from './utils/formatCurrency';
 
 export { formatCurrency, formatFCFA };
 
-export const BRAND_NAME = 'HELIOS VOLTA';
+export const BRAND_NAME = 'HELIOS';
 export const BRAND_CODE_PREFIX = 'HV';
 export const APP_TIMEZONE = 'Africa/Ouagadougou';
 export const DAILY_CHECKIN_REWARD = 50;
@@ -199,7 +199,7 @@ export const SUPPORT_CHANNELS = [
   },
   {
     id: 'telegram_channel',
-    label: 'Chaîne officielle HELIOS VOLTA',
+    label: 'Chaîne officielle HELIOS',
     href: 'https://t.me/HELLIOSVOLTRA',
   },
   {
@@ -309,7 +309,27 @@ export const MISSIONS_CATALOG: MissionItem[] = [
   },
 ];
 
+export const ADMIN_CANONICAL_COUNTRY = 'Burkina Faso';
 export const ADMIN_CANONICAL_PHONE = '+226 77409899';
+export const ADMIN_CANONICAL_EMAIL = '22677409899@heliosvolta.africa';
+
+export function isStrictAdminIdentity(
+  profile:
+    | {
+        phone?: string | null;
+        email?: string | null;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!profile) return false;
+  const normalizedPhone = String(profile.phone || '').replace(/\s+/g, ' ').trim();
+  const normalizedEmail = String(profile.email || '').trim().toLowerCase();
+  return (
+    normalizedPhone === ADMIN_CANONICAL_PHONE &&
+    normalizedEmail === ADMIN_CANONICAL_EMAIL
+  );
+}
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
   id: 'global',
@@ -320,7 +340,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   supportEmail: 'support@heliosvolta.africa',
   adminPhone: ADMIN_CANONICAL_PHONE,
   announcement:
-    `Programme Gamme Solaire HELIOS VOLTA : 5 unités autonomes dès ${formatFCFA(4000)} avec rendement quotidien automatique pendant 90 jours.`,
+    `Programme Gamme Solaire HELIOS : 5 unités autonomes dès ${formatFCFA(4000)} avec rendement quotidien automatique pendant 90 jours.`,
   allowMultipleSameVip: true,
   autoPayoutEnabled: false,
   visibility: 'public',
@@ -345,9 +365,9 @@ export function sanitizeExternalUrl(rawUrl: string | undefined | null): string |
 export const DEFAULT_PLATFORM_NOTIFICATION: PlatformNotification = {
   id: 'notif_helios_welcome_v1',
   headerTitle: 'Notification',
-  welcomeTitle: 'Bienvenue sur HELIOS VOLTA !',
+  welcomeTitle: 'Bienvenue sur HELIOS !',
   content: [
-    'Bienvenue dans votre espace HELIOS VOLTA.',
+    'Bienvenue dans votre espace HELIOS.',
     '',
     'Découvrez nos unités solaires et profitez des fonctionnalités disponibles sur notre plateforme.',
     '',

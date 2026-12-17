@@ -279,7 +279,7 @@ export function AdminNotificationsPanel({
                 type="text"
                 value={draft.welcomeTitle}
                 onChange={(e) => setDraft({ ...draft, welcomeTitle: e.target.value })}
-                placeholder="Bienvenue sur HELIOS VOLTA !"
+                placeholder="Bienvenue sur HELIOS !"
                 className="w-full h-10 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs"
               />
             </div>

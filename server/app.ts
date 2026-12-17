@@ -125,11 +125,16 @@ async function authenticateCallerWithToken(req: Request): Promise<AuthenticatedC
     .maybeSingle();
 
   const row = (profileQuery.data || {}) as Record<string, unknown>;
-  const phone = String(row.phone || user.user_metadata?.phone || '');
+  const phone = String(row.phone || user.user_metadata?.phone || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const normalizedAuthEmail = String(user.email || '').trim().toLowerCase();
+  const normalizedProfileEmail = String(row.email || '').trim().toLowerCase();
   const isAdmin =
-    String(user.email || '').toLowerCase() === ADMIN_EMAIL ||
-    row.role === 'admin' ||
-    phone === ADMIN_PHONE;
+    normalizedAuthEmail === ADMIN_EMAIL &&
+    normalizedProfileEmail === ADMIN_EMAIL &&
+    phone === ADMIN_PHONE &&
+    row.role === 'admin';
 
   if (!row.uid) {
     throw new SasPayApiError(400, 'profile_missing', 'Profil utilisateur introuvable.');
@@ -582,7 +587,7 @@ export function createApiApp(): Express {
             amount: toDecimalAmount(cleanAmount),
             currency: countryMeta.currency,
             country: countryIso,
-            description: `Recharge HELIOS VOLTA (${caller.phone})`,
+            description: `Recharge HELIOS (${caller.phone})`,
             customer_email: caller.email,
             customer_name: `${firstName} ${lastName}`.trim(),
             customer_phone: formattedPhone.international,
@@ -643,7 +648,7 @@ export function createApiApp(): Express {
         currency: mapping.currency,
         country: mapping.countryIso,
         network: mapping.networkCode,
-        description: `Recharge HELIOS VOLTA (${caller.phone})`,
+        description: `Recharge HELIOS (${caller.phone})`,
         return_url: returnUrl,
         customer: {
           email: caller.email,
@@ -1130,9 +1135,9 @@ export function createApiApp(): Express {
   const DEFAULT_NOTIFICATION_RECORD = {
     id: 'notif_helios_welcome_v1',
     headerTitle: 'Notification',
-    welcomeTitle: 'Bienvenue sur HELIOS VOLTA !',
+    welcomeTitle: 'Bienvenue sur HELIOS !',
     content: [
-      'Bienvenue dans votre espace HELIOS VOLTA.',
+      'Bienvenue dans votre espace HELIOS.',
       '',
       'Découvrez nos unités solaires et profitez des fonctionnalités disponibles sur notre plateforme.',
       '',
@@ -1190,7 +1195,7 @@ export function createApiApp(): Express {
   const mapDbNotificationRow = (row: Record<string, unknown>): ServerNotificationRecord => ({
     id: String(row.id || ''),
     headerTitle: String(row.header_title || 'Notification'),
-    welcomeTitle: String(row.welcome_title || 'Bienvenue sur HELIOS VOLTA !'),
+    welcomeTitle: String(row.welcome_title || 'Bienvenue sur HELIOS !'),
     content: String(row.content || ''),
     telegramUrl: String(row.telegram_url || ''),
     telegramButtonText: String(row.telegram_button_text || 'Rejoindre le groupe Telegram'),

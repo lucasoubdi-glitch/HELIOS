@@ -40,7 +40,7 @@ export function BrandMark({ light = true }: { light?: boolean }) {
         />
       </svg>
       <span className="font-display font-bold tracking-tight text-base sm:text-lg whitespace-nowrap shrink-0 text-white">
-        HELIOS VOLTA
+        HELIOS
       </span>
     </span>
   );

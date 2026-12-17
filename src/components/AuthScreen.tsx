@@ -102,14 +102,14 @@ export function AuthScreen({
           <div className="w-full max-w-[300px] sm:max-w-[340px] lg:max-w-none aspect-[16/9] rounded-2xl overflow-hidden shadow-xl ring-1 ring-[#263A30] bg-[#14251C]">
             <ResilientImage
               src={BRAND_IMAGES.brandHero}
-              alt="Station solaire autonome HELIOS VOLTA"
+              alt="Station solaire autonome HELIOS"
               className="w-full h-full object-cover"
             />
           </div>
 
           <div className="space-y-1 pt-1">
             <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold font-display tracking-[0.06em] text-white leading-tight">
-              HELIOS VOLTA
+              HELIOS
             </h1>
             <p className="text-xs sm:text-sm font-medium tracking-[0.34em] text-[#10B981]">
               ÉNERGIE SOLAIRE

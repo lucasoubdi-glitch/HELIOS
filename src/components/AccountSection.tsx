@@ -336,7 +336,7 @@ export function AccountSection({
         >
           <ResilientImage
             src={BRAND_IMAGES.hero}
-            alt="Mes unités solaires HELIOS VOLTA"
+            alt="Mes unités solaires HELIOS"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#080F0C]/85 via-[#101C16]/70 to-[#080F0C]/85 flex flex-col items-center justify-center px-4">
@@ -442,7 +442,7 @@ export function AccountSection({
         <h2 className="text-sm sm:text-base font-semibold font-display text-white">
           {subView === 'history' && 'Historique des opérations'}
           {subView === 'password' && 'Modifier le mot de passe'}
-          {subView === 'about' && 'À propos de HELIOS VOLTA'}
+          {subView === 'about' && 'À propos de HELIOS'}
           {subView === 'support' && 'Service client'}
           {subView === 'gift_code' && 'Utiliser un code cadeau'}
         </h2>
@@ -533,7 +533,7 @@ export function AccountSection({
           <div className="relative h-56 sm:h-64 rounded-2xl overflow-hidden bg-[#101C16] border border-[#263A30]">
             <ResilientImage
               src={BRAND_IMAGES.ultraLfp}
-              alt="HELIOS VOLTA infrastructure solaire"
+              alt="HELIOS infrastructure solaire"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/90 via-[#080F0C]/40 to-transparent flex flex-col justify-end p-5 text-white">
@@ -548,10 +548,10 @@ export function AccountSection({
 
           <div className="space-y-3 text-xs sm:text-sm text-[#B5C5BC] leading-relaxed">
             <p className="font-semibold text-white">
-              Bienvenue sur HELIOS VOLTA
+              Bienvenue sur HELIOS
             </p>
             <p>
-              HELIOS VOLTA déploie des unités solaires portables, hybrides et industrielles
+              HELIOS déploie des unités solaires portables, hybrides et industrielles
               à travers le Burkina Faso, la Côte d’Ivoire, le Sénégal, le Bénin, le Togo et
               le Cameroun.
             </p>
@@ -577,7 +577,7 @@ export function AccountSection({
           <div className="relative h-44 rounded-2xl overflow-hidden bg-[#101C16] border border-[#263A30]">
             <ResilientImage
               src={BRAND_IMAGES.showroom}
-              alt="Support client HELIOS VOLTA"
+              alt="Support client HELIOS"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/90 via-[#080F0C]/45 to-transparent flex flex-col justify-end p-5 text-white">
@@ -627,7 +627,7 @@ export function AccountSection({
           <div className="h-44 rounded-2xl overflow-hidden bg-[#101C16] border border-[#263A30]">
             <ResilientImage
               src={BRAND_IMAGES.showroom}
-              alt="Code cadeau HELIOS VOLTA"
+              alt="Code cadeau HELIOS"
               className="w-full h-full object-cover"
             />
           </div>

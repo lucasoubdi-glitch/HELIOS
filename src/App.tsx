@@ -178,6 +178,12 @@ export default function App() {
     }
   }, [activeTab, refreshCatalog]);
 
+  useEffect(() => {
+    if (activeTab === 'admin' && !isAdmin) {
+      setActiveTab('home');
+    }
+  }, [activeTab, isAdmin]);
+
   const activeCatalog = useMemo(() => {
     return [...units]
       .filter((u) => u.visibility === 'public')
@@ -425,14 +431,14 @@ export default function App() {
               <section className="relative h-60 sm:h-72 md:h-80 bg-[#14251C]">
                 <ResilientImage
                   src={BRAND_IMAGES.hero}
-                  alt="Gamme solaire autonome HELIOS VOLTA"
+                  alt="Gamme solaire autonome HELIOS"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C] via-[#080F0C]/35 to-black/25" />
 
                 <div className="absolute top-4 left-4 sm:top-5 sm:left-6">
                   <p className="text-[11px] font-semibold tracking-wider uppercase text-[#10B981]">
-                    HELIOS VOLTA · Énergie Solaire LFP
+                    HELIOS · Énergie Solaire LFP
                   </p>
                 </div>
 
@@ -518,7 +524,7 @@ export default function App() {
                     >
                       <ResilientImage
                         src={BRAND_IMAGES.nomad}
-                        alt="Solde HELIOS VOLTA"
+                        alt="Solde HELIOS"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/95 via-[#080F0C]/55 to-transparent flex flex-col justify-end p-3.5 sm:p-4">
@@ -540,7 +546,7 @@ export default function App() {
                       >
                         <ResilientImage
                           src={BRAND_IMAGES.hybrid}
-                          alt="Cumul des revenus HELIOS VOLTA"
+                          alt="Cumul des revenus HELIOS"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/94 via-[#080F0C]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
@@ -560,7 +566,7 @@ export default function App() {
                       >
                         <ResilientImage
                           src={BRAND_IMAGES.ultraLfp}
-                          alt="Retraits HELIOS VOLTA"
+                          alt="Retraits HELIOS"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/94 via-[#080F0C]/55 to-black/20 flex flex-col justify-end p-3 sm:p-4">
@@ -583,7 +589,7 @@ export default function App() {
                   >
                     <ResilientImage
                       src={BRAND_IMAGES.showroom}
-                      alt="Notre mission HELIOS VOLTA"
+                      alt="Notre mission HELIOS"
                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute inset-0 bg-gradient-to-r from-[#079B70]/92 via-[#0A2E21]/82 to-[#080F0C]/85" />
@@ -612,7 +618,7 @@ export default function App() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
                 <h1 className="text-xl sm:text-2xl font-semibold font-display text-white">
-                  Catalogue solaire HELIOS VOLTA
+                  Catalogue solaire HELIOS
                 </h1>
                 <p className="text-xs sm:text-sm text-[#B5C5BC]">
                   Cycles de 90 jours · Versement automatique toutes les 24 heures
@@ -888,7 +894,7 @@ export default function App() {
             <section className="relative rounded-2xl overflow-hidden border border-[#263A30] bg-[#101C16] shadow-md">
               <ResilientImage
                 src={BRAND_IMAGES.hero}
-                alt="Progression des missions HELIOS VOLTA"
+                alt="Progression des missions HELIOS"
                 className="absolute inset-0 w-full h-full object-cover opacity-55"
               />
               <div className="absolute inset-0 bg-gradient-to-b from-[#080F0C]/50 via-[#079B70]/75 to-[#080F0C]/92" />
@@ -1111,7 +1117,7 @@ export default function App() {
                   <div className="relative h-52 sm:h-64 bg-[#101C16]">
                     <ResilientImage
                       src={BRAND_IMAGES.hero}
-                      alt="Réseau d'équipe HELIOS VOLTA"
+                      alt="Réseau d'équipe HELIOS"
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#080F0C]/95 via-[#080F0C]/45 to-transparent flex items-end p-6">

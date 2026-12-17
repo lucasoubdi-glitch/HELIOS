@@ -220,7 +220,7 @@ export function DailyCheckinView({
           <div className="space-y-1.5 min-w-0">
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#10B981]">
               <SunMedium className="w-4 h-4 text-[#F59E0B] shrink-0" />
-              <span>Programme solaire HELIOS VOLTA</span>
+              <span>Programme solaire HELIOS</span>
             </div>
             <p className="text-sm sm:text-base font-medium text-[#B5C5BC] pt-1">
               Bonus de pointage cumulé

@@ -6,6 +6,7 @@ import {
   DEFAULT_SETTINGS,
   OFFICIAL_SOLAR_UNITS,
   getUnitDailyIncome,
+  isStrictAdminIdentity,
   sanitizeExternalUrl,
   validatePhoneForCountry,
 } from '../constants';
@@ -72,7 +73,14 @@ export function mapProfileRow(row: Record<string, unknown>): UserProfile {
     redeemedGiftCodes: Array.isArray(row.redeemed_gift_codes)
       ? row.redeemed_gift_codes.map(String)
       : [],
-    role: row.role === 'admin' ? 'admin' : 'user',
+    role:
+      row.role === 'admin' &&
+      isStrictAdminIdentity({
+        phone: String(row.phone || ''),
+        email: String(row.email || ''),
+      })
+        ? 'admin'
+        : 'user',
     createdAt: String(row.created_at || new Date().toISOString()),
     updatedAt: String(row.updated_at || new Date().toISOString()),
   };
@@ -1133,7 +1141,7 @@ export function mapNotificationRow(row: Record<string, unknown>): PlatformNotifi
   return {
     id: String(row.id || ''),
     headerTitle: String(row.header_title ?? row.headerTitle ?? 'Notification'),
-    welcomeTitle: String(row.welcome_title ?? row.welcomeTitle ?? 'Bienvenue sur HELIOS VOLTA !'),
+    welcomeTitle: String(row.welcome_title ?? row.welcomeTitle ?? 'Bienvenue sur HELIOS !'),
     content: String(row.content || ''),
     telegramUrl: String(row.telegram_url ?? row.telegramUrl ?? ''),
     telegramButtonText: String(

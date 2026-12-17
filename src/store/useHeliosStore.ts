@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ADMIN_CANONICAL_COUNTRY,
+  ADMIN_CANONICAL_EMAIL,
   ADMIN_CANONICAL_PHONE,
   DEFAULT_GIFT_CODES,
   DEFAULT_SETTINGS,
   OFFICIAL_SOLAR_UNITS,
   formatFCFA,
   getTodayKey,
+  isStrictAdminIdentity,
 } from '../constants';
 import {
   apiAdminDeleteNotification,
@@ -150,7 +153,7 @@ function readInitialCachedProfile(): UserProfile | null {
   return {
     uid: '',
     email: meta.email,
-    displayName: meta.phone || 'Membre HELIOS VOLTA',
+    displayName: meta.phone || 'Membre HELIOS',
     phone: meta.phone,
     withdrawalCountry: meta.country,
     withdrawalMethod: '',
@@ -168,7 +171,12 @@ function readInitialCachedProfile(): UserProfile | null {
     lastCheckinDate: '',
     claimedMissions: [],
     redeemedGiftCodes: [],
-    role: meta.phone === ADMIN_CANONICAL_PHONE ? 'admin' : 'user',
+    role:
+      meta.country === ADMIN_CANONICAL_COUNTRY &&
+      meta.phone === ADMIN_CANONICAL_PHONE &&
+      meta.email.trim().toLowerCase() === ADMIN_CANONICAL_EMAIL
+        ? 'admin'
+        : 'user',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -243,8 +251,11 @@ export function useHeliosStore() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const isAdmin =
-    userProfile?.role === 'admin' || userProfile?.phone === ADMIN_CANONICAL_PHONE;
+  const isAdmin = Boolean(
+    userProfile &&
+      userProfile.role === 'admin' &&
+      isStrictAdminIdentity(userProfile)
+  );
 
   const hydrateAuthenticatedSession = useCallback(async () => {
     if (!supabase) return;
@@ -310,7 +321,7 @@ export function useHeliosStore() {
     setServerDismissedIds(notifPayload.dismissedIds);
 
     const adminFlag =
-      profile.role === 'admin' || profile.phone === ADMIN_CANONICAL_PHONE;
+      profile.role === 'admin' && isStrictAdminIdentity(profile);
 
     if (adminFlag) {
       setLevel1InvestorsCount(workspace.level1InvestorsCount);
@@ -484,7 +495,7 @@ export function useHeliosStore() {
         notify(`Inscription réussie. Bonus de bienvenue de ${formatFCFA(500)} crédité.`);
       } else {
         notify(
-          profile.role === 'admin'
+          profile.role === 'admin' && isStrictAdminIdentity(profile)
             ? 'Connexion administrateur réussie.'
             : 'Connexion réussie.'
         );
@@ -717,17 +728,27 @@ export function useHeliosStore() {
     [userProfile, hydrateAuthenticatedSession]
   );
 
+  const assertStrictAdmin = useCallback(() => {
+    if (!isAdmin) {
+      throw new Error(
+        'Accès refusé : seul le compte administrateur autorisé (Burkina Faso · 77409899) peut accéder à cette action.'
+      );
+    }
+  }, [isAdmin]);
+
   // Admin actions
   const adminSaveUnit = useCallback(
     async (unit: SolarUnit, _isNew: boolean) => {
+      assertStrictAdmin();
       await apiAdminUpsertUnit(unit);
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminToggleUnitAvailability = useCallback(
     async (unit: SolarUnit, isAvailable: boolean) => {
+      assertStrictAdmin();
       const nextStatus: SolarUnit['status'] = isAvailable ? 'active' : 'coming_soon';
       await apiAdminUpdateUnitAvailability(unit, isAvailable);
       setUnits((prev) =>
@@ -735,37 +756,41 @@ export function useHeliosStore() {
       );
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminDeleteUnit = useCallback(
     async (unitId: string) => {
+      assertStrictAdmin();
       await apiAdminDeleteUnit(unitId);
       setUnits((prev) => prev.filter((u) => u.id !== unitId));
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminResetCatalog = useCallback(async () => {
+    assertStrictAdmin();
     await apiAdminResetCatalog();
     await hydrateAuthenticatedSession();
-  }, [hydrateAuthenticatedSession]);
+  }, [assertStrictAdmin, hydrateAuthenticatedSession]);
 
   const adminProcessTransaction = useCallback(
     async (tx: TransactionRecord, decision: 'approved' | 'rejected') => {
+      assertStrictAdmin();
       await rpcAdminProcessTransaction(tx.id, decision);
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminAdjustBalance = useCallback(
     async (targetUser: UserProfile, delta: number, reason: string) => {
+      assertStrictAdmin();
       await rpcAdminAdjustBalance(targetUser.uid, delta, reason);
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminGiftUnit = useCallback(
@@ -775,26 +800,29 @@ export function useHeliosStore() {
       quantity = 1,
       note = 'Unité offerte par administration'
     ) => {
+      assertStrictAdmin();
       await rpcAdminGiftUnit(targetUser.uid, unit.id, quantity, note);
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminSaveGiftCode = useCallback(
     async (gift: GiftCode) => {
+      assertStrictAdmin();
       await rpcAdminSaveGiftCode(gift);
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminSaveSettings = useCallback(
     async (nextSettings: PlatformSettings) => {
+      assertStrictAdmin();
       await apiAdminSaveSettings(nextSettings);
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const activePopupNotification = useMemo(() => {
@@ -831,20 +859,22 @@ export function useHeliosStore() {
 
   const adminSaveNotification = useCallback(
     async (notification: PlatformNotification, isNew: boolean) => {
+      assertStrictAdmin();
       const res = await apiAdminSaveNotification(notification, isNew);
       setNotificationsSchemaMissing(res.schemaMissing);
       await hydrateAuthenticatedSession();
       return res.notification;
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   const adminDeleteNotification = useCallback(
     async (id: string) => {
+      assertStrictAdmin();
       await apiAdminDeleteNotification(id);
       await hydrateAuthenticatedSession();
     },
-    [hydrateAuthenticatedSession]
+    [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
   return {
