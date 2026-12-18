@@ -149,7 +149,16 @@ export function mapContractRow(row: Record<string, unknown>): UnitContract {
     daysCredited: Math.round(Number(row.days_credited || 0)),
     totalEarnedSoFar: Math.round(Number(row.total_earned_so_far || 0)),
     purchasedAtMs: Number(row.purchased_at_ms || 0),
-    status: row.status === 'expired' ? 'expired' : 'active',
+    suspendedAtMs:
+      row.suspended_at_ms !== null && row.suspended_at_ms !== undefined
+        ? Number(row.suspended_at_ms)
+        : null,
+    status:
+      row.status === 'expired'
+        ? 'expired'
+        : row.status === 'suspended'
+        ? 'suspended'
+        : 'active',
     createdAt: String(row.created_at || new Date().toISOString()),
     updatedAt: String(row.updated_at || new Date().toISOString()),
   };
@@ -958,6 +967,26 @@ export async function rpcAdminGiftUnit(
     p_reason: cleanText(reason, 1, 200),
   });
   if (error) throw new Error(error.message);
+}
+
+export async function rpcAdminSetInvestmentStatus(
+  investmentId: string,
+  nextStatus: 'active' | 'suspended'
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré.');
+  const { error } = await supabase.rpc('admin_set_investment_status', {
+    p_investment_id: investmentId,
+    p_next_status: nextStatus,
+  });
+  if (error) {
+    const msg = String(error.message || '');
+    if (msg.includes('admin_set_investment_status') || msg.includes('Could not find the function')) {
+      throw new Error(
+        'Fonction SQL manquante : exécutez le script supabase/migrations/009_admin_suspend_investment.sql dans Supabase SQL Editor.'
+      );
+    }
+    throw new Error(msg);
+  }
 }
 
 export async function rpcAdminSaveGiftCode(gift: GiftCode): Promise<void> {

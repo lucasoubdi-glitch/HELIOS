@@ -8,6 +8,8 @@ import {
   Eye,
   Gift,
   Layers,
+  PauseCircle,
+  PlayCircle,
   Plus,
   Receipt,
   RefreshCw,
@@ -92,6 +94,10 @@ interface AdminConsoleProps {
     quantity: number,
     note: string
   ) => Promise<void>;
+  onToggleInvestmentStatus: (
+    contract: UnitContract,
+    nextStatus: 'active' | 'suspended'
+  ) => Promise<void>;
   onSaveGiftCode: (gift: GiftCode) => Promise<void>;
   onSaveNotification: (
     notification: PlatformNotification,
@@ -121,6 +127,7 @@ export function AdminConsole({
   onFetchSasPayConfigCheck,
   onAdjustUserBalance,
   onGiftUnit,
+  onToggleInvestmentStatus,
   onSaveGiftCode,
   onSaveNotification,
   onDeleteNotification,
@@ -131,6 +138,11 @@ export function AdminConsole({
   const [txFilter, setTxFilter] = useState<'pending' | 'all' | 'deposit' | 'withdrawal'>(
     'pending'
   );
+  const [contractFilter, setContractFilter] = useState<
+    'all' | 'active' | 'suspended' | 'expired'
+  >('all');
+  const [contractSearch, setContractSearch] = useState('');
+  const [togglingContractId, setTogglingContractId] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -234,9 +246,42 @@ export function AdminConsole({
   );
 
   const activeContractsCount = useMemo(
-    () => contracts.filter((c) => !computeContractMetrics(c).isExpired).length,
+    () =>
+      contracts.filter((c) => {
+        const m = computeContractMetrics(c);
+        return !m.isExpired && !m.isSuspended;
+      }).length,
     [contracts]
   );
+
+  const suspendedContractsCount = useMemo(
+    () => contracts.filter((c) => computeContractMetrics(c).isSuspended).length,
+    [contracts]
+  );
+
+  const filteredContracts = useMemo(() => {
+    const q = contractSearch.trim().toLowerCase();
+    return contracts
+      .filter((c) => {
+        const m = computeContractMetrics(c);
+        if (contractFilter === 'active' && (m.isExpired || m.isSuspended)) return false;
+        if (contractFilter === 'suspended' && !m.isSuspended) return false;
+        if (contractFilter === 'expired' && !m.isExpired) return false;
+        if (!q) return true;
+        const owner = users.find((u) => u.uid === c.userId);
+        return [
+          c.id,
+          c.projectTitle,
+          c.userName,
+          c.userId,
+          owner?.phone,
+          owner?.displayName,
+        ]
+          .filter(Boolean)
+          .some((field) => String(field).toLowerCase().includes(q));
+      })
+      .sort((a, b) => b.purchasedAtMs - a.purchasedAtMs);
+  }, [contracts, contractFilter, contractSearch, users]);
 
   const detailUser = useMemo(
     () => (detailUserUid ? users.find((u) => u.uid === detailUserUid) ?? null : null),
@@ -310,12 +355,53 @@ export function AdminConsole({
       return s + net;
     }, 0);
 
-    const activeUnitsCount = detailContracts.filter(
-      (c) => !computeContractMetrics(c).isExpired
+    const activeUnitsCount = detailContracts.filter((c) => {
+      const m = computeContractMetrics(c);
+      return !m.isExpired && !m.isSuspended;
+    }).length;
+    const suspendedUnitsCount = detailContracts.filter(
+      (c) => computeContractMetrics(c).isSuspended
+    ).length;
+    const expiredUnitsCount = detailContracts.filter(
+      (c) => computeContractMetrics(c).isExpired
     ).length;
     const totalDailyIncome = detailContracts
-      .filter((c) => !computeContractMetrics(c).isExpired)
+      .filter((c) => {
+        const m = computeContractMetrics(c);
+        return !m.isExpired && !m.isSuspended;
+      })
       .reduce((s, c) => s + computeContractMetrics(c).dailyIncome, 0);
+
+    const unitYieldTotal = detailTransactions
+      .filter(
+        (t) =>
+          t.type === 'credit' &&
+          t.status !== 'rejected' &&
+          t.method.toLowerCase().includes('rendement')
+      )
+      .reduce((s, t) => s + t.amount, 0);
+
+    const adminCreditsTotal = detailTransactions
+      .filter(
+        (t) =>
+          t.type === 'credit' &&
+          t.status !== 'rejected' &&
+          !t.method.toLowerCase().includes('rendement')
+      )
+      .reduce((s, t) => s + t.amount, 0);
+
+    const giftAndCodeTotal = detailTransactions
+      .filter(
+        (t) =>
+          t.type === 'gift' &&
+          t.status !== 'rejected' &&
+          t.method !== 'Cadeau Administrateur'
+      )
+      .reduce((s, t) => s + t.amount, 0);
+
+    const pendingWithdrawalsCount = detailTransactions.filter(
+      (t) => t.type === 'withdrawal' && t.status === 'pending'
+    ).length;
 
     const lv1 = detailReferrals.filter((r) => r.level === 1);
     const lv2 = detailReferrals.filter((r) => r.level === 2);
@@ -327,8 +413,14 @@ export function AdminConsole({
       totalWithdrawnGross,
       totalWithdrawnNet,
       withdrawalsCount: activeWithdrawals.length,
+      pendingWithdrawalsCount,
       activeUnitsCount,
+      suspendedUnitsCount,
+      expiredUnitsCount,
       totalDailyIncome,
+      unitYieldTotal,
+      adminCreditsTotal,
+      giftAndCodeTotal,
       lv1Count: lv1.length,
       lv2Count: lv2.length,
       lv3Count: lv3.length,
@@ -495,6 +587,30 @@ export function AdminConsole({
       setGiftModalOpen(false);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleToggleContractStatus = async (
+    contract: UnitContract,
+    nextStatus: 'active' | 'suspended'
+  ) => {
+    if (togglingContractId) return;
+    setTogglingContractId(contract.id);
+    try {
+      await onToggleInvestmentStatus(contract, nextStatus);
+      showFeedback(
+        nextStatus === 'suspended'
+          ? `Investissement « ${contract.projectTitle} » suspendu (versements mis en pause).`
+          : `Investissement « ${contract.projectTitle} » réactivé.`
+      );
+    } catch (err) {
+      showFeedback(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de modifier le statut de cet investissement.'
+      );
+    } finally {
+      setTogglingContractId(null);
     }
   };
 
@@ -681,83 +797,96 @@ export function AdminConsole({
             </p>
           ) : (
             <div className="divide-y divide-[#263A30]">
-              {filteredTransactions.map((tx) => (
-                <div
-                  key={tx.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-xs sm:text-sm font-medium text-white">
-                      {getTransactionTypeLabel(tx.type)} · {tx.userName} ·{' '}
-                      <span className="font-mono-num font-semibold text-[#10B981]">
-                        {formatFCFA(tx.amount)}
-                      </span>
-                      {tx.provider === 'saspay' && (
-                        <span className="ml-2 text-[11px] font-mono-num text-[#34D399]">
-                          [SasPay{tx.providerStatus ? ` · ${tx.providerStatus}` : ''}]
+              {filteredTransactions.map((tx) => {
+                const txOwner = users.find((u) => u.uid === tx.userId);
+                return (
+                  <div
+                    key={tx.id}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-xs sm:text-sm font-medium text-white">
+                        {getTransactionTypeLabel(tx.type)} · {tx.userName} ·{' '}
+                        <span className="font-mono-num font-semibold text-[#10B981]">
+                          {formatFCFA(tx.amount)}
                         </span>
+                        {tx.provider === 'saspay' && (
+                          <span className="ml-2 text-[11px] font-mono-num text-[#34D399]">
+                            [SasPay{tx.providerStatus ? ` · ${tx.providerStatus}` : ''}]
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-[#B5C5BC]">
+                        {tx.method} · {tx.phoneOrAccount} · {formatShortDate(tx.createdAt)}
+                        {tx.type === 'withdrawal'
+                          ? (() => {
+                              const netVal =
+                                tx.netAmount != null &&
+                                tx.netAmount > 0 &&
+                                tx.netAmount <= tx.amount
+                                  ? Math.round(tx.netAmount)
+                                  : Math.round(tx.amount * (1 - WITHDRAWAL_FEE_RATE));
+                              const feeVal = Math.max(0, Math.round(tx.amount) - netVal);
+                              return ` · Net à verser : ${formatFCFA(netVal)} · Frais ${Math.round(
+                                WITHDRAWAL_FEE_RATE * 100
+                              )} % : ${formatFCFA(feeVal)}`;
+                            })()
+                          : tx.netAmount !== null && tx.netAmount !== undefined
+                          ? ` · Net : ${formatFCFA(Math.round(tx.netAmount))}`
+                          : ''}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {txOwner && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenUserDetails(txOwner)}
+                          className="min-h-[36px] px-3 rounded-lg bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-[#34D399] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Compte</span>
+                        </button>
                       )}
-                    </p>
-                    <p className="text-xs text-[#B5C5BC]">
-                      {tx.method} · {tx.phoneOrAccount} · {formatShortDate(tx.createdAt)}
-                      {tx.type === 'withdrawal'
-                        ? (() => {
-                            const netVal =
-                              tx.netAmount != null &&
-                              tx.netAmount > 0 &&
-                              tx.netAmount <= tx.amount
-                                ? Math.round(tx.netAmount)
-                                : Math.round(tx.amount * (1 - WITHDRAWAL_FEE_RATE));
-                            const feeVal = Math.max(0, Math.round(tx.amount) - netVal);
-                            return ` · Net à verser : ${formatFCFA(netVal)} · Frais ${Math.round(
-                              WITHDRAWAL_FEE_RATE * 100
-                            )} % : ${formatFCFA(feeVal)}`;
-                          })()
-                        : tx.netAmount !== null && tx.netAmount !== undefined
-                        ? ` · Net : ${formatFCFA(Math.round(tx.netAmount))}`
-                        : ''}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {tx.status === 'pending' ? (
-                      <>
-                        {tx.type === 'deposit' && tx.provider === 'saspay' && tx.providerTxId && (
+                      {tx.status === 'pending' ? (
+                        <>
+                          {tx.type === 'deposit' && tx.provider === 'saspay' && tx.providerTxId && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleVerifySasPayTx(tx)}
+                              className="min-h-[36px] px-3.5 rounded-lg border border-[#10B981] text-[#10B981] hover:bg-[#079B70]/20 text-xs font-medium cursor-pointer"
+                            >
+                              Vérifier SasPay
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => handleVerifySasPayTx(tx)}
-                            className="min-h-[36px] px-3.5 rounded-lg border border-[#10B981] text-[#10B981] hover:bg-[#079B70]/20 text-xs font-medium cursor-pointer"
+                            onClick={() => handleProcessTx(tx, 'approved')}
+                            className="min-h-[36px] px-3.5 rounded-lg bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium cursor-pointer"
                           >
-                            Vérifier SasPay
+                            Approuver
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleProcessTx(tx, 'approved')}
-                          className="min-h-[36px] px-3.5 rounded-lg bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium cursor-pointer"
-                        >
-                          Approuver
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleProcessTx(tx, 'rejected')}
-                          className="min-h-[36px] px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium cursor-pointer"
-                        >
-                          Rejeter
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-xs font-medium text-[#B5C5BC]">
-                        {tx.status === 'approved' || tx.status === 'completed'
-                          ? 'Validé'
-                          : 'Rejeté'}
-                      </span>
-                    )}
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleProcessTx(tx, 'rejected')}
+                            className="min-h-[36px] px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium cursor-pointer"
+                          >
+                            Rejeter
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs font-medium text-[#B5C5BC]">
+                          {tx.status === 'approved' || tx.status === 'completed'
+                            ? 'Validé'
+                            : 'Rejeté'}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -957,99 +1086,233 @@ export function AdminConsole({
                 Aucun membre inscrit trouvé.
               </p>
             ) : (
-              filteredUsers.map((u) => (
-                <div
-                  key={u.uid}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-mono-num font-semibold text-white">
-                      {u.phone}{' '}
-                      <span className="text-xs font-sans font-normal text-[#B5C5BC]">
-                        · {u.displayName || 'Membre'} · {u.withdrawalCountry} · {u.referralCode}
-                        {u.referredBy ? ` · Parrain : ${u.referredBy}` : ''}
-                        {u.role === 'admin' ? ' · Admin' : ''}
-                      </span>
-                    </p>
-                    <p className="text-xs text-[#B5C5BC] font-mono-num">
-                      Solde : {formatFCFA(u.balance)} · Investi :{' '}
-                      {formatFCFA(u.totalInvested)} · Gains : {formatFCFA(u.totalEarned)} ·
-                      Inscrit : {formatShortDate(u.createdAt)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+              filteredUsers.map((u) => {
+                const userContracts = contracts.filter((c) => c.userId === u.uid);
+                const userActiveCount = userContracts.filter((c) => {
+                  const m = computeContractMetrics(c);
+                  return !m.isExpired && !m.isSuspended;
+                }).length;
+                const userSuspendedCount = userContracts.filter(
+                  (c) => computeContractMetrics(c).isSuspended
+                ).length;
+                const hasWallet = Boolean(u.withdrawalMethod && u.withdrawalAccount);
+
+                return (
+                  <div
+                    key={u.uid}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
                     <button
                       type="button"
                       onClick={() => handleOpenUserDetails(u)}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#101C16] border border-[#10B981]/50 hover:bg-[#079B70]/20 text-[#34D399] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-w-0 flex-1 text-left space-y-1 cursor-pointer group"
                     >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Détails</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-mono-num font-semibold text-white group-hover:text-[#34D399] transition-colors">
+                          {u.phone}{' '}
+                          <span className="text-xs font-sans font-normal text-[#B5C5BC]">
+                            · {u.displayName || 'Membre'} · {u.withdrawalCountry} · {u.referralCode}
+                            {u.referredBy ? ` · Parrain : ${u.referredBy}` : ''}
+                            {u.role === 'admin' ? ' · Admin' : ''}
+                          </span>
+                        </p>
+                      </div>
+                      <p className="text-xs text-[#B5C5BC] font-mono-num">
+                        Solde : <span className="text-[#10B981] font-semibold">{formatFCFA(u.balance)}</span> · Investi :{' '}
+                        {formatFCFA(u.totalInvested)} · Gains : {formatFCFA(u.totalEarned)} ·
+                        Inscrit : {formatShortDate(u.createdAt)}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#101C16] border border-[#263A30] text-[#B5C5BC]">
+                          {userActiveCount} active(s)
+                        </span>
+                        {userSuspendedCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 border border-amber-400/35 text-amber-300">
+                            {userSuspendedCount} suspendue(s)
+                          </span>
+                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                            hasWallet
+                              ? 'bg-[#079B70]/15 border-[#10B981]/30 text-[#34D399]'
+                              : 'bg-[#101C16] border-[#263A30] text-[#B5C5BC]/75'
+                          }`}
+                        >
+                          {hasWallet ? `Retrait : ${u.withdrawalAccount}` : 'Portefeuille non configuré'}
+                        </span>
+                      </div>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBalanceTarget(u);
-                        setBalanceMode('credit');
-                        setBalanceAmount('5000');
-                        setBalanceReason('Crédit ajouté par administration');
-                      }}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Wallet className="w-3.5 h-3.5 text-[#10B981]" />
-                      <span>Solde</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenGiftModal(u)}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Gift className="w-3.5 h-3.5 text-[#FCD34D]" />
-                      <span>Offrir</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenUserDetails(u)}
+                        className="min-h-[36px] px-3 rounded-lg bg-[#101C16] border border-[#10B981]/50 hover:bg-[#079B70]/20 text-[#34D399] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Détails</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBalanceTarget(u);
+                          setBalanceMode('credit');
+                          setBalanceAmount('5000');
+                          setBalanceReason('Crédit ajouté par administration');
+                        }}
+                        className="min-h-[36px] px-3 rounded-lg bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Wallet className="w-3.5 h-3.5 text-[#10B981]" />
+                        <span>Solde</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenGiftModal(u)}
+                        className="min-h-[36px] px-3 rounded-lg bg-[#079B70] hover:bg-[#10B981] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Gift className="w-3.5 h-3.5 text-[#FCD34D]" />
+                        <span>Offrir</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>
       )}
 
       {activeTab === 'contracts' && (
-        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-3 shadow-sm">
-          <h3 className="text-sm sm:text-base font-semibold font-display text-white">
-            Contrats d’unités solaires ({contracts.length})
-          </h3>
-          {contracts.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#B5C5BC]">Aucun contrat actif.</p>
+        <section className="rounded-2xl bg-[#14251C] border border-[#263A30] p-4 sm:p-5 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm sm:text-base font-semibold font-display text-white">
+                Investissements & contrats ({contracts.length})
+              </h3>
+              <p className="text-xs text-[#B5C5BC]">
+                {activeContractsCount} en cours · {suspendedContractsCount} suspendu(s)
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#101C16] border border-[#263A30] rounded-xl">
+              {[
+                { id: 'all' as const, label: `Tous (${contracts.length})` },
+                { id: 'active' as const, label: `En cours (${activeContractsCount})` },
+                { id: 'suspended' as const, label: `Suspendus (${suspendedContractsCount})` },
+                {
+                  id: 'expired' as const,
+                  label: `Terminés (${
+                    contracts.filter((c) => computeContractMetrics(c).isExpired).length
+                  })`,
+                },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setContractFilter(f.id)}
+                  className={`min-h-[34px] px-3 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                    contractFilter === f.id
+                      ? 'bg-[#079B70] text-white'
+                      : 'text-[#B5C5BC] hover:text-white'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#10B981] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={contractSearch}
+              onChange={(e) => setContractSearch(e.target.value)}
+              placeholder="Rechercher par unité, téléphone ou nom d’utilisateur..."
+              className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#263A30] bg-[#101C16] text-white placeholder:text-[#B5C5BC]/50 text-xs sm:text-sm focus:outline-none focus:border-[#10B981]"
+            />
+          </div>
+
+          {filteredContracts.length === 0 ? (
+            <p className="py-8 text-center text-xs text-[#B5C5BC]">
+              Aucun investissement dans cette vue.
+            </p>
           ) : (
             <div className="divide-y divide-[#263A30]">
-              {contracts.map((c) => {
+              {filteredContracts.map((c) => {
                 const metrics = computeContractMetrics(c);
+                const owner = users.find((u) => u.uid === c.userId);
+                const isToggling = togglingContractId === c.id;
                 return (
                   <div
                     key={c.id}
-                    className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
                   >
-                    <div>
-                      <p className="font-semibold text-white">
-                        {c.projectTitle} ·{' '}
-                        <span className="font-mono-num font-normal text-[#B5C5BC]">
-                          {c.userName}
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-white">{c.projectTitle}</p>
+                        <span className="font-mono-num text-xs text-[#B5C5BC]">
+                          · {owner?.phone || c.userName}
                         </span>
-                      </p>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                            metrics.isSuspended
+                              ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                              : metrics.isExpired
+                              ? 'bg-[#101C16] border-[#263A30] text-[#B5C5BC]'
+                              : 'bg-[#079B70]/20 border-[#10B981]/35 text-[#34D399]'
+                          }`}
+                        >
+                          {metrics.displayStatus}
+                        </span>
+                      </div>
                       <p className="text-xs text-[#B5C5BC] font-mono-num">
-                        {formatFCFA(c.amount)} · +{formatFCFA(metrics.dailyIncome)}/j ·{' '}
-                        {metrics.daysRemaining}/{metrics.durationDays}j restants
+                        {formatFCFA(c.amount)} · +{formatFCFA(metrics.dailyIncome)}/j · Versé :{' '}
+                        {formatFCFA(metrics.totalEarnedSoFar)} · {metrics.daysRemaining}/
+                        {metrics.durationDays}j restants · Activé le {formatOperationDate(c.createdAt)}
                       </p>
                     </div>
-                    <span
-                      className={`text-xs font-medium ${
-                        metrics.isExpired ? 'text-[#B5C5BC]' : 'text-[#10B981]'
-                      }`}
-                    >
-                      {metrics.displayStatus}
-                    </span>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {owner && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenUserDetails(owner)}
+                          className="min-h-[34px] px-3 rounded-lg bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-[#34D399] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Compte</span>
+                        </button>
+                      )}
+                      {!metrics.isExpired && (
+                        <button
+                          type="button"
+                          disabled={isToggling}
+                          onClick={() =>
+                            void handleToggleContractStatus(
+                              c,
+                              metrics.isSuspended ? 'active' : 'suspended'
+                            )
+                          }
+                          className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border disabled:opacity-50 ${
+                            metrics.isSuspended
+                              ? 'bg-[#079B70] hover:bg-[#10B981] border-[#10B981] text-white'
+                              : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/45 text-amber-300'
+                          }`}
+                        >
+                          {metrics.isSuspended ? (
+                            <>
+                              <PlayCircle className="w-3.5 h-3.5" />
+                              <span>{isToggling ? '...' : 'Réactiver'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <PauseCircle className="w-3.5 h-3.5" />
+                              <span>{isToggling ? '...' : 'Suspendre'}</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -1070,24 +1333,49 @@ export function AdminConsole({
             </p>
           ) : (
             <div className="divide-y divide-[#263A30]">
-              {referrals.map((r) => (
-                <div
-                  key={r.id}
-                  className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm"
-                >
-                  <div>
-                    <p className="font-medium text-white">
-                      LV{r.level} · Filleul {r.referredName}
-                    </p>
-                    <p className="text-xs text-[#B5C5BC]">
-                      Parrain : {r.referrerUid} · {formatShortDate(r.createdAt)}
-                    </p>
+              {referrals.map((r) => {
+                const sponsor = users.find((u) => u.uid === r.referrerUid);
+                const child = users.find((u) => u.uid === r.referredUid);
+                return (
+                  <div
+                    key={r.id}
+                    className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm"
+                  >
+                    <div>
+                      <p className="font-medium text-white">
+                        LV{r.level} · Filleul {child?.phone || r.referredName}
+                      </p>
+                      <p className="text-xs text-[#B5C5BC]">
+                        Parrain : {sponsor?.phone || r.referrerUid} · {formatShortDate(r.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {sponsor && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenUserDetails(sponsor)}
+                          className="min-h-[32px] px-2.5 rounded-lg bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-[#B5C5BC] hover:text-white text-[11px] font-medium cursor-pointer"
+                        >
+                          Parrain
+                        </button>
+                      )}
+                      {child && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenUserDetails(child)}
+                          className="min-h-[32px] px-2.5 rounded-lg bg-[#101C16] border border-[#263A30] hover:border-[#10B981] text-[#34D399] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3 h-3" />
+                          <span>Filleul</span>
+                        </button>
+                      )}
+                      <span className="font-mono-num font-semibold text-[#10B981]">
+                        +{formatFCFA(r.commissionEarned)}
+                      </span>
+                    </div>
                   </div>
-                  <span className="font-mono-num font-semibold text-[#10B981]">
-                    +{formatFCFA(r.commissionEarned)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -2085,6 +2373,53 @@ export function AdminConsole({
                     </div>
                   </div>
 
+                  {/* Synthèse complète des revenus & investissements */}
+                  <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-[#34D399]">
+                      Synthèse des revenus & état des investissements
+                    </h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                      <div className="p-2.5 rounded-xl bg-[#14251C] border border-[#263A30]">
+                        <span className="block text-[11px] text-[#B5C5BC]">Rendements unités</span>
+                        <strong className="font-mono-num text-[#10B981]">
+                          {formatFCFA(detailStats.unitYieldTotal)}
+                        </strong>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[#14251C] border border-[#263A30]">
+                        <span className="block text-[11px] text-[#B5C5BC]">Commissions équipe</span>
+                        <strong className="font-mono-num text-[#FCD34D]">
+                          {formatFCFA(detailUser.referralBonus)}
+                        </strong>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[#14251C] border border-[#263A30]">
+                        <span className="block text-[11px] text-[#B5C5BC]">Pointages & codes</span>
+                        <strong className="font-mono-num text-white">
+                          {formatFCFA(detailUser.checkinTotal + detailStats.giftAndCodeTotal)}
+                        </strong>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[#14251C] border border-[#263A30]">
+                        <span className="block text-[11px] text-[#B5C5BC]">Unités (Actif / Susp. / Fin)</span>
+                        <strong className="font-mono-num text-white">
+                          {detailStats.activeUnitsCount} / {detailStats.suspendedUnitsCount} /{' '}
+                          {detailStats.expiredUnitsCount}
+                        </strong>
+                      </div>
+                    </div>
+                    {(detailStats.adminCreditsTotal > 0 || detailStats.pendingWithdrawalsCount > 0) && (
+                      <p className="text-[11px] text-[#B5C5BC] font-mono-num">
+                        {detailStats.adminCreditsTotal > 0
+                          ? `Ajustements / crédits admin reçus : ${formatFCFA(detailStats.adminCreditsTotal)}`
+                          : ''}
+                        {detailStats.adminCreditsTotal > 0 && detailStats.pendingWithdrawalsCount > 0
+                          ? ' · '
+                          : ''}
+                        {detailStats.pendingWithdrawalsCount > 0
+                          ? `${detailStats.pendingWithdrawalsCount} retrait(s) en attente de validation`
+                          : ''}
+                      </p>
+                    )}
+                  </div>
+
                   {/* Parrainage & Bonus */}
                   <div className="p-4 rounded-2xl bg-[#101C16] border border-[#263A30] space-y-3">
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-[#10B981]">
@@ -2184,6 +2519,7 @@ export function AdminConsole({
                     detailContracts.map((c) => {
                       const metrics = computeContractMetrics(c);
                       const isGifted = c.id.startsWith('hv_gift_');
+                      const isToggling = togglingContractId === c.id;
                       return (
                         <div
                           key={c.id}
@@ -2201,7 +2537,9 @@ export function AdminConsole({
                               )}
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                  metrics.isExpired
+                                  metrics.isSuspended
+                                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                                    : metrics.isExpired
                                     ? 'bg-[#14251C] border-[#263A30] text-[#B5C5BC]'
                                     : 'bg-[#079B70]/20 border-[#10B981]/35 text-[#34D399]'
                                 }`}
@@ -2220,6 +2558,38 @@ export function AdminConsole({
                               {metrics.durationDays}j restants
                             </p>
                           </div>
+
+                          {!metrics.isExpired && (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                disabled={isToggling}
+                                onClick={() =>
+                                  void handleToggleContractStatus(
+                                    c,
+                                    metrics.isSuspended ? 'active' : 'suspended'
+                                  )
+                                }
+                                className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border disabled:opacity-50 ${
+                                  metrics.isSuspended
+                                    ? 'bg-[#079B70] hover:bg-[#10B981] border-[#10B981] text-white'
+                                    : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/45 text-amber-300'
+                                }`}
+                              >
+                                {metrics.isSuspended ? (
+                                  <>
+                                    <PlayCircle className="w-3.5 h-3.5" />
+                                    <span>{isToggling ? 'Activation...' : 'Réactiver'}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <PauseCircle className="w-3.5 h-3.5" />
+                                    <span>{isToggling ? 'Pause...' : 'Suspendre'}</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       );
                     })

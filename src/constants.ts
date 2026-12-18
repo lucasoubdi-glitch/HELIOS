@@ -572,11 +572,18 @@ export function getUnitDailyIncome(unit: Pick<SolarUnit, 'dailyIncome' | 'minInv
 export function computeContractMetrics(contract: UnitContract, nowMs = Date.now()): ContractMetrics {
   const durationDays = Math.max(1, contract.durationDays || 90);
   const dailyIncome = Math.max(1, contract.dailyIncome || 400);
-  const elapsedMs = Math.max(0, nowMs - (contract.purchasedAtMs || nowMs));
-  const rawDaysElapsed = Math.floor(elapsedMs / 86_400_000);
+  const isSuspended = contract.status === 'suspended';
+  const effectiveNowMs =
+    isSuspended && contract.suspendedAtMs && contract.suspendedAtMs > 0
+      ? contract.suspendedAtMs
+      : nowMs;
+  const elapsedMs = Math.max(0, effectiveNowMs - (contract.purchasedAtMs || effectiveNowMs));
+  const rawDaysElapsed = isSuspended
+    ? contract.daysCredited || 0
+    : Math.floor(elapsedMs / 86_400_000);
   const daysElapsed = Math.min(durationDays, Math.max(contract.daysCredited || 0, rawDaysElapsed));
   const daysRemaining = Math.max(0, durationDays - daysElapsed);
-  const isExpired = daysRemaining === 0 || contract.status === 'expired';
+  const isExpired = !isSuspended && (daysRemaining === 0 || contract.status === 'expired');
   const totalEarnedSoFar = Math.max(contract.totalEarnedSoFar || 0, daysElapsed * dailyIncome);
 
   return {
@@ -585,8 +592,9 @@ export function computeContractMetrics(contract: UnitContract, nowMs = Date.now(
     daysElapsed,
     daysRemaining,
     totalEarnedSoFar,
+    isSuspended,
     isExpired,
-    displayStatus: isExpired ? 'Terminé' : 'En cours',
+    displayStatus: isSuspended ? 'Suspendu' : isExpired ? 'Terminé' : 'En cours',
   };
 }
 

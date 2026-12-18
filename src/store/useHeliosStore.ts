@@ -37,6 +37,7 @@ import {
   rpcAdminGiftUnit,
   rpcAdminProcessTransaction,
   rpcAdminSaveGiftCode,
+  rpcAdminSetInvestmentStatus,
   rpcClaimDailyCheckin,
   rpcClaimReferralMission,
   rpcCreateDeposit,
@@ -825,6 +826,15 @@ export function useHeliosStore() {
     [assertStrictAdmin, hydrateAuthenticatedSession]
   );
 
+  const adminToggleInvestmentStatus = useCallback(
+    async (contract: UnitContract, nextStatus: 'active' | 'suspended') => {
+      assertStrictAdmin();
+      await rpcAdminSetInvestmentStatus(contract.id, nextStatus);
+      await hydrateAuthenticatedSession();
+    },
+    [assertStrictAdmin, hydrateAuthenticatedSession]
+  );
+
   const activePopupNotification = useMemo(() => {
     if (!userProfile || activeNotifications.length === 0) return null;
     for (const notif of activeNotifications) {
@@ -927,6 +937,7 @@ export function useHeliosStore() {
     adminGiftUnit,
     adminSaveGiftCode,
     adminSaveSettings,
+    adminToggleInvestmentStatus,
     adminSaveNotification,
     adminDeleteNotification,
   };

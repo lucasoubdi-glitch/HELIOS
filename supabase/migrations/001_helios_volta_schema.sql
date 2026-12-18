@@ -70,7 +70,8 @@ CREATE TABLE IF NOT EXISTS public.investments (
   days_credited integer NOT NULL DEFAULT 0,
   total_earned_so_far integer NOT NULL DEFAULT 0,
   purchased_at_ms bigint NOT NULL,
-  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired')),
+  suspended_at_ms bigint,
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'expired')),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -1469,6 +1470,71 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.admin_set_investment_status(
+  p_investment_id text,
+  p_next_status text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_inv public.investments%ROWTYPE;
+  v_now_ms bigint := (extract(epoch FROM clock_timestamp()) * 1000)::bigint;
+  v_next text := lower(trim(COALESCE(p_next_status, '')));
+  v_pause_ms bigint := 0;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Accès réservé à l''administrateur.';
+  END IF;
+
+  IF v_next NOT IN ('active', 'suspended') THEN
+    RAISE EXCEPTION 'Statut invalide (valeurs autorisées : active, suspended).';
+  END IF;
+
+  SELECT * INTO v_inv
+  FROM public.investments
+  WHERE id = p_investment_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Investissement introuvable.';
+  END IF;
+
+  IF v_inv.status = 'expired' THEN
+    RAISE EXCEPTION 'Un investissement déjà terminé ne peut pas être suspendu ou réactivé.';
+  END IF;
+
+  IF v_next = 'suspended' THEN
+    IF v_inv.status = 'suspended' THEN
+      RETURN;
+    END IF;
+
+    UPDATE public.investments
+    SET status = 'suspended',
+        suspended_at_ms = v_now_ms,
+        updated_at = now()
+    WHERE id = v_inv.id;
+  ELSE
+    IF v_inv.status = 'active' THEN
+      RETURN;
+    END IF;
+
+    IF v_inv.suspended_at_ms IS NOT NULL AND v_now_ms > v_inv.suspended_at_ms THEN
+      v_pause_ms := v_now_ms - v_inv.suspended_at_ms;
+    END IF;
+
+    UPDATE public.investments
+    SET status = 'active',
+        purchased_at_ms = v_inv.purchased_at_ms + v_pause_ms,
+        suspended_at_ms = NULL,
+        updated_at = now()
+    WHERE id = v_inv.id;
+  END IF;
+END;
+$$;
+
 -- 6. Row Level Security (RLS)
 -- ----------------------------------------------------------------------------
 
@@ -1517,6 +1583,10 @@ DROP POLICY IF EXISTS investments_select_own_or_admin ON public.investments;
 CREATE POLICY investments_select_own_or_admin ON public.investments
   FOR SELECT USING (user_id = public.my_profile_uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS investments_admin_update ON public.investments;
+CREATE POLICY investments_admin_update ON public.investments
+  FOR UPDATE USING (public.is_admin()) WITH CHECK (public.is_admin());
+
 DROP POLICY IF EXISTS transactions_select_own_or_admin ON public.transactions;
 CREATE POLICY transactions_select_own_or_admin ON public.transactions
   FOR SELECT USING (user_id = public.my_profile_uid() OR public.is_admin());
@@ -1560,3 +1630,4 @@ GRANT EXECUTE ON FUNCTION public.admin_process_transaction(text, text) TO authen
 GRANT EXECUTE ON FUNCTION public.admin_adjust_balance(text, integer, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_gift_product(text, text, integer, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_upsert_gift_code(text, integer, integer, integer, boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_set_investment_status(text, text) TO authenticated;

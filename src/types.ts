@@ -86,7 +86,8 @@ export interface UnitContract {
   daysCredited: number;
   totalEarnedSoFar: number;
   purchasedAtMs: number;
-  status: 'active' | 'expired';
+  suspendedAtMs?: number | null;
+  status: 'active' | 'suspended' | 'expired';
   createdAt: string;
   updatedAt: string;
 }
@@ -179,6 +180,7 @@ export interface ContractMetrics {
   daysElapsed: number;
   daysRemaining: number;
   totalEarnedSoFar: number;
+  isSuspended: boolean;
   isExpired: boolean;
   displayStatus: string;
 }

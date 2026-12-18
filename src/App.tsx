@@ -98,6 +98,7 @@ export default function App() {
     adminProcessTransaction,
     adminAdjustBalance,
     adminGiftUnit,
+    adminToggleInvestmentStatus,
     adminSaveGiftCode,
     adminSaveSettings,
     adminSaveNotification,
@@ -204,14 +205,17 @@ export default function App() {
   }, [contracts]);
 
   const activeContractsCount = useMemo(
-    () => enrichedContracts.filter((c) => !c.metrics.isExpired).length,
+    () =>
+      enrichedContracts.filter(
+        (c) => !c.metrics.isExpired && !c.metrics.isSuspended
+      ).length,
     [enrichedContracts]
   );
 
   const dailyRateTotal = useMemo(
     () =>
       enrichedContracts
-        .filter((c) => !c.metrics.isExpired)
+        .filter((c) => !c.metrics.isExpired && !c.metrics.isSuspended)
         .reduce((sum, c) => sum + c.metrics.dailyIncome, 0),
     [enrichedContracts]
   );
@@ -820,7 +824,11 @@ export default function App() {
                           </h2>
                           <span
                             className={`text-xs font-medium shrink-0 ${
-                              metrics.isExpired ? 'text-[#B5C5BC]' : 'text-[#10B981]'
+                              metrics.isSuspended
+                                ? 'px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300'
+                                : metrics.isExpired
+                                ? 'text-[#B5C5BC]'
+                                : 'text-[#10B981]'
                             }`}
                           >
                             {metrics.displayStatus}
@@ -835,8 +843,13 @@ export default function App() {
                           </p>
                           <p>
                             Revenu quotidien :{' '}
-                            <span className="font-mono-num font-semibold text-[#10B981]">
+                            <span
+                              className={`font-mono-num font-semibold ${
+                                metrics.isSuspended ? 'text-amber-300' : 'text-[#10B981]'
+                              }`}
+                            >
                               +{formatFCFA(metrics.dailyIncome)}
+                              {metrics.isSuspended ? ' (en pause)' : ''}
                             </span>
                           </p>
                           <p>
@@ -852,6 +865,11 @@ export default function App() {
                             </span>
                           </p>
                         </div>
+                        {metrics.isSuspended && (
+                          <p className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-lg px-2.5 py-1.5">
+                            Investissement temporairement suspendu par l’administration. Les versements quotidiens reprendront dès la réactivation.
+                          </p>
+                        )}
                         {metrics.isExpired && sourceUnit && (
                           <button
                             type="button"
@@ -1334,6 +1352,7 @@ export default function App() {
               onFetchSasPayConfigCheck={fetchSasPayConfigCheck}
               onAdjustUserBalance={adminAdjustBalance}
               onGiftUnit={adminGiftUnit}
+              onToggleInvestmentStatus={adminToggleInvestmentStatus}
               onSaveGiftCode={adminSaveGiftCode}
               onSaveNotification={adminSaveNotification}
               onDeleteNotification={adminDeleteNotification}
