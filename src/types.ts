@@ -159,6 +159,7 @@ export interface PlatformSettings {
   announcement: string;
   allowMultipleSameVip: boolean;
   autoPayoutEnabled?: boolean;
+  depositPaymentUrl?: string;
   visibility: 'public';
   updatedAt?: string;
 }

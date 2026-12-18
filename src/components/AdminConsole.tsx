@@ -5,6 +5,7 @@ import {
   Copy,
   CreditCard,
   Edit3,
+  ExternalLink,
   Eye,
   Gift,
   Layers,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import {
   BRAND_IMAGES,
+  DEFAULT_DEPOSIT_PAYMENT_URL,
   OFFICIAL_SOLAR_UNITS,
   WITHDRAWAL_FEE_RATE,
   computeContractMetrics,
@@ -31,6 +33,7 @@ import {
   formatShortDate,
   getTransactionTypeLabel,
   getUnitDailyIncome,
+  sanitizeExternalUrl,
 } from '../constants';
 import {
   formatOperationDate,
@@ -644,6 +647,10 @@ export function AdminConsole({
     try {
       await onSaveSettings(settingsDraft);
       showFeedback('Paramètres enregistrés.');
+    } catch (err) {
+      showFeedback(
+        err instanceof Error ? err.message : 'Impossible d’enregistrer les paramètres.'
+      );
     } finally {
       setBusy(false);
     }
@@ -1537,6 +1544,41 @@ export function AdminConsole({
                 className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs"
               />
             </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-medium text-[#B5C5BC]">
+                Lien de paiement des dépôts (AlphaPay)
+              </label>
+              {(sanitizeExternalUrl(settingsDraft.depositPaymentUrl) ||
+                DEFAULT_DEPOSIT_PAYMENT_URL) && (
+                <a
+                  href={
+                    sanitizeExternalUrl(settingsDraft.depositPaymentUrl) ||
+                    DEFAULT_DEPOSIT_PAYMENT_URL
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-medium text-[#10B981] hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Tester le lien</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+            <input
+              type="url"
+              value={settingsDraft.depositPaymentUrl ?? DEFAULT_DEPOSIT_PAYMENT_URL}
+              onChange={(e) =>
+                setSettingsDraft({
+                  ...settingsDraft,
+                  depositPaymentUrl: e.target.value,
+                })
+              }
+              placeholder={DEFAULT_DEPOSIT_PAYMENT_URL}
+              className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
+            />
           </div>
 
           <div>

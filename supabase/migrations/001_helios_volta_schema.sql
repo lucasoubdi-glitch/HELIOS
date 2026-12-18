@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS public.settings (
   admin_phone text NOT NULL DEFAULT '+226 77409899',
   announcement text NOT NULL DEFAULT 'Programme Gamme Solaire HELIOS : 5 unités autonomes dès FCFA 4,000 avec rendement quotidien automatique pendant 90 jours.',
   allow_multiple_same_vip boolean NOT NULL DEFAULT true,
+  deposit_payment_url text NOT NULL DEFAULT 'https://link.alphapay.me/axrzxnml51i',
   visibility text NOT NULL DEFAULT 'public',
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -148,7 +149,7 @@ CREATE INDEX IF NOT EXISTS idx_referrals_referrer_uid ON public.referrals(referr
 -- 2. Données initiales (Catalogue officiel HELIOS VOLTA, paramètres & codes cadeaux)
 -- ----------------------------------------------------------------------------
 
-INSERT INTO public.settings (id, referral_rate, min_deposit, min_withdrawal, support_phone, support_email, admin_phone, announcement, allow_multiple_same_vip, visibility)
+INSERT INTO public.settings (id, referral_rate, min_deposit, min_withdrawal, support_phone, support_email, admin_phone, announcement, allow_multiple_same_vip, deposit_payment_url, visibility)
 VALUES (
   'global',
   30,
@@ -159,6 +160,7 @@ VALUES (
   '+226 77409899',
   'Programme Gamme Solaire HELIOS : 5 unités autonomes dès FCFA 4,000 avec rendement quotidien automatique pendant 90 jours.',
   true,
+  'https://link.alphapay.me/axrzxnml51i',
   'public'
 )
 ON CONFLICT (id) DO NOTHING;

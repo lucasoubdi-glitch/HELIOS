@@ -80,6 +80,7 @@ export default function App() {
     logout,
     performDailyCheckin,
     claimMissionReward,
+    submitDeposit,
     initiateAutoDeposit,
     confirmAutoDepositOtp,
     retryAutoDeposit,
@@ -1412,6 +1413,7 @@ export default function App() {
         userProfile={userProfile}
         transactions={transactions}
         settings={settings}
+        onSubmitDeposit={submitDeposit}
         onInitiateAutoDeposit={initiateAutoDeposit}
         onConfirmAutoDepositOtp={confirmAutoDepositOtp}
         onRetryAutoDeposit={retryAutoDeposit}

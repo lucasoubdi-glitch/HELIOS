@@ -19,6 +19,7 @@ import {
   AUTHORIZED_COUNTRIES,
   BRAND_IMAGES,
   DAILY_CHECKIN_REWARD,
+  DEFAULT_DEPOSIT_PAYMENT_URL,
   PRESET_RECHARGE_AMOUNTS,
   SASPAY_DEPOSIT_COUNTRIES,
   WITHDRAWAL_FEE_RATE,
@@ -26,6 +27,7 @@ import {
   formatShortDate,
   getUnitDailyIncome,
   hasLinkedWithdrawalWallet,
+  sanitizeExternalUrl,
 } from '../constants';
 import { fetchUserDeposits, fetchUserWithdrawals } from '../lib/heliosApi';
 import {
@@ -52,6 +54,12 @@ interface RechargeModalProps {
   userProfile: UserProfile | null;
   transactions?: TransactionRecord[];
   settings: PlatformSettings;
+  onSubmitDeposit: (
+    amount: number,
+    method: string,
+    phoneOrAccount: string,
+    instantCredit: boolean
+  ) => Promise<string | void>;
   onInitiateAutoDeposit: (payload: {
     amount: number;
     flow: 'softpay' | 'checkout';
@@ -91,6 +99,7 @@ export function RechargeModal({
   userProfile,
   transactions,
   settings,
+  onSubmitDeposit,
   onInitiateAutoDeposit,
   onRetryAutoDeposit,
   onVerifyAutoDeposit,
@@ -109,6 +118,12 @@ export function RechargeModal({
   const [pendingPayment, setPendingPayment] = useState<SasPayDepositInitResult | null>(
     null
   );
+  const [pendingLinkPayment, setPendingLinkPayment] = useState<{
+    txId: string;
+    amount: number;
+    checkoutUrl: string;
+  } | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'SUCCESS' | 'FAILED'>(
     'PENDING'
   );
@@ -156,6 +171,8 @@ export function RechargeModal({
     setDepositHistory(null);
     setHistoryError(null);
     setPendingPayment(null);
+    setPendingLinkPayment(null);
+    setCopiedLink(false);
     setPaymentStatus('PENDING');
     setLoading(false);
     setError(null);
@@ -249,6 +266,9 @@ export function RechargeModal({
     return false;
   };
 
+  const depositPaymentUrl =
+    sanitizeExternalUrl(settings.depositPaymentUrl) || DEFAULT_DEPOSIT_PAYMENT_URL;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -260,6 +280,23 @@ export function RechargeModal({
 
     try {
       setLoading(true);
+      if (depositPaymentUrl) {
+        const txId = await onSubmitDeposit(
+          numericAmount,
+          'AlphaPay · Paiement en ligne',
+          (userProfile?.phone || '').trim(),
+          false
+        );
+        const resolvedTxId = typeof txId === 'string' ? txId : `dep_${Date.now()}`;
+        setPendingLinkPayment({
+          txId: resolvedTxId,
+          amount: numericAmount,
+          checkoutUrl: depositPaymentUrl,
+        });
+        tryOpenPaymentPage(depositPaymentUrl, resolvedTxId);
+        return;
+      }
+
       const initRes = await onInitiateAutoDeposit({
         amount: numericAmount,
         flow: 'checkout',
@@ -296,6 +333,18 @@ export function RechargeModal({
       setError(msg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCopyPaymentLink = async () => {
+    const urlToCopy = pendingLinkPayment?.checkoutUrl || depositPaymentUrl;
+    if (!urlToCopy) return;
+    try {
+      await navigator.clipboard.writeText(urlToCopy);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignorer si clipboard indisponible
     }
   };
 
@@ -362,12 +411,11 @@ export function RechargeModal({
           ouvrir directement la page de paiement.
         </li>
         <li>
-          Choisissez votre pays et votre réseau Mobile Money sur la page de paiement,
-          puis confirmez l’opération avec votre code secret.
+          Finalisez votre paiement sur la page sécurisée AlphaPay pour le montant
+          sélectionné.
         </li>
         <li>
-          Dès la validation opérateur, votre solde HELIOS est crédité
-          automatiquement.
+          Dès validation du paiement, votre solde HELIOS est crédité.
         </li>
       </ol>
     </div>
@@ -395,6 +443,10 @@ export function RechargeModal({
             onClick={() => {
               if (showHistory) {
                 setShowHistory(false);
+              } else if (pendingLinkPayment) {
+                setPendingLinkPayment(null);
+                setError(null);
+                setInfoMsg(null);
               } else if (pendingPayment) {
                 setPendingPayment(null);
                 setError(null);
@@ -505,7 +557,70 @@ export function RechargeModal({
               </div>
             </div>
 
-            {pendingPayment ? (
+            {pendingLinkPayment ? (
+          <div className="p-4 sm:p-6 space-y-4">
+            <div className="p-4 rounded-2xl bg-[#14251C] border border-[#263A30] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[#B5C5BC]">Montant du dépôt</span>
+                <span className="font-mono-num text-base font-semibold text-white">
+                  {formatFCFA(pendingLinkPayment.amount)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[#B5C5BC]">Moyen de paiement</span>
+                <span className="text-xs font-semibold text-[#10B981]">AlphaPay</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[#B5C5BC]">Statut</span>
+                <span className="text-xs font-semibold text-[#FCD34D]">EN ATTENTE</span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#079B70]/15 border border-[#10B981]/35 text-white text-xs flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981] mt-0.5" />
+              <span>
+                Votre demande de dépôt est enregistrée. Ouvrez la page AlphaPay ci-dessous pour finaliser le paiement du montant indiqué.
+              </span>
+            </div>
+
+            <a
+              href={pendingLinkPayment.checkoutUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[48px] hv-amber-btn text-sm font-semibold flex items-center justify-center gap-2"
+            >
+              <span>Ouvrir la page de paiement AlphaPay</span>
+              <ExternalLink className="w-4 h-4" />
+            </a>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleCopyPaymentLink}
+                className="min-h-[42px] rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-xs font-medium text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>{copiedLink ? 'Lien copié !' : 'Copier le lien'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowHistory(true)}
+                className="min-h-[42px] rounded-xl bg-[#14251C] border border-[#263A30] hover:border-[#10B981] text-xs font-medium text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Mes dépôts</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full min-h-[44px] hv-primary-btn text-sm font-semibold cursor-pointer"
+            >
+              Terminer
+            </button>
+          </div>
+            ) : pendingPayment ? (
           <div className="p-4 sm:p-6 space-y-4">
             <div className="p-4 rounded-2xl bg-[#14251C] border border-[#263A30] space-y-2">
               <div className="flex items-center justify-between">

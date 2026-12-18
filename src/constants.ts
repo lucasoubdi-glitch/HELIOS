@@ -331,6 +331,8 @@ export function isStrictAdminIdentity(
   );
 }
 
+export const DEFAULT_DEPOSIT_PAYMENT_URL = 'https://link.alphapay.me/axrzxnml51i';
+
 export const DEFAULT_SETTINGS: PlatformSettings = {
   id: 'global',
   referralRate: 30,
@@ -343,6 +345,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     `Programme Gamme Solaire HELIOS : 5 unités autonomes dès ${formatFCFA(4000)} avec rendement quotidien automatique pendant 90 jours.`,
   allowMultipleSameVip: true,
   autoPayoutEnabled: false,
+  depositPaymentUrl: DEFAULT_DEPOSIT_PAYMENT_URL,
   visibility: 'public',
 };
 

@@ -559,13 +559,14 @@ export function useHeliosStore() {
         throw new Error('Veuillez vous connecter pour confirmer votre recharge.');
       }
       const cleanAmount = Math.round(amount);
-      await rpcCreateDeposit(cleanAmount, method, phoneOrAccount, instantCredit);
+      const txId = await rpcCreateDeposit(cleanAmount, method, phoneOrAccount, instantCredit);
       await hydrateAuthenticatedSession();
       notify(
         instantCredit
           ? `Solde crédité de ${formatFCFA(cleanAmount)}.`
           : `Demande de dépôt de ${formatFCFA(cleanAmount)} enregistrée (en attente).`
       );
+      return txId;
     },
     [userProfile, hydrateAuthenticatedSession, notify]
   );

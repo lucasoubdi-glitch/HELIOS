@@ -2,6 +2,7 @@ import {
   ADMIN_CANONICAL_PHONE,
   AUTHORIZED_COUNTRIES,
   DAILY_CHECKIN_REWARD,
+  DEFAULT_DEPOSIT_PAYMENT_URL,
   DEFAULT_PLATFORM_NOTIFICATION,
   DEFAULT_SETTINGS,
   OFFICIAL_SOLAR_UNITS,
@@ -234,6 +235,10 @@ export function mapSettingsRow(row: Record<string, unknown>): PlatformSettings {
     announcement: String(row.announcement || DEFAULT_SETTINGS.announcement),
     allowMultipleSameVip: row.allow_multiple_same_vip !== false,
     autoPayoutEnabled: row.auto_payout_enabled === true,
+    depositPaymentUrl:
+      sanitizeExternalUrl(
+        typeof row.deposit_payment_url === 'string' ? row.deposit_payment_url : ''
+      ) || DEFAULT_DEPOSIT_PAYMENT_URL,
     visibility: 'public',
     updatedAt: row.updated_at ? String(row.updated_at) : undefined,
   };
@@ -742,15 +747,16 @@ export async function rpcCreateDeposit(
   method: string,
   phoneOrAccount: string,
   instantCredit: boolean
-): Promise<void> {
+): Promise<string> {
   if (!supabase) throw new Error('Supabase non configuré.');
-  const { error } = await supabase.rpc('create_deposit', {
+  const { data, error } = await supabase.rpc('create_deposit', {
     p_amount: Math.round(amount),
     p_method: cleanText(method, 2, 120),
     p_phone_or_account: cleanText(phoneOrAccount, 2, 80),
     p_instant_credit: instantCredit,
   });
   if (error) throw new Error(error.message);
+  return String(data || '');
 }
 
 export async function rpcRequestWithdrawal(
@@ -1003,6 +1009,14 @@ export async function rpcAdminSaveGiftCode(gift: GiftCode): Promise<void> {
 
 export async function apiAdminSaveSettings(nextSettings: PlatformSettings): Promise<void> {
   if (!supabase) throw new Error('Supabase non configuré.');
+  const rawPaymentUrl = String(nextSettings.depositPaymentUrl ?? '').trim();
+  const safePaymentUrl = rawPaymentUrl
+    ? sanitizeExternalUrl(rawPaymentUrl)
+    : DEFAULT_DEPOSIT_PAYMENT_URL;
+  if (rawPaymentUrl && !safePaymentUrl) {
+    throw new Error('Lien de paiement invalide (utilisez une URL https:// valide).');
+  }
+
   const baseRow = {
     id: 'global',
     referral_rate: Math.max(0, Math.min(50, Number(nextSettings.referralRate) || 30)),
@@ -1017,13 +1031,17 @@ export async function apiAdminSaveSettings(nextSettings: PlatformSettings): Prom
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase.from('settings').upsert({
+  const extendedRow = {
     ...baseRow,
     auto_payout_enabled: Boolean(nextSettings.autoPayoutEnabled),
-  });
+    deposit_payment_url: safePaymentUrl || DEFAULT_DEPOSIT_PAYMENT_URL,
+  };
+
+  const { error } = await supabase.from('settings').upsert(extendedRow);
 
   if (error) {
-    if (String(error.message || '').includes('auto_payout_enabled')) {
+    const msg = String(error.message || '');
+    if (msg.includes('auto_payout_enabled') || msg.includes('deposit_payment_url')) {
       const retry = await supabase.from('settings').upsert(baseRow);
       if (retry.error) throw new Error(retry.error.message);
       return;
