@@ -4,6 +4,7 @@ import {
   DAILY_CHECKIN_REWARD,
   DEFAULT_DEPOSIT_PAYMENT_URL,
   DEFAULT_PLATFORM_NOTIFICATION,
+  DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL,
   DEFAULT_SETTINGS,
   OFFICIAL_SOLAR_UNITS,
   getUnitDailyIncome,
@@ -239,6 +240,12 @@ export function mapSettingsRow(row: Record<string, unknown>): PlatformSettings {
       sanitizeExternalUrl(
         typeof row.deposit_payment_url === 'string' ? row.deposit_payment_url : ''
       ) || DEFAULT_DEPOSIT_PAYMENT_URL,
+    senegalDepositPaymentUrl:
+      sanitizeExternalUrl(
+        typeof row.senegal_deposit_payment_url === 'string'
+          ? row.senegal_deposit_payment_url
+          : ''
+      ) || DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL,
     visibility: 'public',
     updatedAt: row.updated_at ? String(row.updated_at) : undefined,
   };
@@ -1014,7 +1021,15 @@ export async function apiAdminSaveSettings(nextSettings: PlatformSettings): Prom
     ? sanitizeExternalUrl(rawPaymentUrl)
     : DEFAULT_DEPOSIT_PAYMENT_URL;
   if (rawPaymentUrl && !safePaymentUrl) {
-    throw new Error('Lien de paiement invalide (utilisez une URL https:// valide).');
+    throw new Error('Lien de paiement Chaîne 1 invalide (utilisez une URL https:// valide).');
+  }
+
+  const rawSenegalUrl = String(nextSettings.senegalDepositPaymentUrl ?? '').trim();
+  const safeSenegalUrl = rawSenegalUrl
+    ? sanitizeExternalUrl(rawSenegalUrl)
+    : DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL;
+  if (rawSenegalUrl && !safeSenegalUrl) {
+    throw new Error('Lien de paiement Chaîne 2 (Sénégal) invalide (utilisez une URL https:// valide).');
   }
 
   const baseRow = {
@@ -1035,13 +1050,18 @@ export async function apiAdminSaveSettings(nextSettings: PlatformSettings): Prom
     ...baseRow,
     auto_payout_enabled: Boolean(nextSettings.autoPayoutEnabled),
     deposit_payment_url: safePaymentUrl || DEFAULT_DEPOSIT_PAYMENT_URL,
+    senegal_deposit_payment_url: safeSenegalUrl || DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL,
   };
 
   const { error } = await supabase.from('settings').upsert(extendedRow);
 
   if (error) {
     const msg = String(error.message || '');
-    if (msg.includes('auto_payout_enabled') || msg.includes('deposit_payment_url')) {
+    if (
+      msg.includes('auto_payout_enabled') ||
+      msg.includes('deposit_payment_url') ||
+      msg.includes('senegal_deposit_payment_url')
+    ) {
       const retry = await supabase.from('settings').upsert(baseRow);
       if (retry.error) throw new Error(retry.error.message);
       return;

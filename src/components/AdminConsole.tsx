@@ -26,6 +26,7 @@ import {
 import {
   BRAND_IMAGES,
   DEFAULT_DEPOSIT_PAYMENT_URL,
+  DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL,
   OFFICIAL_SOLAR_UNITS,
   WITHDRAWAL_FEE_RATE,
   computeContractMetrics,
@@ -1546,39 +1547,79 @@ export function AdminConsole({
             </div>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <label className="block text-xs font-medium text-[#B5C5BC]">
-                Lien de paiement des dépôts (AlphaPay)
-              </label>
-              {(sanitizeExternalUrl(settingsDraft.depositPaymentUrl) ||
-                DEFAULT_DEPOSIT_PAYMENT_URL) && (
-                <a
-                  href={
-                    sanitizeExternalUrl(settingsDraft.depositPaymentUrl) ||
-                    DEFAULT_DEPOSIT_PAYMENT_URL
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-medium text-[#10B981] hover:underline inline-flex items-center gap-1"
-                >
-                  <span>Tester le lien</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC]">
+                  Chaîne 1 · Dépôts autres pays (AlphaPay)
+                </label>
+                {(sanitizeExternalUrl(settingsDraft.depositPaymentUrl) ||
+                  DEFAULT_DEPOSIT_PAYMENT_URL) && (
+                  <a
+                    href={
+                      sanitizeExternalUrl(settingsDraft.depositPaymentUrl) ||
+                      DEFAULT_DEPOSIT_PAYMENT_URL
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-medium text-[#10B981] hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Tester</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+              <input
+                type="url"
+                value={settingsDraft.depositPaymentUrl ?? DEFAULT_DEPOSIT_PAYMENT_URL}
+                onChange={(e) =>
+                  setSettingsDraft({
+                    ...settingsDraft,
+                    depositPaymentUrl: e.target.value,
+                  })
+                }
+                placeholder={DEFAULT_DEPOSIT_PAYMENT_URL}
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
+              />
             </div>
-            <input
-              type="url"
-              value={settingsDraft.depositPaymentUrl ?? DEFAULT_DEPOSIT_PAYMENT_URL}
-              onChange={(e) =>
-                setSettingsDraft({
-                  ...settingsDraft,
-                  depositPaymentUrl: e.target.value,
-                })
-              }
-              placeholder={DEFAULT_DEPOSIT_PAYMENT_URL}
-              className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
-            />
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-medium text-[#B5C5BC]">
+                  Chaîne 2 · Dépôts Sénégal Wave (Payliv)
+                </label>
+                {(sanitizeExternalUrl(settingsDraft.senegalDepositPaymentUrl) ||
+                  DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL) && (
+                  <a
+                    href={
+                      sanitizeExternalUrl(settingsDraft.senegalDepositPaymentUrl) ||
+                      DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-medium text-[#FCD34D] hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Tester</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+              <input
+                type="url"
+                value={
+                  settingsDraft.senegalDepositPaymentUrl ??
+                  DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL
+                }
+                onChange={(e) =>
+                  setSettingsDraft({
+                    ...settingsDraft,
+                    senegalDepositPaymentUrl: e.target.value,
+                  })
+                }
+                placeholder={DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL}
+                className="w-full h-11 px-3 rounded-xl border border-[#263A30] bg-[#101C16] focus:border-[#10B981] focus:outline-none text-white text-xs font-mono-num"
+              />
+            </div>
           </div>
 
           <div>

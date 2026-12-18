@@ -20,6 +20,7 @@ import {
   BRAND_IMAGES,
   DAILY_CHECKIN_REWARD,
   DEFAULT_DEPOSIT_PAYMENT_URL,
+  DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL,
   PRESET_RECHARGE_AMOUNTS,
   SASPAY_DEPOSIT_COUNTRIES,
   WITHDRAWAL_FEE_RATE,
@@ -110,6 +111,9 @@ export function RechargeModal({
   );
 
   const [amount, setAmount] = useState('5000');
+  const [selectedChannel, setSelectedChannel] = useState<'channel1' | 'channel2'>(
+    defaultCountryIso === 'SN' ? 'channel2' : 'channel1'
+  );
   const [showHistory, setShowHistory] = useState(false);
   const [depositHistory, setDepositHistory] = useState<TransactionRecord[] | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -122,6 +126,8 @@ export function RechargeModal({
     txId: string;
     amount: number;
     checkoutUrl: string;
+    channelLabel: string;
+    providerLabel: string;
   } | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'SUCCESS' | 'FAILED'>(
@@ -167,6 +173,7 @@ export function RechargeModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setSelectedChannel(defaultCountryIso === 'SN' ? 'channel2' : 'channel1');
     setShowHistory(false);
     setDepositHistory(null);
     setHistoryError(null);
@@ -182,7 +189,7 @@ export function RechargeModal({
         ? crypto.randomUUID()
         : `sp_${Date.now()}_${Math.random().toString(36).slice(2)}`
     );
-  }, [isOpen]);
+  }, [isOpen, defaultCountryIso]);
 
   useEffect(() => {
     if (!isOpen || !showHistory || !userProfile?.uid) return;
@@ -266,8 +273,19 @@ export function RechargeModal({
     return false;
   };
 
-  const depositPaymentUrl =
+  const channel1PaymentUrl =
     sanitizeExternalUrl(settings.depositPaymentUrl) || DEFAULT_DEPOSIT_PAYMENT_URL;
+  const channel2PaymentUrl =
+    sanitizeExternalUrl(settings.senegalDepositPaymentUrl) ||
+    DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL;
+  const activePaymentUrl =
+    selectedChannel === 'channel2' ? channel2PaymentUrl : channel1PaymentUrl;
+  const activeChannelLabel =
+    selectedChannel === 'channel2'
+      ? 'Chaîne 2 · Sénégal (Wave)'
+      : 'Chaîne 1 · Autres pays';
+  const activeProviderLabel =
+    selectedChannel === 'channel2' ? 'Wave Sénégal' : 'AlphaPay';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -280,10 +298,14 @@ export function RechargeModal({
 
     try {
       setLoading(true);
-      if (depositPaymentUrl) {
+      if (activePaymentUrl) {
+        const methodText =
+          selectedChannel === 'channel2'
+            ? 'Chaîne 2 · Wave Sénégal (Payliv)'
+            : 'Chaîne 1 · AlphaPay';
         const txId = await onSubmitDeposit(
           numericAmount,
-          'AlphaPay · Paiement en ligne',
+          methodText,
           (userProfile?.phone || '').trim(),
           false
         );
@@ -291,9 +313,11 @@ export function RechargeModal({
         setPendingLinkPayment({
           txId: resolvedTxId,
           amount: numericAmount,
-          checkoutUrl: depositPaymentUrl,
+          checkoutUrl: activePaymentUrl,
+          channelLabel: activeChannelLabel,
+          providerLabel: activeProviderLabel,
         });
-        tryOpenPaymentPage(depositPaymentUrl, resolvedTxId);
+        tryOpenPaymentPage(activePaymentUrl, resolvedTxId);
         return;
       }
 
@@ -337,7 +361,7 @@ export function RechargeModal({
   };
 
   const handleCopyPaymentLink = async () => {
-    const urlToCopy = pendingLinkPayment?.checkoutUrl || depositPaymentUrl;
+    const urlToCopy = pendingLinkPayment?.checkoutUrl || activePaymentUrl;
     if (!urlToCopy) return;
     try {
       await navigator.clipboard.writeText(urlToCopy);
@@ -407,11 +431,12 @@ export function RechargeModal({
           ).
         </li>
         <li>
-          Appuyez sur <strong className="text-white">Payer maintenant</strong> pour
-          ouvrir directement la page de paiement.
+          Choisissez votre chaîne : <strong className="text-white">Chaîne 1</strong> (autres pays) ou{' '}
+          <strong className="text-white">Chaîne 2</strong> (Sénégal · Wave), puis appuyez sur{' '}
+          <strong className="text-white">Payer maintenant</strong>.
         </li>
         <li>
-          Finalisez votre paiement sur la page sécurisée AlphaPay pour le montant
+          Finalisez votre paiement sur la page sécurisée ouverte pour le montant
           sélectionné.
         </li>
         <li>
@@ -567,8 +592,10 @@ export function RechargeModal({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[#B5C5BC]">Moyen de paiement</span>
-                <span className="text-xs font-semibold text-[#10B981]">AlphaPay</span>
+                <span className="text-xs text-[#B5C5BC]">Chaîne choisie</span>
+                <span className="text-xs font-semibold text-[#10B981]">
+                  {pendingLinkPayment.channelLabel}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#B5C5BC]">Statut</span>
@@ -579,7 +606,7 @@ export function RechargeModal({
             <div className="p-3 rounded-xl bg-[#079B70]/15 border border-[#10B981]/35 text-white text-xs flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981] mt-0.5" />
               <span>
-                Votre demande de dépôt est enregistrée. Ouvrez la page AlphaPay ci-dessous pour finaliser le paiement du montant indiqué.
+                Votre demande de dépôt est enregistrée. Ouvrez la page {pendingLinkPayment.providerLabel} ci-dessous pour finaliser le paiement du montant indiqué.
               </span>
             </div>
 
@@ -589,7 +616,7 @@ export function RechargeModal({
               rel="noopener noreferrer"
               className="w-full min-h-[48px] hv-amber-btn text-sm font-semibold flex items-center justify-center gap-2"
             >
-              <span>Ouvrir la page de paiement AlphaPay</span>
+              <span>Ouvrir la page de paiement ({pendingLinkPayment.providerLabel})</span>
               <ExternalLink className="w-4 h-4" />
             </a>
 
@@ -786,6 +813,53 @@ export function RechargeModal({
                   className="w-full pl-3 bg-transparent text-sm font-mono-num font-medium text-white placeholder:text-[#B5C5BC]/50 focus:outline-none"
                   required
                 />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs sm:text-sm font-semibold text-white">
+                Chaîne de paiement
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedChannel('channel1')}
+                  className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                    selectedChannel === 'channel1'
+                      ? 'bg-[#079B70]/20 border-[#10B981] text-white'
+                      : 'bg-[#14251C] border-[#263A30] text-[#B5C5BC] hover:border-[#10B981]/60 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-white">Chaîne 1</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#101C16] border border-[#263A30] text-[#34D399]">
+                      Autres pays
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#B5C5BC] mt-1">
+                    Burkina, Côte d’Ivoire, Bénin, Togo, Cameroun
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedChannel('channel2')}
+                  className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                    selectedChannel === 'channel2'
+                      ? 'bg-[#079B70]/20 border-[#10B981] text-white'
+                      : 'bg-[#14251C] border-[#263A30] text-[#B5C5BC] hover:border-[#10B981]/60 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-white">Chaîne 2</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#101C16] border border-[#263A30] text-[#FCD34D]">
+                      Wave Sénégal
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#B5C5BC] mt-1">
+                    Dépôt Wave pour le Sénégal
+                  </p>
+                </button>
               </div>
             </div>
 

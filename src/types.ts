@@ -160,6 +160,7 @@ export interface PlatformSettings {
   allowMultipleSameVip: boolean;
   autoPayoutEnabled?: boolean;
   depositPaymentUrl?: string;
+  senegalDepositPaymentUrl?: string;
   visibility: 'public';
   updatedAt?: string;
 }

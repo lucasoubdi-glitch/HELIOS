@@ -332,6 +332,7 @@ export function isStrictAdminIdentity(
 }
 
 export const DEFAULT_DEPOSIT_PAYMENT_URL = 'https://link.alphapay.me/axrzxnml51i';
+export const DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL = 'https://payliv.shop/pay/plv_rkermm7f';
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
   id: 'global',
@@ -346,6 +347,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   allowMultipleSameVip: true,
   autoPayoutEnabled: false,
   depositPaymentUrl: DEFAULT_DEPOSIT_PAYMENT_URL,
+  senegalDepositPaymentUrl: DEFAULT_SENEGAL_DEPOSIT_PAYMENT_URL,
   visibility: 'public',
 };
 
